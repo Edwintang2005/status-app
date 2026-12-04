@@ -109,8 +109,12 @@ enum DemoSeeder {
             age: 5 * 3_600, seen: false,
             duration: 9, waveform: speechWaveform())
         writeVoiceClip(id: "demo-voice", duration: 9)
-        add("demo-coffee", kind: .photo, caption: "morning ☕️", from: true,
-            age: 26 * 3_600, seen: true, image: coffeePhoto())
+        // `REDSTRING_DEMO_LONG_CAPTION=1`: a caption at the full length, longer than the gallery shows at once.
+        let longCaption = "found the little place we talked about, the one with the blue door. same window seat, same cups, they still do the almond croissants ☕️"
+        add("demo-coffee", kind: .photo,
+            caption: ProcessInfo.processInfo.environment["REDSTRING_DEMO_LONG_CAPTION"] == "1"
+                ? String(longCaption.prefix(AppConfig.captionMaxLength)) : "morning ☕️",
+            from: true, age: 26 * 3_600, seen: true, image: coffeePhoto())
         add("demo-us", kind: .drawing, caption: "us 🥰", from: false,
             age: 2 * 86_400, seen: true, image: usDoodle())
         add("demo-sky", kind: .photo, caption: "look at this sky", from: true,

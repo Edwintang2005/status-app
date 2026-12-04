@@ -6,6 +6,12 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 Version 1.8 (build 88), one heading per day it was built, newest first.
 
+### 4 December 2026
+
+- **A long caption opens in full with a tap** in the gallery. On a smaller
+  iPhone a caption that didn't fit stopped mid-word; now tapping it shows
+  every line, the picture shrinking to make room, and another tap puts it back.
+
 ### 28 November 2026
 
 - **The Together widget counts in years after your first anniversary:** "10

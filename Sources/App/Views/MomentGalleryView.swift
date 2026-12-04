@@ -22,6 +22,8 @@ struct MomentGalleryView: View {
     @State private var unavailable: Set<String> = []
     /// Filter-hidden captions the user chose to see.
     @State private var revealedCaptions: Set<String> = []
+    /// The moment whose caption a tap opened in full: the picture shrinks to make room.
+    @State private var expandedCaption: String?
     @State private var reporting: Moment?
     /// Reported here: gone at once, even when the history it leaves is empty.
     @State private var reported: Set<String> = []
@@ -353,9 +355,18 @@ struct MomentGalleryView: View {
                             .font(Theme.rounded(15))
                             .foregroundStyle(Theme.mutedText)
                     } else {
+                        let expanded = expandedCaption == moment.id
+                        // As many lines as fit; a tap gives it all of them, the picture yielding.
                         Text(caption.text)
                             .font(Theme.rounded(20, .semibold))
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: expanded)
+                            .layoutPriority(expanded ? 1 : 0)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                withAnimation(Theme.Motion.settle) { expandedCaption = expanded ? nil : moment.id }
+                            }
+                            .accessibilityIdentifier("gallery.caption")
                     }
                 }
                 Button {

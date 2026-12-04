@@ -121,6 +121,33 @@ final class DemoSmokeTests: XCTestCase {
         }
     }
 
+    /// A caption longer than its page has room for opens in full on a tap, the picture yielding.
+    func testALongCaptionOpensOnATap() throws {
+        launchToHome(["REDSTRING_DEMO_LONG_CAPTION": "1"])
+        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false)
+        // The newest photo, the one with the long caption.
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
+        cell.tap()
+        XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "the gallery's picture never loaded")
+        let before = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
+        onScreen("gallery.caption").tap()
+        // On a tall screen it already fits: nothing to open, and nothing may shrink.
+        let opens = app.windows.firstMatch.frame.height < 700
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, opens, onScreen("gallery.caption").frame.height <= before.caption {
+            _ = app.windows.firstMatch.waitForExistence(timeout: 0.2)
+        }
+        let after = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
+        if opens {
+            XCTAssertGreaterThan(after.caption, before.caption, "the tap didn't open the caption")
+            XCTAssertLessThan(after.photo, before.photo, "the picture didn't make room")
+        } else {
+            XCTAssertGreaterThanOrEqual(after.caption, before.caption)
+        }
+        try judge("Gallery, caption open")
+    }
+
     // MARK: - Screens no sheet test reaches (TEST-3)
 
     /// A first launch: terms, a name, the pairing screen, the invite link and
@@ -275,6 +302,13 @@ final class DemoSmokeTests: XCTestCase {
 
     private func button(labelStartingWith prefix: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// The gallery keeps its neighbouring pages built: the one with this identifier on screen.
+    private func onScreen(_ identifier: String) -> XCUIElement {
+        let window = app.windows.firstMatch.frame
+        let all = app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
+        return all.first { window.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) } ?? all.first ?? app.descendants(matching: .any)[identifier].firstMatch
     }
 
     /// `then` runs once the sheet is up, before it's judged.
