@@ -138,9 +138,13 @@ extension AppModel {
             await checkForRejoinablePairing(retrying: false)
             replacingSpaceHasPartner = someoneOnIt
             confirmingReplacePairing = true
+        } catch let error where SendFailure(error) == .storageFull {
+            // The share is refused before anything is committed: whoever creates the link holds the space.
+            reload()
+            log.error("Invite refused: iCloud is full")
+            errorTitle = String(localized: "Your iCloud is full")
+            errorMessage = String(localized: "Your shared space is kept in the iCloud of whoever creates the link, and yours doesn't have room for it. Free up some space and try again, or ask the other person to create the link and join theirs instead.")
         } catch {
-            // `createPairInvite` commits the pairing before its bootstrap publish;
-            // reload so the store and this model can't disagree.
             reload()
             present(error, title: String(localized: "Couldn't create the link"))
         }

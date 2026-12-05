@@ -35,8 +35,16 @@ final class FakeAppBackend: FakeBackend, PairingBackend, @unchecked Sendable {
         pairingLock.withLock { _calls.append(call) }
     }
 
+    /// Thrown by `createPairInvite` instead of making a link.
+    var inviteError: Error? {
+        get { pairingLock.withLock { _inviteError } }
+        set { pairingLock.withLock { _inviteError = newValue } }
+    }
+    private var _inviteError: Error?
+
     func createPairInvite(displayName: String, replacingExisting: Bool) async throws -> URL {
         note("createPairInvite")
+        if let inviteError { throw inviteError }
         return URL(string: "https://www.icloud.com/share/new")!
     }
     func acceptShare(_ metadata: CKShare.Metadata, displayName: String) async throws { note("acceptShare") }

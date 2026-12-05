@@ -652,6 +652,22 @@ final class CloudSyncSeamTests: XCTestCase {
         XCTAssertEqual(store.historyCoverage, AppConfig.momentHistoryLimit)
     }
 
+    // MARK: Pairing
+
+    /// The pairing is committed before its opening status: one that can't land is
+    /// owed to the outbox, never a failed pairing (invariant 11).
+    func testAnOpeningStatusThatCantLandIsOwedNotAFailure() async {
+        let store = store!
+        let error = await CloudSync.publishOpeningStatus(displayName: "Alex", in: store) { sent in
+            XCTAssertEqual(store.snapshot.mine, sent, "filed before the call")
+            throw CKError(.quotaExceeded)
+        }
+        XCTAssertNotNil(error)
+        XCTAssertNotNil(store.pairing)
+        XCTAssertEqual(store.snapshot.owedStatus?.status.message, "just joined", "the outbox sends it")
+        XCTAssertEqual(store.snapshot.owedStatus?.status.displayName, "Alex")
+    }
+
     // MARK: Unlink
 
     /// Joining another space wipes this one's history — the stores `CloudSync`

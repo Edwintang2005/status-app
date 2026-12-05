@@ -4,7 +4,19 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8 (build 88), one heading per day it was built, newest first.
+Version 1.8 (build 89), one heading per day it was built, newest first.
+
+### 5 December 2026
+
+- **A full iCloud is named plainly when you create the link.** The shared
+  space lives in the iCloud of whoever creates the link, so instead of
+  CloudKit's "Quota exceeded" the app now says your iCloud is full, and that
+  freeing space or having the other person create the link will get you
+  linked.
+- **Linking can't fail on its first status.** If "just joined" couldn't send
+  straight after linking (no signal, a full iCloud), the app said linking
+  failed although it had worked, and the link was never shown. Now you're
+  linked and the status sends when it can.
 
 ### 4 December 2026
 

@@ -304,3 +304,26 @@ final class AnniversaryStampTests: XCTestCase {
         XCTAssertGreaterThan(stores.shared.snapshot.anniversaryEditedAt!, ahead)
     }
 }
+
+/// A full iCloud refuses the invite's share before anything is committed: said plainly, with the way round.
+@MainActor
+final class InviteStorageFullTests: XCTestCase {
+    func testAFullICloudIsNamedNotQuoted() async {
+        let backend = FakeAppBackend()
+        backend.inviteError = CKError(.quotaExceeded)
+        let (model, _, _) = makeModel(paired: nil, backend: backend)
+        await model.createInvite()
+        XCTAssertEqual(model.errorTitle, String(localized: "Your iCloud is full"))
+        XCTAssertNotEqual(model.errorMessage, CKError(.quotaExceeded).localizedDescription, "never CloudKit's words")
+        XCTAssertFalse(model.isPaired)
+        XCTAssertNil(model.presentedInvite)
+    }
+
+    func testAnyOtherFailureKeepsItsOwnWords() async {
+        let backend = FakeAppBackend()
+        backend.inviteError = CKError(.networkUnavailable)
+        let (model, _, _) = makeModel(paired: nil, backend: backend)
+        await model.createInvite()
+        XCTAssertEqual(model.errorTitle, String(localized: "Couldn't create the link"))
+    }
+}

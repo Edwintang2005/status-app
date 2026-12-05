@@ -644,7 +644,10 @@ extension CloudSync {
                 try await publish(renamed, logged: false)
             }
         } else {
-            try await publish(.initial(displayName: displayName))
+            if let error = await Self.publishOpeningStatus(displayName: displayName, in: stores.shared,
+                                                           publish: { try await self.publish($0) }) {
+                log.error("Opening status left owed: \(error.localizedDescription, privacy: .public)")
+            }
         }
         let theirs = (try? await refresh())?.partnerStatus
         // Seed watermarks from the server so pairing against existing history
@@ -656,6 +659,23 @@ extension CloudSync {
             _ = self.stores.shared.mutate {
                 if let known = theirs ?? $0.theirs { AnnouncementPolicy.seed(from: known, in: &$0) }
             }
+        }
+    }
+
+    /// "Just joined", owed before it goes: the pairing is committed, so a save that can't
+    /// land yet (a full iCloud, no signal) is the outbox's to finish, not a failed pairing.
+    /// - Returns: what stopped it, if anything.
+    static func publishOpeningStatus(displayName: String, in store: SharedStore,
+                                     publish: @Sendable (StatusPayload) async throws -> Void) async -> Error? {
+        let initial = StatusPayload.initial(displayName: displayName)
+        await MainActor.run {
+            _ = store.mutate { $0.mine = initial; $0.myStatusPublished = false }
+        }
+        do {
+            try await publish(initial)
+            return nil
+        } catch {
+            return error
         }
     }
 
