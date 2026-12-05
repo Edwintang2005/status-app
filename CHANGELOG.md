@@ -4,7 +4,7 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8 (build 89), one heading per day it was built, newest first.
+Version 1.8.1 (build 89), one heading per day it was built, newest first.
 
 ### 5 December 2026
 
