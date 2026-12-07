@@ -366,10 +366,10 @@ final class AppModel {
 
     var canNudge: Bool { isPaired && nudgeCooldownRemaining == 0 }
 
-    /// Newest photo or doodle *the partner sent* — what the home card shows.
-    /// Own sends must not replace it; voice memos get their own row instead.
-    var latestVisualMoment: Moment? {
-        history.first { !$0.fromMe && $0.isPicture }
+    /// The home card: the partner's new pictures it counts and opens, and the
+    /// one it shows (`WidgetPicture.home`). Own sends and voice memos never.
+    var homePictures: (unseen: [Moment], card: Moment?) {
+        WidgetPicture.home(unseen: unseenVisualMoments, history: history, hidden: snapshot.widgetHiddenMomentIDs)
     }
 
     /// Partner's unviewed pictures, newest first — the same order the home card previews.
@@ -424,11 +424,10 @@ final class AppModel {
         readReceiptsEnabled ? snapshot.myStatusSeenAt : nil
     }
 
-    /// What tapping the home card opens: whatever is unseen, else just the most recent.
+    /// What tapping the home card opens: whatever is unseen, else just the card's picture.
     var carouselMoments: [Moment] {
-        let unseen = unseenVisualMoments
-        if !unseen.isEmpty { return unseen }
-        return [latestVisualMoment].compactMap { $0 }
+        let home = homePictures
+        return home.unseen.isEmpty ? [home.card].compactMap { $0 } : home.unseen
     }
 
     /// This phone only: nothing sent; the photo widget's Favourites draws it. Shown at once,

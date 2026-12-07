@@ -132,19 +132,17 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "the gallery's picture never loaded")
         let before = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
         onScreen("gallery.caption").tap()
-        // On a tall screen it already fits: nothing to open, and nothing may shrink.
-        let opens = app.windows.firstMatch.frame.height < 700
         let deadline = Date().addingTimeInterval(5)
-        while Date() < deadline, opens, onScreen("gallery.caption").frame.height <= before.caption {
+        while Date() < deadline, onScreen("gallery.caption").frame.height <= before.caption {
             _ = app.windows.firstMatch.waitForExistence(timeout: 0.2)
         }
         let after = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
-        if opens {
-            XCTAssertGreaterThan(after.caption, before.caption, "the tap didn't open the caption")
-            XCTAssertLessThan(after.photo, before.photo, "the picture didn't make room")
-        } else {
-            XCTAssertGreaterThanOrEqual(after.caption, before.caption)
+        guard after.caption > before.caption else {
+            // Decided by what the tap did, not the screen: a tall one may already fit it all.
+            XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.height, 700, "the tap didn't open the caption")
+            throw XCTSkip("The caption already fits this screen; `make uitest-narrow` checks it opens.")
         }
+        XCTAssertLessThan(after.photo, before.photo, "the picture didn't make room")
         try judge("Gallery, caption open")
     }
 

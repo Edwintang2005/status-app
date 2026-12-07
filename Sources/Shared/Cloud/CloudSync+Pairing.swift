@@ -631,23 +631,23 @@ extension CloudSync {
     func bootstrapAfterPairing(displayName: String, rejoining: Bool = false) async throws {
         try? await registerSubscription()
         var existing: StatusPayload?
-        if rejoining {
-            _ = try? await refresh()
-            existing = await MainActor.run { self.stores.shared.snapshot.mine }
-            if existing?.updatedAt == .distantPast { existing = nil }
-        }
-        if var renamed = existing {
+        var readZone = true
+        if rejoining { (readZone, existing) = await readForRejoin() }
+        switch Self.opening(rejoining: rejoining, readZone: readZone, existing: existing) {
+        case .keep(var renamed):
             if renamed.displayName != displayName {
                 renamed.displayName = displayName
                 renamed.wordsSince = renamed.wordsAt
                 renamed.updatedAt = Date().wholeSeconds
                 try await publish(renamed, logged: false)
             }
-        } else {
+        case .justJoined:
             if let error = await Self.publishOpeningStatus(displayName: displayName, in: stores.shared,
                                                            publish: { try await self.publish($0) }) {
                 log.error("Opening status left owed: \(error.localizedDescription, privacy: .public)")
             }
+        case .leave:
+            log.notice("Rejoin couldn't read the zone; its status is the next refresh's")
         }
         let theirs = (try? await refresh())?.partnerStatus
         // Seed watermarks from the server so pairing against existing history
@@ -660,6 +660,36 @@ extension CloudSync {
                 if let known = theirs ?? $0.theirs { AnnouncementPolicy.seed(from: known, in: &$0) }
             }
         }
+    }
+
+    /// A rejoin's read of the zone before it says anything: whether it saw the
+    /// whole zone, and the status of ours it found there (now ours, sent and logged).
+    func readForRejoin() async -> (readZone: Bool, existing: StatusPayload?) {
+        await MainActor.run { _ = self.stores.shared.mutate { $0.setAsideRejoinPlaceholder() } }
+        let read = try? await refresh()
+        let (readZone, mine) = await MainActor.run {
+            let store = self.stores.shared
+            let own = store.pairing?.role.statusRecordName
+            let complete = read.map { !$0.incomplete && !$0.interrupted
+                && !$0.unreadableRecordNames.contains { $0 == own } } ?? false
+            return (complete, store.mutate { $0.adoptRejoinedStatus() }.mine)
+        }
+        return (readZone, mine?.updatedAt == .distantPast ? nil : mine)
+    }
+
+    enum Opening: Equatable {
+        /// A rejoin's status from the zone, renamed if need be.
+        case keep(StatusPayload)
+        case justJoined
+        /// A rejoin that couldn't read the zone: whatever status is there stays.
+        case leave
+    }
+
+    /// A rejoin keeps the status already on the server, and one that couldn't
+    /// look files nothing — an owed "just joined" would later overwrite it.
+    static func opening(rejoining: Bool, readZone: Bool, existing: StatusPayload?) -> Opening {
+        if let existing { return .keep(existing) }
+        return rejoining && !readZone ? .leave : .justJoined
     }
 
     /// "Just joined", owed before it goes: the pairing is committed, so a save that can't

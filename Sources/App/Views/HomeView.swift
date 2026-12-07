@@ -50,7 +50,8 @@ struct HomeView: View {
 
     var body: some View {
         // A filter over the whole history: read once per pass.
-        let unseen = model.unseenVisualMoments
+        let pictures = model.homePictures
+        let unseen = pictures.unseen
 
         NavigationStack {
             ZStack {
@@ -58,7 +59,7 @@ struct HomeView: View {
                 // over anything layered underneath.
                 Theme.Background()
                 ScrollView {
-                    content(unseen: unseen)
+                    content(unseen: unseen, card: pictures.card)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 14)
                         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: model.isOffline)
@@ -99,7 +100,7 @@ struct HomeView: View {
 
     /// Them first: what you open the app to see, then your reply to it. Each
     /// derived value is read once here and handed down as a plain value.
-    private func content(unseen: [Moment]) -> some View {
+    private func content(unseen: [Moment], card: Moment?) -> some View {
         let partnerName = model.partnerName
         let pendingCount = model.pendingSendCount
         let notice = activeNotice
@@ -157,7 +158,7 @@ struct HomeView: View {
             if let notice, !notice.urgent {
                 noticeView(notice, partnerName: partnerName)
             }
-            if let moment = unseen.first ?? model.latestVisualMoment {
+            if let moment = card {
                 MomentCard(moment: moment,
                            unseenCount: unseen.count,
                            label: MomentCard.label(for: moment, filterEnabled: filterOn),
@@ -562,7 +563,7 @@ private struct HomeSheets: ViewModifier {
             // By item: closing keeps the pages drawn as it shrinks back into the card.
             .sheet(item: Binding(get: { carousel },
                                  set: { if $0 == nil { carouselQueue = []; carouselStart = nil } })) {
-                MomentGalleryView(moments: $0.moments, startAt: $0.start)
+                MomentGalleryView(moments: $0.moments, startAt: $0.start, continuesIntoHistory: true)
                     .presentsModelErrors()
                     // From the card only: a banner or the widget opens it with no card to grow from.
                     .zoomsFrom(MomentMotion.homeCardZoomID, in: momentZoom,

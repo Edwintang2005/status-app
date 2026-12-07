@@ -244,6 +244,27 @@ final class ViewDecisionTests: XCTestCase {
         XCTAssertNil(GalleryPaging.settle("b", order: order, remaining: []), "none left: close")
     }
 
+    func testHomesCarouselContinuesIntoTheirWholeHistory() {
+        let history = [Fixtures.moment("hidden"), Fixtures.moment("mine", fromMe: true),
+                       Fixtures.moment("card"), Fixtures.moment("memo", kind: .voice),
+                       Fixtures.moment("old"), Fixtures.moment("older")]
+        let byID = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
+        func opened(_ ids: String...) -> [Moment] { ids.compactMap { byID[$0] } }
+
+        let onward = GalleryPaging.continuation(of: opened("card"), history: history, inPlace: false)
+        XCTAssertEqual(onward.pages.map(\.id), ["hidden", "card", "old", "older"],
+                       "theirs, pictures only, in history order")
+        XCTAssertEqual(onward.next, "old", "on past the open page, not back to a newer one")
+        let held = GalleryPaging.continuation(of: opened("card"), history: history, inPlace: true)
+        XCTAssertEqual(held.pages.map(\.id), ["card", "hidden", "old", "older"],
+                       "in place: the open page keeps its place, the rest after it")
+        XCTAssertEqual(GalleryPaging.continuation(of: opened("old", "older"), history: history, inPlace: false).next,
+                       "hidden", "nothing further on: the first not yet open")
+        XCTAssertNil(GalleryPaging.continuation(of: opened("hidden", "card", "old", "older"), history: history,
+                                                inPlace: false).next)
+        XCTAssertNil(GalleryPaging.continuation(of: [Fixtures.moment("gone")], history: history, inPlace: false).next)
+    }
+
     // MARK: Tapped picture
 
     func testATappedPictureOpensAmongTheUnseenOrAlone() {

@@ -40,6 +40,23 @@ extension Snapshot {
         guard !myStatusPublished || (logged && mine.updatedAt > .distantPast) else { return nil }
         return (mine, logged)
     }
+
+    /// Before a rejoin's first read. The status here is only the name just typed,
+    /// stamped now: it mustn't outrank the server's copy in the fold, or be owed over it.
+    mutating func setAsideRejoinPlaceholder() {
+        guard var held = mine else { return }
+        held.updatedAt = .distantPast
+        mine = held
+        myStatusPublished = true
+        myStatusLoggedAt = held.wordsAt
+    }
+
+    /// After it: a status the read found is the server's, already sent and logged.
+    mutating func adoptRejoinedStatus() {
+        guard let mine, mine.updatedAt > .distantPast else { return }
+        myStatusPublished = true
+        myStatusLoggedAt = mine.wordsAt
+    }
 }
 
 /// A status set from outside the app — Siri, Shortcuts, the quick-status

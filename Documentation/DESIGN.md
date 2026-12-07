@@ -430,7 +430,24 @@ seeds "10 years, 364 days".
 The home card is for **what's waiting**. Tapping it opens a carousel of the
 moments you haven't looked at yet, newest first — the same one the card is
 previewing, so tapping a picture opens that picture. Once you're caught up it
-falls back to just the most recent, rather than replaying the archive.
+falls back to just the most recent, rather than replaying the archive — the
+photo widget's picture, so one hidden from the widget stays off Home too (the
+hide ends with their next picture).
+
+The archive is there when it's asked for: **swipe past the carousel's last
+page, hold, and let go**, and the rest of their pictures follow in date order,
+moving on to the next (`GalleryPaging.continuation`). A held pull, not a flick,
+so the usual bounce off the end never loads the history by accident; easing
+back before letting go cancels it, like pull-to-refresh. It only moves once the
+finger is up and the bounce back has settled (iOS 18's scroll phases): a move
+made under the finger, or mid-bounce, is dropped, which would leave the
+selection — what the toolbar acts on — off the page shown. The rubber band
+gives about a third of the finger's travel, so the threshold
+(`pullPastEndShare`) is set in stretched points, not finger points. iOS 17 has
+no word of the release, so can't tell easing back from letting go: a held pull
+adds the pages after the one shown either way, and nothing moves. The carousel
+always bounces, even on its one page, so it can be pulled; VoiceOver has "Show
+all their pictures" on the last picture.
 
 **Everything else lives in the library**, behind the photo button in the top
 left: a grid of the full history, unseen ones marked with a dot, your own sends

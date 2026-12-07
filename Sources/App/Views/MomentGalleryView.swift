@@ -5,9 +5,24 @@ import SwiftUI
 /// Full media is kept only for the newest `AppConfig.momentImageCacheLimit`;
 /// past that a page shows the kept thumbnail and fetches the rest on arrival.
 struct MomentGalleryView: View {
-    /// The pages as opened; `moments` drops any that has since left the history.
-    private let opened: [Moment]
+    /// The pages as opened, or the whole history once continued into it;
+    /// `moments` drops any that has since left the history.
+    @State private var opened: [Moment]
     let startAt: Moment
+    /// Home's carousel: pulled past its last page and held, the rest of their
+    /// pictures follow (`GalleryPaging.continuation`).
+    private let continuesIntoHistory: Bool
+    /// Their pictures go on past the opened ones; worked out as it opens.
+    @State private var hasMore = false
+    /// Held long enough: the rest follows when the pull is let go still past the
+    /// end — the pager ignores a move while the finger is down.
+    @State private var armed = false
+    @State private var pulledPastEnd = false
+    @State private var interacting = false
+    @State private var continued = false
+    @State private var pullHold: Task<Void, Never>?
+    @State private var advanceOnRest: String?
+    @State private var pendingMove: Task<Void, Never>?
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -55,9 +70,10 @@ struct MomentGalleryView: View {
         var id: String { rawValue }
     }
 
-    init(moments: [Moment], startAt: Moment) {
-        self.opened = moments
+    init(moments: [Moment], startAt: Moment, continuesIntoHistory: Bool = false) {
+        _opened = State(initialValue: moments)
         self.startAt = startAt
+        self.continuesIntoHistory = continuesIntoHistory
         _selection = State(initialValue: startAt.id)
     }
 
@@ -118,13 +134,27 @@ struct MomentGalleryView: View {
                                     .containerRelativeFrame(.horizontal)
                                     .id(moment.id)
                             }
+                            if offersMore {
+                                // Zero width: it only shows how far the last page is pulled.
+                                Color.clear.frame(width: 0)
+                                    .onGeometryChange(for: Bool.self) { proxy in
+                                        let width = proxy.bounds(of: .scrollView)?.width ?? 0
+                                        let pulled = width - proxy.frame(in: .scrollView).minX
+                                        return width > 0 && pulled > width * GalleryPaging.pullPastEndShare
+                                    } action: { holdPastEnd($0) }
+                            }
                         }
                         .scrollTargetLayout()
                     }
                     .scrollTargetBehavior(.paging)
+                    // One page fits exactly and wouldn't bounce, so couldn't be pulled past.
+                    .scrollBounceBehavior(continuesIntoHistory ? .always : .automatic, axes: .horizontal)
                     .scrollPosition(id: scrolledID)
                     .scrollIndicators(.hidden)
                     .overlay(alignment: .bottom) { pageDots(pages) }
+                    .sensoryFeedback(.impact(weight: .light), trigger: armed) { _, new in new }
+                    .modifier(ScrollPhaseWatch(interacting: $interacting, onRelease: released, onRest: settled))
+                    .onChange(of: interacting) { _, touched in if touched { advanceOnRest = nil } }
                 }
             }
             .navigationTitle(counterLabel(pages))
@@ -244,7 +274,13 @@ struct MomentGalleryView: View {
                       player.currentURL == url else { return }
                 model.markSeen(moment, deferringWidgetReload: true)
             }
+            .task {
+                guard continuesIntoHistory else { return }
+                hasMore = GalleryPaging.continuation(of: opened, history: model.history, inPlace: true).next != nil
+            }
             .onDisappear {
+                pullHold?.cancel()
+                pendingMove?.cancel()
                 player.stop()
                 // One widget reload for the pages seen, not one per page.
                 model.flushWidgetReload()
@@ -304,6 +340,71 @@ struct MomentGalleryView: View {
         }
     }
 
+    private var offersMore: Bool { continuesIntoHistory && hasMore && !continued }
+
+    /// Held past the end for a moment, not just bounced off it.
+    private func holdPastEnd(_ pulled: Bool) {
+        pulledPastEnd = pulled
+        pullHold?.cancel()
+        pullHold = nil
+        if pulled {
+            pullHold = Task {
+                try? await Task.sleep(for: .seconds(0.3))
+                guard !Task.isCancelled else { return }
+                // Held by the finger, not passing through on the way back from a bounce.
+                if #available(iOS 18, *), !interacting { return }
+                armed = true
+            }
+        } else if armed {
+            if #available(iOS 18, *) {
+                // Eased back before letting go: not wanted after all.
+                armed = false
+            } else {
+                // No word of the release: the pages go in after the visible one, nothing moves.
+                continueIntoHistory(advancing: false)
+            }
+        }
+    }
+
+    /// The finger lifted (iOS 18 and later).
+    private func released() {
+        guard armed, pulledPastEnd else { return }
+        continueIntoHistory(advancing: true, afterBounce: true)
+    }
+
+    private func settled() {
+        guard let next = advanceOnRest else { return }
+        advanceOnRest = nil
+        move(to: next)
+    }
+
+    /// `advancing` only once nothing holds the pager: a move made under the
+    /// finger is dropped, leaving `selection` — what the toolbar acts on — off the page shown.
+    private func continueIntoHistory(advancing: Bool, afterBounce: Bool = false) {
+        guard !continued else { return }
+        continued = true
+        armed = false
+        let onward = GalleryPaging.continuation(of: opened, history: model.history, inPlace: !advancing)
+        guard let next = onward.next else { return }
+        opened = onward.pages
+        guard advancing else { return }
+        // On to the next of them, as the pull meant, once its page is laid out;
+        // after a pull, once the bounce back has settled, or the bounce undoes it.
+        if afterBounce {
+            advanceOnRest = next
+        } else {
+            pendingMove = Task {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
+                move(to: next)
+            }
+        }
+    }
+
+    private func move(to id: String) {
+        withAnimation(reduceMotion ? nil : .smooth) { selection = id }
+    }
+
     private func counterLabel(_ pages: [Moment]) -> String {
         guard pages.count > 1,
               let index = pages.firstIndex(where: { $0.id == selection }) else { return "" }
@@ -342,6 +443,9 @@ struct MomentGalleryView: View {
                                  develops: opened.first { $0.id == moment.id }
                                      .map { MomentMotion.develops($0, developed: developed) } ?? false,
                                  zoom: photoZoom,
+                                 // The last page only: from an earlier one it would skip the rest of what's new.
+                                 showMore: offersMore && moment.id == opened.last?.id
+                                     ? { continueIntoHistory(advancing: true) } : nil,
                                  onDeveloped: { developed.insert(moment.id) }) { viewing = $0 }
                     // A pinched photo covers the caption and heart below it, not the reverse.
                     .raisedWhilePinched()
@@ -446,6 +550,8 @@ struct MomentGalleryView: View {
         let develops: Bool
         /// What the full-screen viewer zooms out of.
         let zoom: Namespace.ID
+        /// VoiceOver's way on into the history, the pull's stand-in.
+        let showMore: (() -> Void)?
         let onDeveloped: () -> Void
         /// A tap: the whole photo, full screen.
         let onOpen: (ViewedPhoto) -> Void
@@ -475,6 +581,9 @@ struct MomentGalleryView: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the whole photo")
                         .accessibilityAction { open(image) }
+                        .accessibilityActions {
+                            if let showMore { Button("Show all their pictures", action: showMore) }
+                        }
                         .accessibilityIdentifier("gallery.photo")
                         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                         // The square crops it; a tap shows all of it.
@@ -816,5 +925,25 @@ struct AnyButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         make(configuration)
+    }
+}
+
+/// Whether a finger holds the pager, and the moment it lifts. iOS 18's scroll
+/// phases; nothing on 17.
+private struct ScrollPhaseWatch: ViewModifier {
+    @Binding var interacting: Bool
+    let onRelease: () -> Void
+    let onRest: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollPhaseChange { old, new in
+                interacting = new == .interacting
+                if old == .interacting, new != .interacting { onRelease() }
+                if new == .idle { onRest() }
+            }
+        } else {
+            content
+        }
     }
 }

@@ -726,7 +726,11 @@ Ranked by harm: data loss and trust first. Numbers like #5 are the September
     joined"; #26 the owner's `sameZone` check is always true; #27 zone-recovery
     edge cases (token-expired retry skips the second-sighting rule;
     `unknownItem` counts as zone gone; unpair ignores the per-zone result); #42
-    Rejoin picks the first shared zone.
+    Rejoin picks the first shared zone. Also: a rejoin's rename
+    (`bootstrapAfterPairing`, `.keep`) still throws if the save fails after the
+    pairing is committed, so the join reads as failed over a paired app; owe
+    it like the opening status (needs `logged: false` carried in the owed
+    status).
 7. **Store I/O and `flock` waits run on the main actor** from `CloudSync`; now
     that the stores are `Sendable`, drop the `MainActor.run` hops (profile a
     resync). (S)

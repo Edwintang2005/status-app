@@ -261,6 +261,27 @@ final class SharedStoreTests: XCTestCase {
         XCTAssertEqual(WidgetPicture.choose(pictures, hidden: ["gone"]).stillHidden, [], "a deleted moment's mark goes")
     }
 
+    func testHomesCardLeavesOutWhatTheWidgetDoes() {
+        let history = [Fixtures.moment("mine", fromMe: true), Fixtures.moment("a", seen: true),
+                       Fixtures.moment("b", seen: true)]
+        XCTAssertEqual(WidgetPicture.home(unseen: [], history: history, hidden: []).card?.id, "a",
+                       "their newest picture, never an own send")
+        XCTAssertEqual(WidgetPicture.home(unseen: [], history: history, hidden: ["a"]).card?.id, "b",
+                       "the widget's picture once the newest is hidden")
+        XCTAssertNil(WidgetPicture.home(unseen: [], history: history, hidden: ["a", "b"]).card)
+        let new = [Fixtures.moment("n1"), Fixtures.moment("n2")]
+        let both = WidgetPicture.home(unseen: new, history: new + history, hidden: [])
+        XCTAssertEqual(both.card?.id, "n1")
+        XCTAssertEqual(both.unseen.map(\.id), ["n1", "n2"])
+        let one = WidgetPicture.home(unseen: new, history: new + history, hidden: ["n1"])
+        XCTAssertEqual(one.card?.id, "n2")
+        XCTAssertEqual(one.unseen.map(\.id), ["n2"], "a hidden one isn't counted or opened")
+        let seenBelow = [new[0], Fixtures.moment("n2", seen: true)]
+        let none = WidgetPicture.home(unseen: [new[0]], history: seenBelow + history, hidden: ["n1"])
+        XCTAssertEqual(none.unseen, [])
+        XCTAssertEqual(none.card?.id, "n2", "no badge over a picture that isn't new")
+    }
+
     /// `markSeen`'s path: the receipt flag lands in the same write as the
     /// derived fields, and the returned snapshot is what was stored.
     func testRefreshDerivedAppliesTheCallersChangeInTheSameWrite() {

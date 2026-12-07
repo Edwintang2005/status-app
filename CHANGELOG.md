@@ -4,7 +4,25 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8.1 (build 89), one heading per day it was built, newest first.
+Version 1.8.2 (build 90), one heading per day it was built, newest first;
+build 89 (1.8.1) carried everything up to 5 December.
+
+### 8 December 2026
+
+- **A picture hidden from the widget stays off Home too.** Home's picture card
+  shows what the photo widget shows — the one before, once you've hidden the
+  newest — until their next picture arrives and ends the hide.
+- **Home's pictures go on into the whole history.** Opening the card still
+  shows just what's new; swipe past the last one, hold for a moment and let go,
+  and every picture of theirs follows in date order — even one hidden from the
+  widget — moving on to the next one. Easing back before letting go, or a quick
+  swipe past the end, leaves it as it was. VoiceOver has "Show all their
+  pictures" on the last picture. (On iOS 17 a held pull adds the pictures after
+  the one you're on, eased back or not, and the next swipe reaches them.)
+- **Rejoining on a new phone keeps your status.** The name typed to rejoin
+  left a "just joined" that outranked the status already in your shared space
+  and was sent over it; now the space's status is kept, and if it can't be
+  read yet, nothing is sent until it can.
 
 ### 5 December 2026
 

@@ -125,6 +125,17 @@ enum WidgetPicture {
         let run = pictures.prefix { marks.contains($0.id) }
         return (pictures.dropFirst(run.count).first, run.map(\.id))
     }
+
+    /// Home's picture card: a picture this phone took off the widget stays off
+    /// Home too, new or not. A newer arrival ends the hide, so news still shows.
+    /// - Parameters: `unseen`, `history`: newest first; `history` is every moment.
+    /// - Returns: the new pictures the card counts and opens, and the one it shows —
+    ///   the first of them, else the widget's own.
+    static func home(unseen: [Moment], history: [Moment], hidden: [String]) -> (unseen: [Moment], card: Moment?) {
+        let marks = Set(hidden)
+        let new = unseen.filter { !marks.contains($0.id) }
+        return (new, new.first ?? history.first { !$0.fromMe && $0.isPicture && !marks.contains($0.id) })
+    }
 }
 
 /// The photo widget's Favourites: which pictures, and which one today.

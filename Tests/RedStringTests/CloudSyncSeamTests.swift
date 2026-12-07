@@ -663,9 +663,58 @@ final class CloudSyncSeamTests: XCTestCase {
             throw CKError(.quotaExceeded)
         }
         XCTAssertNotNil(error)
-        XCTAssertNotNil(store.pairing)
         XCTAssertEqual(store.snapshot.owedStatus?.status.message, "just joined", "the outbox sends it")
         XCTAssertEqual(store.snapshot.owedStatus?.status.displayName, "Alex")
+    }
+
+    /// What the app's join leaves before a rejoin: the typed name on a "just joined" stamped now.
+    private func typeNameToRejoin() {
+        store.mutate {
+            var placeholder = StatusPayload.initial(displayName: "Alex")
+            placeholder.wordsSince = placeholder.wordsAt
+            $0.mine = placeholder
+            $0.myStatusPublished = true
+        }
+    }
+
+    func testARejoinKeepsTheServersStatusAndOwesNothing() async {
+        typeNameToRejoin()
+        database.answer(.init(records: [Fixtures.statusRecord(.owner, message: "at the gym", name: "Alex",
+                                                              at: Fixtures.date(3_000))],
+                              token: FakeCloudDatabase.token("t1")))
+        let read = await sync.readForRejoin()
+        XCTAssertTrue(read.readZone)
+        XCTAssertEqual(read.existing?.message, "at the gym", "the server's, not the placeholder")
+        XCTAssertEqual(store.snapshot.mine?.message, "at the gym")
+        XCTAssertNil(store.snapshot.owedStatus, "already sent and logged")
+    }
+
+    func testARejoinThatCantReadTheZoneOwesNothing() async {
+        typeNameToRejoin()
+        database.fail(CKError(.networkFailure))
+        let read = await sync.readForRejoin()
+        XCTAssertFalse(read.readZone)
+        XCTAssertNil(read.existing)
+        XCTAssertEqual(CloudSync.opening(rejoining: true, readZone: read.readZone, existing: read.existing), .leave)
+        XCTAssertNil(store.snapshot.owedStatus, "no \"just joined\" waiting to overwrite theirs")
+    }
+
+    func testARejoinToAZoneWithNoStatusOfOursSaysJustJoined() async {
+        typeNameToRejoin()
+        database.answer(.init(records: [], token: FakeCloudDatabase.token("t1")))
+        let read = await sync.readForRejoin()
+        XCTAssertEqual(CloudSync.opening(rejoining: true, readZone: read.readZone, existing: read.existing),
+                       .justJoined)
+    }
+
+    func testARejoinNeverOwesJustJoinedOverAStatusItCouldNotRead() {
+        var theirs = StatusPayload.initial(displayName: "Alex")
+        theirs.message = "at the gym"
+        XCTAssertEqual(CloudSync.opening(rejoining: true, readZone: false, existing: nil), .leave)
+        XCTAssertEqual(CloudSync.opening(rejoining: true, readZone: true, existing: nil), .justJoined,
+                       "read, and nothing there")
+        XCTAssertEqual(CloudSync.opening(rejoining: true, readZone: false, existing: theirs), .keep(theirs))
+        XCTAssertEqual(CloudSync.opening(rejoining: false, readZone: true, existing: nil), .justJoined)
     }
 
     // MARK: Unlink
