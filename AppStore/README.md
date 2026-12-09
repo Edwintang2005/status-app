@@ -5,9 +5,13 @@ Everything here comes from demo mode (`REDSTRING_DEMO=1`, Debug only) on an iPho
 | Folder | What | Size |
 |---|---|---|
 | `raw/` | The untouched Simulator captures, one per screenshot | 1206×2622 |
-| `screenshots/` | The seven captioned screenshots to upload (6.9" slot, no alpha) | 1320×2868 |
+| `screenshots/6.9-inch/` | The seven captioned screenshots for the iPhone 6.9" slot (no alpha) | 1320×2868 |
+| `screenshots/6.3-inch/` | The same seven for the iPhone 6.3" slot (which also takes 1179×2556) | 1206×2622 |
 | `previews/` | The app preview video: H.264, 30 fps, silent stereo AAC, 29 s | 886×1920 |
-| `compose.swift` | Turns `raw/` into `screenshots/`: captions, background, bezel, the red thread | |
+| `artwork/universal-5244x2950.png` | Creative asset for the product page header and search results (16:9) | 5244×2950 |
+| `artwork/header-3840x1646.png` | Creative asset for the product page header only (21:9) | 3840×1646 |
+| `compose.swift` | Turns `raw/` into both screenshot sets: captions, background, bezel, the red thread | |
+| `artwork.swift` | Turns two of `raw/` into both creative assets | |
 | `metadata.md` | Promotional text, description, keywords, captions | |
 
 ## The set
@@ -20,7 +24,17 @@ Everything here comes from demo mode (`REDSTRING_DEMO=1`, Debug only) on an iPho
 6. The gallery past Home's pictures: "2 of 4" in the history
 7. First run: the encryption line under "Create invite link"
 
+App Store Connect checks each slot's pixel size exactly, and an image in the wrong slot is refused with "File dimensions are invalid". Upload each folder to the slot of the same size. For another slot, add its size to `slots` in `compose.swift`.
+
 The red thread runs off one edge of each shot and onto the next, so the shots join up as a strip on the product page. Keep the order if you swap any shot out.
+
+## Creative assets
+
+Two phones (Home with Send a heart; the heart arriving on the lock screen) tied by the red string, which loops into a heart. Apple's rules for these: key art inside the template's art safe area, no alpha, a single clear idea, and any text short and localised. The heart sits in the safe area (universal 1402×962 at 1921, 660; header 1646×661 at 1097, 493). The phones sit outside it, but inside both the 21:9 band (y 351–2598) and the 3:2 band (x 410–4835) that the universal asset is cropped to. There's no text, so nothing to localise. The figures come from Apple's [creative assets specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications); Apple's templates are on [asset best practices](https://developer.apple.com/app-store/asset-best-practices/).
+
+```bash
+swift AppStore/artwork.swift
+```
 
 ## Redoing the screenshots
 

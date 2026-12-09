@@ -1,5 +1,6 @@
 // Composes the captioned App Store screenshots: `swift AppStore/compose.swift` from the repo root.
-// Reads AppStore/raw/NN-*.png (iPhone 17 captures, 1206×2622), writes AppStore/screenshots/ at 1320×2868 (6.9").
+// Reads AppStore/raw/NN-*.png (iPhone 17 captures, 1206×2622). Lays out at 1320×2868 and writes each
+// App Store Connect iPhone slot: its sizes are exact, so a 6.9" image is refused in the 6.5" slot.
 import AppKit
 
 let W = 1320, H = 2868
@@ -54,8 +55,13 @@ func drawText(_ s: String, font: NSFont, color: NSColor, lineHeight: CGFloat, to
 }
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("AppStore")
-let out = root.appendingPathComponent("screenshots")
-try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+/// Folder and size per slot. Other sizes are the layout scaled to fill, top pinned, so any trim is a
+/// pixel or two off the sides or the bottom margin. 6.3" also takes 1179×2556.
+let slots = [("6.9-inch", 1320, 2868), ("6.3-inch", 1206, 2622)]
+for slot in slots {
+    try? FileManager.default.createDirectory(at: root.appendingPathComponent("screenshots/\(slot.0)"),
+                                             withIntermediateDirectories: true)
+}
 
 for (i, shot) in shots.enumerated() {
     guard let img = NSImage(contentsOf: root.appendingPathComponent("raw/\(shot.raw).png")),
@@ -134,8 +140,20 @@ for (i, shot) in shots.enumerated() {
         ctx.addPath(path); ctx.setStrokeColor(rgb(1, 1, 1, 0.7)); ctx.setLineWidth(5); ctx.strokePath()
     }
 
-    let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+    let layout = ctx.makeImage()!
     let name = String(format: "%02d", i + 1) + shot.raw.dropFirst(2) + ".png"
-    try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(name))
-    print("wrote screenshots/\(name)")
+    for (folder, w, h) in slots {
+        let sized = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs,
+                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        sized.interpolationQuality = .high
+        let scale = max(CGFloat(w) / CGFloat(W), CGFloat(h) / CGFloat(H))
+        let scaledW = CGFloat(W) * scale, scaledH = CGFloat(H) * scale
+        // CG's origin is bottom-left: pin the top edge so any trim comes off the bottom margin.
+        sized.draw(layout, in: CGRect(x: (CGFloat(w) - scaledW) / 2, y: CGFloat(h) - scaledH,
+                                      width: scaledW, height: scaledH))
+        let rep = NSBitmapImageRep(cgImage: sized.makeImage()!)
+        try! rep.representation(using: .png, properties: [:])!
+            .write(to: root.appendingPathComponent("screenshots/\(folder)/\(name)"))
+        print("wrote screenshots/\(folder)/\(name) (\(w)×\(h))")
+    }
 }
