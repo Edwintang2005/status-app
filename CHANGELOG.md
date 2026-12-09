@@ -7,11 +7,22 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 Version 1.8.2 (build 90), one heading per day it was built, newest first;
 build 89 (1.8.1) carried everything up to 5 December.
 
+### 9 December 2026
+
+- **New App Store screenshots and preview.** Seven captioned shots lead with
+  the lock screen (the Statuses widget, then a heart arriving) and the Home
+  Screen's photo widget, then Home, sending a doodle, the history pager and
+  the encryption line. A 29 s preview runs lock screen → heart → arrivals →
+  history. All of it is in `AppStore/`, with the composer script, the steps to
+  redo it and the store copy. The demo seed now clears pictures an earlier run
+  hid, so every capture starts the same.
+
 ### 8 December 2026
 
 - **A picture hidden from the widget stays off Home too.** Home's picture card
   shows what the photo widget shows — the one before, once you've hidden the
-  newest — until their next picture arrives and ends the hide.
+  newest — until their next picture arrives and ends the hide. The menu now
+  says so: "Hide from Home & widget" (and "Show on Home & widget").
 - **Home's pictures go on into the whole history.** Opening the card still
   shows just what's new; swipe past the last one, hold for a moment and let go,
   and every picture of theirs follows in date order — even one hidden from the

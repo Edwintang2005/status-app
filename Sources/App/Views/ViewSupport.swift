@@ -23,8 +23,8 @@ extension View {
     }
 }
 
-/// "Hide from widget" / "Show in widget" on the partner's picture the photo
-/// widget shows, or one this phone took off it; nothing on any other moment.
+/// "Hide from Home & widget" / "Show on Home & widget" on the partner's picture
+/// the photo widget shows, or one this phone took off it; nothing on any other moment.
 struct WidgetPictureToggle: View {
     @Environment(AppModel.self) private var model
     let moment: Moment
@@ -36,9 +36,9 @@ struct WidgetPictureToggle: View {
                 Task { await model.setShownInWidget(moment, state.hidden) }
             } label: {
                 if state.hidden {
-                    Label("Show in widget", systemImage: "rectangle.on.rectangle")
+                    Label("Show on Home & widget", systemImage: "rectangle.on.rectangle")
                 } else {
-                    Label("Hide from widget", systemImage: "rectangle.on.rectangle.slash")
+                    Label("Hide from Home & widget", systemImage: "rectangle.on.rectangle.slash")
                 }
             }
         }

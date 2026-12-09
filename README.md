@@ -29,8 +29,8 @@ Widgets:
 - **Nudge** — a circular lock screen widget that is just a heart button.
 - **Their photo** — `systemSmall` / `systemMedium` / `systemLarge` on the home
   screen, showing the last photo or doodle they sent, with a badge when a
-  voice memo is waiting. "Hide from widget" in the gallery takes that one off
-  it and Home's picture card (the one before shows instead) on this phone
+  voice memo is waiting. "Hide from Home & widget" in the gallery takes that
+  one off it and Home's picture card (the one before shows instead) on this phone
   only, until their next picture arrives. Its setting "Show: Favourites" draws a starred moment a
   day instead — any new picture from them still first — and it keeps the
   photo in StandBy.
@@ -161,12 +161,12 @@ with a fixed Alex/Sam pairing — statuses, doodles, photos and a playable
 voice memo — so the whole app (widgets included) can be driven on a Simulator
 with no iCloud account. It is `#if DEBUG` and environment-gated; a Release
 build contains none of it. The App Store screenshots and previews were made
-this way. Add `SIMCTL_CHILD_REDSTRING_DEMO_BULK=1` for weeks of older moments
+this way; `AppStore/README.md` has the steps to redo them. Add `SIMCTL_CHILD_REDSTRING_DEMO_BULK=1` for weeks of older moments
 and statuses below that set, so the library and status history scroll;
 `SIMCTL_CHILD_REDSTRING_DEMO_UNPAIRED=1` for a first launch (terms, name,
 pairing — "Create invite link" pairs locally); `SIMCTL_CHILD_REDSTRING_DEMO_CELEBRATION=reveal`
 (or another style) for Sam's status to arrive as a celebration;
 `SIMCTL_CHILD_REDSTRING_DEMO_ARRIVALS=1` for Sam's status to land 4 s after
-launch and a heart 4 s later, so Home's arrival animations can be watched; `SIMCTL_CHILD_REDSTRING_DEMO_MILESTONE=1` (or `=decade`, for the Together widget's "10 years, 364 days") for a date six months back, so
+launch and a heart 4 s later (`=2` goes on to a photo and a "Seen"), so Home's arrival animations can be watched; `SIMCTL_CHILD_REDSTRING_DEMO_MILESTONE=1` (or `=decade`, for the Together widget's "10 years, 364 days") for a date six months back, so
 Home shows the milestone day; `SIMCTL_CHILD_REDSTRING_DEMO_LONG_CAPTION=1` for Sam's coffee
 photo at the full caption length, longer than a small phone's gallery shows at once.

@@ -671,7 +671,7 @@ final class AppModel {
     }
 
     /// The photo widget's picture, or one this phone took off it: the moments
-    /// whose "Hide from widget" / "Show in widget" means something.
+    /// whose "Hide from Home & widget" / "Show on Home & widget" means something.
     func widgetPictureState(of moment: Moment) -> (shown: Bool, hidden: Bool) {
         (snapshot.latestPartnerVisualMoment?.id == moment.id, snapshot.widgetHiddenMomentIDs.contains(moment.id))
     }

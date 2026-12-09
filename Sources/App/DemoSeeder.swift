@@ -161,6 +161,8 @@ enum DemoSeeder {
                 snapshot.theirs?.message = style == .reveal ? "we got the flat!!" : ""
                 snapshot.lastCelebratedAt = nil
             }
+            // A picture an earlier run hid from Home & the widget stays hidden otherwise.
+            snapshot.widgetHiddenMomentIDs = []
             snapshot.lastSeenPartnerNudgeCount = 14
             snapshot.lastNudgeSentAt = nil
             // The easter egg's clock: 5 June 2026, 11:02 pm in Sydney.
