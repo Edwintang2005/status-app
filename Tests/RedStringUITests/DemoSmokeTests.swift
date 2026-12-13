@@ -146,6 +146,40 @@ final class DemoSmokeTests: XCTestCase {
         try judge("Gallery, caption open")
     }
 
+    /// The gallery's cards swipe from anywhere on the page: one that starts on
+    /// "Send a heart back" moves the stack on and sends nothing.
+    func testASwipeAcrossTheHeartButtonMovesTheStack() throws {
+        launchToHome()
+        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false)
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
+        cell.tap()
+        let progress = onScreen("gallery.progress")
+        XCTAssertTrue(progress.waitForExistence(timeout: 30), "the gallery's progress never showed")
+        let heart = app.buttons["Send a heart back"]
+        XCTAssertTrue(heart.waitForExistence(timeout: 10), "the newest picture is theirs, with a heart to send back")
+        swipeLeft(across: heart, movesOn: progress)
+        // The next card may be ours, with no heart button: what a sent heart leaves is its cooldown.
+        XCTAssertFalse(button(labelStartingWith: "Sent").exists, "the swipe sent a heart")
+        // Back, and the same from "Send a moment": a short swipe once picked from its menu.
+        let back = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.4))
+        back.press(forDuration: 0.05, thenDragTo: back.withOffset(CGVector(dx: 250, dy: 0)))
+        let reply = app.buttons["Send a moment"]
+        XCTAssertTrue(reply.waitForExistence(timeout: 10), "the swipe right didn't bring their card back")
+        swipeLeft(across: reply, movesOn: progress, by: 0.3)
+        XCTAssertFalse(app.buttons["Photo or doodle"].exists, "the swipe opened the reply's choices")
+    }
+
+    /// From near a full-width button's trailing end, left by `share` of its width.
+    private func swipeLeft(across target: XCUIElement, movesOn progress: XCUIElement, by share: CGFloat = 0.7) {
+        let before = progress.value as? String ?? ""
+        let row = target.frame
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 30, dy: row.midY))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.width * share, dy: 0)))
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", before), object: progress)
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "the swipe didn't move the stack")
+    }
+
     // MARK: - Screens no sheet test reaches (TEST-3)
 
     /// A first launch: terms, a name, the pairing screen, the invite link and

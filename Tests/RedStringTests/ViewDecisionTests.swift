@@ -244,25 +244,45 @@ final class ViewDecisionTests: XCTestCase {
         XCTAssertNil(GalleryPaging.settle("b", order: order, remaining: []), "none left: close")
     }
 
-    func testHomesCarouselContinuesIntoTheirWholeHistory() {
+    func testHomesGalleryContinuesIntoTheirWholeHistory() {
         let history = [Fixtures.moment("hidden"), Fixtures.moment("mine", fromMe: true),
                        Fixtures.moment("card"), Fixtures.moment("memo", kind: .voice),
                        Fixtures.moment("old"), Fixtures.moment("older")]
         let byID = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
         func opened(_ ids: String...) -> [Moment] { ids.compactMap { byID[$0] } }
 
-        let onward = GalleryPaging.continuation(of: opened("card"), history: history, inPlace: false)
+        let onward = GalleryPaging.continuation(of: opened("card"), history: history)
         XCTAssertEqual(onward.pages.map(\.id), ["hidden", "card", "old", "older"],
                        "theirs, pictures only, in history order")
         XCTAssertEqual(onward.next, "old", "on past the open page, not back to a newer one")
-        let held = GalleryPaging.continuation(of: opened("card"), history: history, inPlace: true)
-        XCTAssertEqual(held.pages.map(\.id), ["card", "hidden", "old", "older"],
-                       "in place: the open page keeps its place, the rest after it")
-        XCTAssertEqual(GalleryPaging.continuation(of: opened("old", "older"), history: history, inPlace: false).next,
+        XCTAssertEqual(GalleryPaging.continuation(of: opened("old", "older"), history: history).next,
                        "hidden", "nothing further on: the first not yet open")
-        XCTAssertNil(GalleryPaging.continuation(of: opened("hidden", "card", "old", "older"), history: history,
-                                                inPlace: false).next)
-        XCTAssertNil(GalleryPaging.continuation(of: [Fixtures.moment("gone")], history: history, inPlace: false).next)
+        XCTAssertNil(GalleryPaging.continuation(of: opened("hidden", "card", "old", "older"), history: history).next)
+        XCTAssertNil(GalleryPaging.continuation(of: [Fixtures.moment("gone")], history: history).next)
+    }
+
+    func testAPullPastTheEndArmsAtTheLineAndFiresOnRelease() {
+        var pull = GalleryPaging.PullPastEnd()
+        pull.pulled(to: GalleryPaging.PullPastEnd.arming - 1)
+        XCTAssertFalse(pull.armed, "short of the line")
+        XCTAssertEqual(pull.progress, Double((GalleryPaging.PullPastEnd.arming - 1) / GalleryPaging.PullPastEnd.arming),
+                       accuracy: 0.0001)
+        pull.pulled(to: GalleryPaging.PullPastEnd.arming)
+        XCTAssertTrue(pull.armed)
+        XCTAssertEqual(pull.progress, 1)
+    }
+
+    func testEasingBackDisarmsButNotAtTheLine() {
+        var pull = GalleryPaging.PullPastEnd()
+        pull.pulled(to: 60)
+        pull.pulled(to: GalleryPaging.PullPastEnd.easedBack)
+        XCTAssertTrue(pull.armed, "a finger wavering at the line keeps it armed")
+        pull.pulled(to: GalleryPaging.PullPastEnd.arming - 1)
+        XCTAssertTrue(pull.armed)
+        pull.pulled(to: GalleryPaging.PullPastEnd.easedBack - 1)
+        XCTAssertFalse(pull.armed, "eased back: not wanted after all")
+        pull.pulled(to: -40)
+        XCTAssertEqual(pull.progress, 0)
     }
 
     // MARK: Tapped picture

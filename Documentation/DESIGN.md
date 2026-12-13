@@ -434,30 +434,61 @@ falls back to just the most recent, rather than replaying the archive — the
 photo widget's picture, so one hidden from the widget stays off Home too (the
 hide ends with their next picture).
 
-The archive is there when it's asked for: **swipe past the carousel's last
-page, hold, and let go**, and the rest of their pictures follow in date order,
-moving on to the next (`GalleryPaging.continuation`). A held pull, not a flick,
-so the usual bounce off the end never loads the history by accident; easing
-back before letting go cancels it, like pull-to-refresh. It only moves once the
-finger is up and the bounce back has settled (iOS 18's scroll phases): a move
-made under the finger, or mid-bounce, is dropped, which would leave the
-selection — what the toolbar acts on — off the page shown. The rubber band
-gives about a third of the finger's travel, so the threshold
-(`pullPastEndShare`) is set in stretched points, not finger points. iOS 17 has
-no word of the release, so can't tell easing back from letting go: a held pull
-adds the pages after the one shown either way, and nothing moves. The carousel
-always bounces, even on its one page, so it can be pulled; VoiceOver has "Show
-all their pictures" on the last picture.
+**The gallery is a stack of cards** (`MomentGalleryView`, rules in
+`CardStack`): the top card's picture with its caption, attribution and answer
+buttons below as before, and the next two fanned out underneath (scaled 0.94
+and 0.88, 24 and 48 pt down, tilted -3° and 4°). Swipe the top card left and it
+flies off (0.34 s, easing in) while the one under it rises; swipe right and the
+last one swiped away comes back. A drag goes past 30% of the card's width (and
+isn't flicked back), or is flung past 60%, or it springs back. Its direction is
+decided at its first move: one that starts up or down is never the card's. Red bars under the buttons say how far
+through: a segment per card up to eight, one bar past that, with "2 of 5" beside
+them. The drag is the whole page's, not just the picture's: over the words and
+buttons it's a `highPriorityGesture`, or a swipe starting on "Send a heart back"
+would send one ("Send a moment" is a button and a dialog, not a `Menu`, which
+tracks its own touch and would pick an item); over the card, a scrub on a memo's
+waveform beats it, a pinch holds it still, and the memo's play control is a tap,
+not a `Button`, for the same reason as the heart. A drag the system cancels springs back (`@GestureState`).
+The drag offset is read only by each card's pose, so a drag redraws poses, not
+the gallery. VoiceOver reads the bars as "Moments, 2 of 5", adjustable (swipe up
+or down for the next or previous card, whatever kind), with "Next moment" and
+"Previous moment" on a photo too. Reduce Motion cross-fades instead of flying.
+A first look develops once its card reaches the top, not underneath.
+`CardStack.window` builds four cards at most (the one swiped away last, off to
+the left, and the top three), whatever the history's length.
+
+The stack never just carries on past what was opened. Home's card opens it on
+what's waiting, and its last card springs back like any other, a flick
+included: the archive is there when it's asked for, by **pulling the last card
+on, holding, and letting go**. The last card says so: an "Earlier ›" capsule at
+the bottom (beside the bars, which drop their count for it) fills as it's pulled
+(the bars fading back), turns crimson and reads "Let go for earlier pictures"
+once armed, with a light tap. `GalleryPaging.PullPastEnd` decides on
+`CardStack.pull`'s distance, a third of the finger's travel: armed from 24, a
+72 pt drag, disarmed only back under 12, so a finger wavering at the line can't
+flicker it, and easing back before letting go cancels, like pull-to-refresh.
+Armed isn't enough: let go with the card still coasting (`CardStack.heldFling`,
+40 pt) and it was a flick through on the way past, which springs back.
+There's no timed hold: the paging scroll view it replaced couldn't see the
+finger on iOS 17, and once asked for 0.3 s still past a farther line with no
+sign anything was happening; people let go first. A drag gesture always knows
+the finger. Let go armed, the last card flies off and the rest of their pictures
+follow in date order under the next of them (`GalleryPaging.continuation`).
+Past the cards it opened with the bars stay full and the count goes, so nothing
+calls them "earlier"; swiped back onto one of those, its count returns
+(`CardStack.progress(of:pages:openedWith:)`). Opened with one card, there were
+no bars, and there are none after. VoiceOver has
+"Show all their pictures" on the last picture, and the hint is hidden from it.
 
 **Everything else lives in the library**, behind the photo button in the top
 left: a grid of the full history, unseen ones marked with a dot, your own sends
 wearing a clock until they've gone and an eye once they've been seen (read
-receipts on, both sides). Tap any of them to open the pager over the whole
-history.
+receipts on, both sides). Tap any of them to open the stack over the whole
+history; its last card only springs back.
 
-Under each of the partner's moments in the pager, **Send a heart back** and
+Under each of the partner's moments in the stack, **Send a heart back** and
 **Send a moment** answer it: the second opens the photo/doodle or voice-memo composer over
-the pager, and sending comes back to the same page. The reply is an ordinary
+the stack, and sending comes back to the same card. The reply is an ordinary
 new moment — nothing links the two.
 
 `Moment.seen` is local-only and never written to CloudKit — "seen" means seen
@@ -845,7 +876,7 @@ Images travel as `CKAsset`s, which **CloudKit encrypts by default** — they mus
 sender name are explicitly encrypted alongside.
 
 Anywhere a photo is shown in a square — the composer, the home card, the
-library grid, the gallery pager — it goes through `SquareFill`. `Image.resizable().scaledToFill()`
+library grid, the gallery's cards — it goes through `SquareFill`. `Image.resizable().scaledToFill()`
 reports the size it needs *in order to fill*, so as a plain child it drags its
 parent out to that size and a later `.aspectRatio(1, contentMode: .fit)` can't
 pull it back. `SquareFill` sizes from a `Color.clear` (no intrinsic size) and

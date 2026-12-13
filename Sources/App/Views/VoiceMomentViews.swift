@@ -62,8 +62,8 @@ private struct MemoPlayback {
     }
 }
 
-/// The gallery's page for a voice memo: a big play control over the waveform,
-/// with the played portion filling in as it goes.
+/// The gallery's card for a voice memo: a big play control over the waveform,
+/// with the played portion filling in as it goes. The stack draws the card's surface.
 struct VoicePlaybackCard: View {
     let moment: Moment
     /// `nil` while the recording is still being fetched, or if it couldn't be.
@@ -85,21 +85,22 @@ struct VoicePlaybackCard: View {
                 .frame(height: 110)
 
             HStack(spacing: 14) {
-                Button {
-                    guard let audioURL else { return }
-                    player.toggle(audioURL)
-                } label: {
-                    Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 66, height: 66)
-                        .background(Theme.accent, in: Circle())
-                        .shadow(color: Theme.accent.opacity(0.4), radius: 14, y: 6)
-                }
-                .buttonStyle(.plain)
-                .disabled(audioURL == nil)
-                .opacity(audioURL == nil ? 0.4 : 1)
-                .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
+                // A tap, not a `Button`: a button keeps its press through a short drag, so a swipe
+                // starting here would play the memo rather than move the gallery's card.
+                Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 66, height: 66)
+                    .background(Theme.accent, in: Circle())
+                    .shadow(color: Theme.accent.opacity(0.4), radius: 14, y: 6)
+                    .contentShape(Circle())
+                    .onTapGesture(perform: toggle)
+                    .disabled(audioURL == nil)
+                    .opacity(audioURL == nil ? 0.4 : 1)
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
+                    .accessibilityAction { toggle() }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(playback.timeLabel)
@@ -114,8 +115,12 @@ struct VoicePlaybackCard: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.vertical, 30)
-        .card(padding: 26)
+        .padding(26)
+    }
+
+    private func toggle() {
+        guard let audioURL else { return }
+        player.toggle(audioURL)
     }
 }
 
@@ -243,6 +248,7 @@ private let sampleMemo = Moment(
                 Spacer()
             }
             VoicePlaybackCard(moment: sampleMemo, audioURL: nil, player: VoicePlayer())
+                .card(padding: 0)
         }
         .padding()
     }

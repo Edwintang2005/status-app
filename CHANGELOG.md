@@ -4,8 +4,23 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8.2 (build 90), one heading per day it was built, newest first;
-build 89 (1.8.1) carried everything up to 5 December.
+Version 1.8.3 (build 151), one heading per day it was built, newest first;
+build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
+widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 13 December 2026
+
+- **The gallery is a stack of cards.** The picture you're looking at sits on
+  the next two, fanned out underneath; swipe it left and it flies off as the
+  next one rises, swipe right to bring it back. Red bars under the buttons show
+  how far through you are ("2 of 5"), one bar once there are more than eight.
+  The same from Home's card and from the library.
+- **Their earlier pictures are easier to reach from Home's card.** The stack
+  stops at what's new: the last card springs back, even when flicked, and says
+  "Earlier" at the bottom. Pull it on and the label fills, then reads "Let go
+  for earlier pictures" — let go and the rest of their pictures follow under
+  it. A short, deliberate pull does it, on iOS 17 too; easing back before
+  letting go cancels.
 
 ### 9 December 2026
 
