@@ -17,9 +17,9 @@ widget" wording; build 89 (1.8.1) everything up to 5 December.
   The same from Home's card and from the library.
 - **Their earlier pictures are easier to reach from Home's card.** The stack
   stops at what's new: the last card springs back, even when flicked, and says
-  "Earlier" at the bottom. Pull it on and the label fills, then reads "Let go
-  for earlier pictures" — let go and the rest of their pictures follow under
-  it. A short, deliberate pull does it, on iOS 17 too; easing back before
+  "Earlier" at the bottom. Tap it, or pull the card on and the label fills,
+  then reads "Let go for earlier pictures" — let go and the rest of their
+  pictures follow under it. A short, deliberate pull does it, on iOS 17 too; easing back before
   letting go cancels.
 
 ### 9 December 2026

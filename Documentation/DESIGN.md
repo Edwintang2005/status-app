@@ -460,7 +460,8 @@ the left, and the top three), whatever the history's length.
 The stack never just carries on past what was opened. Home's card opens it on
 what's waiting, and its last card springs back like any other, a flick
 included: the archive is there when it's asked for, by **pulling the last card
-on, holding, and letting go**. The last card says so: an "Earlier ›" capsule at
+on, holding, and letting go**, or by tapping the "Earlier ›" capsule at the
+bottom, which looks like a button and so is one. The last card says so: the capsule
 the bottom (beside the bars, which drop their count for it) fills as it's pulled
 (the bars fading back), turns crimson and reads "Let go for earlier pictures"
 once armed, with a light tap. `GalleryPaging.PullPastEnd` decides on
@@ -477,8 +478,10 @@ follow in date order under the next of them (`GalleryPaging.continuation`).
 Past the cards it opened with the bars stay full and the count goes, so nothing
 calls them "earlier"; swiped back onto one of those, its count returns
 (`CardStack.progress(of:pages:openedWith:)`). Opened with one card, there were
-no bars, and there are none after. VoiceOver has
-"Show all their pictures" on the last picture, and the hint is hidden from it.
+no bars, and there are none after. The capsule takes a tap, not a `Button`'s
+press, and sits under the page's drag (the bars too), so a pull that starts on
+it still moves the card. VoiceOver has it as a button, and "Show all their
+pictures" on the last picture too.
 
 **Everything else lives in the library**, behind the photo button in the top
 left: a grid of the full history, unseen ones marked with a dot, your own sends

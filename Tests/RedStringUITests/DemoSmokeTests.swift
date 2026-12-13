@@ -118,6 +118,12 @@ final class DemoSmokeTests: XCTestCase {
             // The gallery stays mounted under the cover: wait for the viewer itself to go.
             XCTAssertTrue(app.descendants(matching: .any)["viewer.photo"].waitForNonExistence(timeout: 10),
                           "the viewer didn't close back to the gallery")
+            // The last of what's new: "Earlier" goes on into their history on a tap, as a held pull does.
+            let earlier = onScreen("gallery.earlier")
+            XCTAssertTrue(earlier.waitForExistence(timeout: 10), "no way on into their earlier pictures")
+            earlier.tap()
+            XCTAssertTrue(earlier.waitForNonExistence(timeout: 10), "the tap didn't go on into the history")
+            XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "their earlier picture never loaded")
         }
     }
 

@@ -144,6 +144,8 @@ struct MomentGalleryView: View {
                         Color.clear.frame(height: 24)
                     }
                     .padding(.horizontal, 20)
+                    // Under the drag, so a swipe that starts on the bars or "Earlier" still moves the card.
+                    .overlay(alignment: .bottom) { bottomRow(pages, at: index) }
                     // The whole page drags the top card, not just the picture.
                     .contentShape(Rectangle())
                     .gesture(drag)
@@ -157,7 +159,6 @@ struct MomentGalleryView: View {
                             springBack()
                         }
                     }
-                    .overlay(alignment: .bottom) { bottomRow(pages, at: index) }
                     // VoiceOver's three-finger swipe.
                     .accessibilityScrollAction { edge in
                         switch edge {
@@ -342,7 +343,8 @@ struct MomentGalleryView: View {
                          pull: $pull,
                          position: pages.count > 1 ? String(localized: "\(index + 1) of \(pages.count)") : nil,
                          onNext: index + 1 < pages.count ? { step(pages, from: index, by: 1) } : nil,
-                         onPrevious: index > 0 ? { step(pages, from: index, by: -1) } : nil)
+                         onPrevious: index > 0 ? { step(pages, from: index, by: -1) } : nil,
+                         onEarlier: continueIntoHistory)
     }
 
     private var offersMore: Bool { continuesIntoHistory && hasMore && !continued }
@@ -1053,48 +1055,48 @@ private struct BottomRow: View {
     let position: String?
     let onNext: (() -> Void)?
     let onPrevious: (() -> Void)?
+    let onEarlier: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             if let progress {
                 ProgressBars(progress: progress, counts: !hints)
                     .opacity(hints ? 1 - 0.6 * pull.progress : 1)
+                    // One adjustable element: VoiceOver swipes up or down through the stack, whatever the card.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Moments")
+                    .accessibilityValue(position ?? "")
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: onNext?()
+                        case .decrement: onPrevious?()
+                        @unknown default: break
+                        }
+                    }
+                    .accessibilityHidden(position == nil)
+                    .accessibilityIdentifier("gallery.progress")
             }
             if hints {
-                EarlierHint(progress: pull.progress, armed: pull.armed)
+                EarlierHint(progress: pull.progress, armed: pull.armed, action: onEarlier)
                     .transition(.opacity)
             }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        // A drag that starts on the bars still moves the card.
-        .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.2), value: hints)
         .animation(.easeInOut(duration: 0.2), value: pull.armed)
         .sensoryFeedback(.impact(weight: .light), trigger: pull.armed) { _, new in new }
-        // One adjustable element: VoiceOver swipes up or down through the stack, whatever the card.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Moments")
-        .accessibilityValue(position ?? "")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: onNext?()
-            case .decrement: onPrevious?()
-            @unknown default: break
-            }
-        }
-        .accessibilityHidden(position == nil)
-        .accessibilityIdentifier("gallery.progress")
     }
 }
 
 /// Home's gallery, on the last of what's new: their earlier pictures are
-/// there. Fills as the page is pulled past the end, and says so once letting go
-/// brings them. VoiceOver has the picture's "Show all their pictures" instead.
+/// there, on a tap or a pull. Fills as the page is pulled past the end, and
+/// says so once letting go brings them.
 private struct EarlierHint: View {
     /// 0 at rest, 1 at the arming line (`GalleryPaging.PullPastEnd.progress`).
     let progress: Double
     let armed: Bool
+    let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1122,8 +1124,14 @@ private struct EarlierHint: View {
             .clipShape(Capsule())
         }
         .animation(reduceMotion ? nil : Theme.Motion.pop, value: armed)
-        // Out of the drag's way: one that starts on it still pulls the card.
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        // A tap, not a `Button`, so a pull that starts here still moves the card; a finger's height to hit.
+        .padding(.vertical, 9)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
+        .padding(.vertical, -9)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+        .accessibilityIdentifier("gallery.earlier")
     }
 }
