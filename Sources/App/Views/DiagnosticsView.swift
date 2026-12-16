@@ -33,7 +33,7 @@ struct DiagnosticsView: View {
                     LabeledContent("Last notification", value: diagnostics.lastNotification)
                     LabeledContent("Widget", value: diagnostics.widget)
                 } header: {
-                    Text("This device")
+                    SettingsHeader("This device")
                 } footer: {
                     Group {
                         Text(environmentFooter(diagnostics.environment))
@@ -42,13 +42,15 @@ struct DiagnosticsView: View {
                     .foregroundStyle(Theme.mutedText)
                 }
 
-                Section("Container") {
+                Section {
                     Text(diagnostics.containerID)
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
                         // An identifier, not words: named for VoiceOver, the ID as its value.
                         .accessibilityLabel("iCloud container")
                         .accessibilityValue(diagnostics.containerID)
+                } header: {
+                    SettingsHeader("Container")
                 }
 
                 list("Your own zones", diagnostics.privateZones,
@@ -73,7 +75,7 @@ struct DiagnosticsView: View {
                         }
                     }
                 } header: {
-                    Text("Share participants")
+                    SettingsHeader("Share participants")
                 } footer: {
                     Group {
                         Text("Once paired, both people should be listed as accepted with the link closed. A partner shown as \u{201C}public\u{201D} while the link is open hasn't been locked in yet — closing the link removes public participants, so the button below closes it and re-adds them as private — they then tap the link once to confirm.")
@@ -168,7 +170,7 @@ struct DiagnosticsView: View {
                         LabeledContent(process.label, value: Self.probeLine(process.name))
                     }
                 } header: {
-                    Text("Notification probes")
+                    SettingsHeader("Notification probes")
                 } footer: {
                     Group {
                         Text("Each process that tidies banners records how many it could list and whether its last rewrite replaced the banner in place. To run them: lock this phone, have your partner set a status, then unlock and let the widget refresh or long-press the banner. Expanded banner: long-press a banner while locked, unlock with it open, and check it stays open as its words change.")
@@ -188,12 +190,14 @@ struct DiagnosticsView: View {
                      empty: "Not opened yet. Each time \(AppConfig.appName) is picked in a share sheet, its start, when it was on screen and how it ended are kept here; \"never on screen\" is one that flashed and closed.")
 
                 if !diagnostics.problems.isEmpty {
-                    Section("Problems") {
+                    Section {
                         ForEach(diagnostics.problems, id: \.self) { problem in
                             Text(problem)
                                 .font(.system(.footnote, design: .monospaced))
                                 .foregroundStyle(Theme.warmText)
                         }
+                    } header: {
+                        SettingsHeader("Problems")
                     }
                 }
 
@@ -236,7 +240,7 @@ struct DiagnosticsView: View {
                 .disabled((recapBytes ?? 0) == 0)
                 .onAppear { recapBytes = RecapStore.shared.size() }
             } header: {
-                Text("Year in review")
+                SettingsHeader("Year in review")
             } footer: {
                 Group {
                     Text("The year's recap unwraps at midday on 25 December — a notification, and a Home card until 31 January — and stays in Settings after that. These make one now, from whatever falls in the last 12 months. Each year's video is kept until the next year's unwraps; deleting them only means the next look makes them again.")
@@ -311,6 +315,7 @@ struct DiagnosticsView: View {
                 Text(empty)
                     .font(.footnote)
                     .foregroundStyle(Theme.mutedText)
+                    .accessibilityIdentifier("diagnostics.list.empty")
             } else {
                 ForEach(items, id: \.self) { item in
                     Text(item)
@@ -319,7 +324,7 @@ struct DiagnosticsView: View {
                 }
             }
         } header: {
-            Text(title)
+            SettingsHeader(verbatim: title)
         }
     }
 
@@ -368,7 +373,7 @@ struct DiagnosticsView: View {
             Button("Remove padding", role: .destructive) { model.removePadding() }
                 .disabled(padded == 0)
         } header: {
-            Text("History (test)")
+            SettingsHeader("History (test)")
         } footer: {
             Group {
                 Text("Padding adds placeholder moments to this iPhone's history only — nothing is sent to iCloud or your partner. They're dated before 2020 and already seen, so no recap, notification or widget shows them; their library tiles show Retry, as they have no pictures. Remove them before archiving memories. With the history padded, have your partner send something while Xcode is attached to the notification service to see its memory.")

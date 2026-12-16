@@ -146,15 +146,20 @@ struct RecapView: View {
         VStack(spacing: 18) {
             if let preview, progress != nil {
                 // The year coming together, a slide at a time.
-                Image(uiImage: preview.image)
-                    .resizable()
-                    .aspectRatio(RecapVideo.size.width / RecapVideo.size.height, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
-                    .id(preview.index)
-                    .transition(.opacity)
-                    .frame(maxHeight: .infinity)
-                    .accessibilityHidden(true)
+                ZStack {
+                    Image(uiImage: preview.image)
+                        .resizable()
+                        .aspectRatio(RecapVideo.size.width / RecapVideo.size.height, contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
+                        .id(preview.index)
+                        .transition(.opacity)
+                }
+                .frame(maxHeight: .infinity)
+                // On the stack, not the image: VoiceOver keeps its place as slides change.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Preview of the slide being made"))
+                .accessibilityAddTraits(.isImage)
             }
             if let progress {
                 ProgressView(value: progress) { Text(label) }

@@ -13,6 +13,9 @@ widget" wording; build 89 (1.8.1) everything up to 5 December.
 - **Swiping down closes the gallery from anywhere on it again,** not only from
   the bar at the top: the new stack's drag was keeping every touch, downward
   ones too. It now takes only sideways ones.
+- **The recap's preview speaks to VoiceOver:** the slide shown while the video
+  is being made was hidden from it. Diagnostics' section headings are darker,
+  matching Settings.
 - **App Store:** the gallery screenshot and the end of the preview show the
   stack.
 

@@ -738,13 +738,14 @@ extension View {
 }
 
 /// A section head: muted for AA on the backdrop, and named for the UI audit.
-private struct SettingsHeader: View {
-    let title: LocalizedStringKey
+struct SettingsHeader: View {
+    private let title: Text
 
-    init(_ title: LocalizedStringKey) { self.title = title }
+    init(_ title: LocalizedStringKey) { self.title = Text(title) }
+    init(verbatim title: String) { self.title = Text(verbatim: title) }
 
     var body: some View {
-        Text(title)
+        title
             .foregroundStyle(Theme.mutedText)
             .accessibilityIdentifier("settings.section.header")
     }
