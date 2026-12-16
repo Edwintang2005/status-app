@@ -441,14 +441,16 @@ and 0.88, 24 and 48 pt down, tilted -3° and 4°). Swipe the top card left and i
 flies off (0.34 s, easing in) while the one under it rises; swipe right and the
 last one swiped away comes back. A drag goes past 30% of the card's width (and
 isn't flicked back), or is flung past 60%, or it springs back. Its direction is
-decided at its first move: one that starts up or down is never the card's. Red bars under the buttons say how far
+decided at its first move: one that starts up or down is the sheet's, and
+closes it. Red bars under the buttons say how far
 through: a segment per card up to eight, one bar past that, with "2 of 5" beside
-them. The drag is the whole page's, not just the picture's: over the words and
-buttons it's a `highPriorityGesture`, or a swipe starting on "Send a heart back"
-would send one ("Send a moment" is a button and a dialog, not a `Menu`, which
-tracks its own touch and would pick an item); over the card, a scrub on a memo's
-waveform beats it, a pinch holds it still, and the memo's play control is a tap,
-not a `Button`, for the same reason as the heart. A drag the system cancels springs back (`@GestureState`).
+them. The drag is the whole page's, not just the picture's, and a UIKit pan
+(`SidewaysPan`), not a `DragGesture`: that keeps every touch it claims, and left
+the sheet closing only from its bar. Like a scroll view's pan it cancels a button
+it starts on, so a swipe across "Send a heart back" never sends one ("Send a
+moment" is a button and a dialog, not a `Menu`, which tracks its own touch and
+would pick an item). A scrub on a memo's waveform beats it, a pinch holds it
+still, and a drag the system cancels springs back.
 The drag offset is read only by each card's pose, so a drag redraws poses, not
 the gallery. VoiceOver reads the bars as "Moments, 2 of 5", adjustable (swipe up
 or down for the next or previous card, whatever kind), with "Next moment" and
@@ -479,8 +481,7 @@ Past the cards it opened with the bars stay full and the count goes, so nothing
 calls them "earlier"; swiped back onto one of those, its count returns
 (`CardStack.progress(of:pages:openedWith:)`). Opened with one card, there were
 no bars, and there are none after. The capsule takes a tap, not a `Button`'s
-press, and sits under the page's drag (the bars too), so a pull that starts on
-it still moves the card. VoiceOver has it as a button, and "Show all their
+press, so a pull that starts on it still moves the card. VoiceOver has it as a button, and "Show all their
 pictures" on the last picture too.
 
 **Everything else lives in the library**, behind the photo button in the top

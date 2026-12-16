@@ -49,7 +49,7 @@ struct ScrubbableWaveform: View {
                         }
                     }
                 } else {
-                    // High priority: a plain `.gesture` loses to the gallery pager's
+                    // High priority: a plain `.gesture` loses to the gallery's
                     // pan and to an enclosing Button, and the scrub never fires.
                     // Off until the file is here, or an inert scrub still claims the page swipe.
                     bars.highPriorityGesture(
@@ -150,10 +150,15 @@ final class ScrubHostView: UIView {
 
 /// Decides direction once the finger has moved far enough to mean it (a real
 /// touch jitters sideways on the way down), then fails unless the movement is
-/// clearly horizontal — so the ScrollView's own pan takes the touch.
+/// clearly horizontal — so the ScrollView's own pan, or the sheet's, takes the touch.
 final class HorizontalPanGestureRecognizer: UIPanGestureRecognizer {
+    /// How many times further sideways than up or down counts as sideways.
+    var bias: CGFloat = 1.5
     private var start: CGPoint?
     private static let decisionDistance: CGFloat = 8
+
+    /// Sideways from where the finger landed: `translation` counts only from where the pan began.
+    var travel: CGFloat { start.map { location(in: view).x - $0.x } ?? 0 }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         start = touches.first?.location(in: view)
@@ -165,7 +170,7 @@ final class HorizontalPanGestureRecognizer: UIPanGestureRecognizer {
             let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
             // Undecided: hold `super` back so the pan can't begin on a wobble.
             guard hypot(dx, dy) >= Self.decisionDistance else { return }
-            if dx < dy * 1.5 {
+            if dx <= dy * bias {
                 state = .failed
                 return
             }

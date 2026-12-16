@@ -21,10 +21,6 @@ struct MomentGalleryView: View {
     /// The top card's horizontal drag, as drawn (`CardStack.resisted` where it can't go).
     /// Read only by `CardPose`, so a drag redraws the cards' poses, not the gallery.
     @State private var dragX: CGFloat = 0
-    /// Decided once per drag: one that starts up or down is never the card's, however it bends.
-    @State private var dragAxis: Axis?
-    /// Cleared by the system as well as the finger: a cancelled drag never reaches `onEnded`.
-    @GestureState private var touching = false
     @State private var pinching = false
     @State private var stackWidth: CGFloat = 360
     /// The card the continuation flew off, kept drawn as it goes: the history's
@@ -130,35 +126,21 @@ struct MomentGalleryView: View {
                 } else {
                     // `settle` keeps `selection` among the pages; the fallback is only for the update that removes it.
                     let index = pages.firstIndex { $0.id == selection } ?? 0
-                    let drag = cardDrag(pages, at: index)
                     VStack(spacing: 16) {
                         Spacer(minLength: 0)
                         cardStack(pages, at: index, partnerName: partnerName, filterOn: filterOn)
                             // A pinched photo covers the caption and heart below it, not the reverse.
                             .raisedWhilePinched()
                         pageText(live(pages[index]), partnerName: partnerName, filterOn: filterOn)
-                            // Over its buttons: a swipe that starts on "Send a heart back" moves the card, never sends one.
-                            .highPriorityGesture(drag)
                         Spacer(minLength: 0)
                         // Clear of the progress bars.
                         Color.clear.frame(height: 24)
                     }
                     .padding(.horizontal, 20)
-                    // Under the drag, so a swipe that starts on the bars or "Earlier" still moves the card.
                     .overlay(alignment: .bottom) { bottomRow(pages, at: index) }
-                    // The whole page drags the top card, not just the picture.
-                    .contentShape(Rectangle())
-                    .gesture(drag)
+                    // The whole page drags the top card, its buttons too; up and down stay the sheet's.
+                    .background(cardPan(pages, at: index))
                     .onPreferenceChange(PinchZoomActiveKey.self) { [pinching = $pinching] in pinching.wrappedValue = $0 }
-                    .onChange(of: touching) { _, down in
-                        guard !down else { return }
-                        // After this turn's `onEnded`, which clears the axis of a drag that finished.
-                        Task { @MainActor in
-                            guard dragAxis != nil else { return }
-                            dragAxis = nil
-                            springBack()
-                        }
-                    }
                     // VoiceOver's three-finger swipe.
                     .accessibilityScrollAction { edge in
                         switch edge {
@@ -415,32 +397,23 @@ struct MomentGalleryView: View {
         .shadow(color: .black.opacity(top ? 0.12 : 0.08), radius: top ? 24 : 12, y: top ? 12 : 6)
     }
 
-    private func cardDrag(_ pages: [Moment], at index: Int) -> some Gesture {
-        DragGesture(minimumDistance: 12)
-            .updating($touching) { _, down, _ in down = true }
-            .onChanged { value in
-                let x = value.translation.width
-                if dragAxis == nil { dragAxis = CardStack.isSideways(value.translation) ? .horizontal : .vertical }
-                guard dragAxis == .horizontal, !pinching else { return }
-                dragX = CardStack.drawn(x, hasNext: index + 1 < pages.count, hasPrevious: index > 0)
-                if offersMore, index == pages.count - 1 { pull.pulled(to: CardStack.pull(x)) }
+    private func cardPan(_ pages: [Moment], at index: Int) -> SidewaysPan {
+        let hasNext = index + 1 < pages.count, hasPrevious = index > 0
+        return SidewaysPan(isEnabled: !pinching) { x in
+            dragX = CardStack.drawn(x, hasNext: hasNext, hasPrevious: hasPrevious)
+            if offersMore, !hasNext { pull.pulled(to: CardStack.pull(x)) }
+        } onEnded: { x, predicted in
+            switch CardStack.release(translation: x, predicted: predicted, width: stackWidth,
+                                     hasNext: hasNext, hasPrevious: hasPrevious,
+                                     pullArmed: pull.armed && offersMore) {
+            case .next: go(to: pages[index + 1].id, forward: true)
+            case .back: go(to: pages[index - 1].id, forward: false)
+            case .springBack: springBack()
+            case .continueIntoHistory: continueIntoHistory()
             }
-            .onEnded { value in
-                let sideways = dragAxis == .horizontal
-                dragAxis = nil
-                let armed = pull.armed
-                guard sideways, !pinching else { return springBack() }
-                switch CardStack.release(translation: value.translation.width,
-                                         predicted: value.predictedEndTranslation.width,
-                                         width: stackWidth,
-                                         hasNext: index + 1 < pages.count, hasPrevious: index > 0,
-                                         pullArmed: armed && offersMore) {
-                case .next: go(to: pages[index + 1].id, forward: true)
-                case .back: go(to: pages[index - 1].id, forward: false)
-                case .springBack: springBack()
-                case .continueIntoHistory: continueIntoHistory()
-                }
-            }
+        } onCancelled: {
+            springBack()
+        }
     }
 
     /// VoiceOver's way through, and the scroll action's.

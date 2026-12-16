@@ -176,6 +176,35 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["Photo or doodle"].exists, "the swipe opened the reply's choices")
     }
 
+    /// The cards take only sideways drags: a swipe down from the picture or a
+    /// button under it closes the sheet, as from the bar — the library's and Home's.
+    func testASwipeDownFromTheCardClosesTheGallery() throws {
+        launchToHome()
+        app.swipeUp()
+        try openSheet(button(labelStartingWith: "for you"), closingWith: "Done", name: "Gallery", closing: false)
+        swipeDownClosesTheGallery(from: "gallery.photo")
+        app.swipeDown()
+        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false)
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
+        for start in ["gallery.photo", "Send a heart back"] {
+            XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
+            cell.tap()
+            swipeDownClosesTheGallery(from: start)
+            XCTAssertFalse(button(labelStartingWith: "Sent").exists, "the swipe sent a heart")
+        }
+    }
+
+    private func swipeDownClosesTheGallery(from start: String) {
+        XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "the gallery's picture never loaded")
+        let from = onScreen(start).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let room = app.windows.firstMatch.frame.maxY - from.screenPoint.y - 10
+        // A flick: from the buttons there isn't the distance for a slow drag to close any sheet.
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: min(450, room))),
+                   withVelocity: XCUIGestureVelocity(4000), thenHoldForDuration: 0)
+        XCTAssertTrue(app.descendants(matching: .any)["gallery.photo"].waitForNonExistence(timeout: 10),
+                      "a swipe down from \(start) didn't close the gallery")
+    }
+
     /// From near a full-width button's trailing end, left by `share` of its width.
     private func swipeLeft(across target: XCUIElement, movesOn progress: XCUIElement, by share: CGFloat = 0.7) {
         let before = progress.value as? String ?? ""

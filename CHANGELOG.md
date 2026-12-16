@@ -8,6 +8,14 @@ Version 1.8.3 (build 151), one heading per day it was built, newest first;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
 
+### 16 December 2026
+
+- **Swiping down closes the gallery from anywhere on it again,** not only from
+  the bar at the top: the new stack's drag was keeping every touch, downward
+  ones too. It now takes only sideways ones.
+- **App Store:** the gallery screenshot and the end of the preview show the
+  stack.
+
 ### 13 December 2026
 
 - **The gallery is a stack of cards.** The picture you're looking at sits on

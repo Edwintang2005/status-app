@@ -53,12 +53,6 @@ final class CardStackTests: XCTestCase {
         XCTAssertEqual(release(-30, hasNext: false, armed: pull.armed), .springBack, "eased back first")
     }
 
-    func testADragIsSidewaysOnlyIfItStartsThatWay() {
-        XCTAssertTrue(CardStack.isSideways(CGSize(width: -14, height: 5)))
-        XCTAssertFalse(CardStack.isSideways(CGSize(width: 5, height: 14)), "down: the sheet's")
-        XCTAssertFalse(CardStack.isSideways(CGSize(width: 10, height: -10)), "a tie isn't sideways")
-    }
-
     func testTheTopCardFollowsTheFingerOnlyWhereThereIsACardToGoTo() {
         XCTAssertEqual(CardStack.drawn(-80, hasNext: true, hasPrevious: false), -80)
         XCTAssertEqual(CardStack.drawn(80, hasNext: true, hasPrevious: false), CardStack.resisted(80), "first card, to the right")

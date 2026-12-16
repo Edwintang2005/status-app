@@ -50,7 +50,7 @@ These are drawn into the images by `compose.swift`. They're listed here so the c
 3. Say how you are in a tap. *Set a status, send a heart, see when it’s seen.*
 4. Send a photo, a doodle or a voice memo. *Draw something just for them.*
 5. A heart, whenever you’re thinking of them. *It lands on their lock screen, wherever they are.*
-6. Every picture, all in one place. *Swipe past the newest into everything they’ve sent.*
+6. Every picture, all in one place. *Swipe through everything you’ve sent each other.*
 7. Just the two of you. *Your words are end-to-end encrypted in iCloud. No servers, no accounts, no ads.*
 
 ## App preview

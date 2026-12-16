@@ -24,7 +24,7 @@ let shots = [
     Shot(raw: "05-heart", title: "A heart, whenever\nyou’re thinking of them",
          subtitle: "It lands on their lock screen, wherever they are."),
     Shot(raw: "06-history", title: "Every picture,\nall in one place",
-         subtitle: "Swipe past the newest into everything they’ve sent."),
+         subtitle: "Swipe through everything you’ve sent each other."),
     Shot(raw: "07-private", title: "Just the two of you",
          subtitle: "Your words are end-to-end encrypted in iCloud.\nNo servers, no accounts, no ads."),
 ]

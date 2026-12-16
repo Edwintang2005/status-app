@@ -30,12 +30,6 @@ enum CardStack {
         return hasPrevious && goes(translation, predicted) ? .back : .springBack
     }
 
-    /// Which way a drag goes, decided at its first move and kept: one that
-    /// starts up or down is never the card's, however it bends.
-    static func isSideways(_ translation: CGSize) -> Bool {
-        abs(translation.width) > abs(translation.height)
-    }
-
     /// Where the top card is drawn for a finger `translation` away: with it, or
     /// stretching (`resisted`) where there's no card to go to.
     static func drawn(_ translation: CGFloat, hasNext: Bool, hasPrevious: Bool) -> CGFloat {
