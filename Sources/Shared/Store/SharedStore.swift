@@ -49,6 +49,7 @@ final class SharedStore: @unchecked Sendable {
         static let milestoneNoticeDismissed = StoreKey<String>("milestoneNoticeDismissed")
         static let partnerStatusShownAt = StoreKey<Date>("partnerStatusShownAt")
         static let milestoneCelebrated = StoreKey<String>("milestoneCelebrated")
+        static let reviewAskedVersion = StoreKey<String>("reviewAskedVersion")
         static let partnerLeftNoticeDismissed = StoreKey<Date>("partnerLeftNoticeDismissed")
         static let subscriptionsVerified = StoreKey<Date>("subscriptionsVerifiedAt")
         static let widgetReloadRequestedAt = StoreKey<Date>("widgetReloadRequestedAt")
@@ -331,6 +332,12 @@ final class SharedStore: @unchecked Sendable {
     var milestoneCelebrated: String? {
         get { self[Key.milestoneCelebrated] }
         set { self[Key.milestoneCelebrated] = newValue }
+    }
+
+    /// The app version that last asked for a rating on this iPhone (`ReviewPromptPolicy`).
+    var reviewAskedVersion: String? {
+        get { self[Key.reviewAskedVersion] }
+        set { self[Key.reviewAskedVersion] = newValue }
     }
 
     /// The `partnerLeftAt` whose Home notice was waved away; a later departure shows again.

@@ -23,6 +23,11 @@ couldn't be found.
   partner.
 - **Settings says where the count is** once there's a date: "Hold Red String at
   the top of Home to see your count."
+- **Red String asks for a rating, now and then.** Apple's own box, after a
+  milestone day's hearts have risen, or after a send once you've been paired
+  30 days and sent 20 moments; once per version, never over a sheet or an
+  error, and Apple shows it at most three times a year. Settings has "Rate
+  Red String" for any time.
 - **The README shows the App Store screenshots.**
 - Version 1.8.4, build 152.
 

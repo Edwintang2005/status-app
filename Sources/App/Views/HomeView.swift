@@ -1,9 +1,11 @@
+import StoreKit
 import SwiftUI
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
     @State private var showingPicker = false
     @State private var showingSettings = false
     @State private var composer: ComposerRequest?
@@ -311,6 +313,12 @@ struct HomeView: View {
             .onAppear {
                 if case .milestone(let day) = notice, model.claimMilestoneCelebration(day) { milestoneBursts += 1 }
             }
+            // Once the hearts have risen, never over them.
+            .task(id: milestoneBursts) {
+                guard milestoneBursts > 0 else { return }
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled, model.claimReviewPrompt(.milestoneDay) { requestReview() }
+            }
     }
 
     private func act(on notice: HomeNotice) {
@@ -617,6 +625,7 @@ private struct HomeLifecycle: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
     let anySheetShowing: Bool
     let homeInFront: Bool
     let unseenCount: Int
@@ -691,6 +700,9 @@ private struct HomeLifecycle: ViewModifier {
                 AccessibilityNotification.Announcement(String(localized: "Sent to \(model.partnerName)")).post()
                 try? await Task.sleep(for: .seconds(sentPillSeconds))
                 withAnimation(.smooth) { showsSent = false }
+                // After the "Sent" has gone, not over it.
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled, model.claimReviewPrompt(.sent) { requestReview() }
             }
             // Torn down with a sheet up (an unlink, a block) never fires the change
             // above; a flag left true would hold the anniversary prompt back for good.

@@ -5,6 +5,10 @@ import Foundation
 enum AppConfig {
     static let appName = "Red String"
 
+    /// App Store Connect's Apple ID for the app: "Rate Red String" opens its review page.
+    static let appStoreID = "6804841007"
+    static let writeReviewURL = URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")!
+
     /// Must match `com.apple.security.application-groups` in all six entitlements
     /// files (app Debug and Release, widget, notification service, notification content, share).
     static let appGroupID = "group.com.edwintang.redstring"

@@ -166,6 +166,14 @@ struct SettingsView: View {
                     storageSection
                 }
 
+                // Apple's rating box shows only now and then (`ReviewPromptPolicy`); this always works.
+                Section {
+                    Link(destination: AppConfig.writeReviewURL) {
+                        Label("Rate \(AppConfig.appName)", systemImage: "star")
+                    }
+                    .tint(.primary)
+                }
+
                 Section {
                     Toggle("Hide strong language", isOn: $model.contentFilterEnabled)
                     if let url = Report.mailURL(subject: "\(AppConfig.appName) report", body: "") {

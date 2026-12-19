@@ -49,6 +49,26 @@ extension AppModel {
         return true
     }
 
+    // MARK: - Rating
+
+    /// The App Store's rating box is due (`ReviewPromptPolicy`), with Home in
+    /// front and nothing over it; claimed, so this version doesn't ask again.
+    func claimReviewPrompt(_ occasion: ReviewPromptPolicy.Occasion, now: Date = Date()) -> Bool {
+        #if DEBUG
+        // A Debug build shows the box every time, over the screenshots.
+        guard !DemoMode.isActive else { return false }
+        #endif
+        guard isPaired, !homeSheetShowing, !rootSheetShowing,
+              errorMessage == nil, environment.isInFront() else { return false }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        guard ReviewPromptPolicy.shouldAsk(occasion, pairedAt: store.pairing?.pairedAt,
+                                           momentsSent: history.lazy.filter(\.fromMe).count,
+                                           askedVersion: store.reviewAskedVersion,
+                                           version: version, now: now) else { return false }
+        store.reviewAskedVersion = version
+        return true
+    }
+
     // MARK: - Lock-screen widget tip
 
     var showsWidgetTip: Bool { isPaired && snapshot.theirs != nil && !widgetTipDismissed }

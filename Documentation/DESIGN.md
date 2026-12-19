@@ -620,6 +620,19 @@ Changing your own name republishes your `Status` record immediately, so your
 partner sees it on their next sync. It does not rewrite anything you've already
 sent.
 
+### Asking for a rating
+
+Apple's own box (`requestReview`), never a custom one: guideline 5.6.1 forbids
+asking first whether someone likes the app. Apple shows it at most three times
+a year, so the only choice is when to ask: after a milestone day's hearts (the
+pair at least a week old, so it's the app being rated, not the date), or 1 s
+after a confirmed send's "Sent" fades, once 30 days and 20 moments in
+(`ReviewPromptPolicy`). Once per version per iPhone
+(`SharedStore.reviewAskedVersion`), with Home in front and no sheet or error
+over it, and never in demo mode — a Debug build shows the box every time, over
+the screenshots. Settings' "Rate Red String" opens the App Store's review page
+(`AppConfig.writeReviewURL`) at any time.
+
 ### The anniversary
 
 The hidden count (hold the home title, then tie the string between the fox and
