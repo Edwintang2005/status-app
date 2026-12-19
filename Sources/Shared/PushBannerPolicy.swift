@@ -8,13 +8,14 @@ enum PushBannerPolicy {
     /// Which subscription fired. Dispatch is by subscription, never by the
     /// delta: whichever process refreshes first consumes it.
     enum Push: Equatable, Sendable {
-        case status, nudge, moment, other
+        case status, nudge, moment, dateTurns, other
 
         init(subscriptionID: String?) {
             switch subscriptionID {
             case CloudSync.SubscriptionID.status?: self = .status
             case CloudSync.SubscriptionID.nudge?: self = .nudge
             case CloudSync.SubscriptionID.moment?: self = .moment
+            case CloudSync.SubscriptionID.dateTurns?: self = .dateTurns
             default: self = .other
             }
         }
@@ -25,7 +26,8 @@ enum PushBannerPolicy {
             case .status: NotificationCategory.status
             case .nudge: NotificationCategory.nudge
             case .moment: NotificationCategory.moment
-            case .other: ""
+            // Set per banner (`Plan.category`): only "your turn" has actions.
+            case .dateTurns, .other: ""
             }
         }
 
@@ -38,7 +40,7 @@ enum PushBannerPolicy {
             switch self {
             case .status: .status
             case .moment: .newMoments
-            case .nudge, .other: nil
+            case .nudge, .dateTurns, .other: nil
             }
         }
     }
@@ -74,6 +76,14 @@ enum PushBannerPolicy {
         /// and can't change in place. Only once the plan knows it's the partner's
         /// status — an unworded or failed pass may be our own save coming back.
         var sound = false
+        /// Replaces the push's category: a date-turn banner's actions.
+        var category: String?
+        /// Stamped `NotificationCategory.dateTurnKey`: the turn its actions act on.
+        var dateTurn: Int?
+        /// Stamped `NotificationCategory.heartRunKey`: the run of hearts it's part of.
+        var heartRun: Int?
+        /// A strong heart: the run's earlier banners go, so one stronger one stands.
+        var replacesHeartRun: Int?
 
         static let unchanged = Plan()
     }
@@ -100,8 +110,9 @@ enum PushBannerPolicy {
                        reportedAt: Date?,
                        in snapshot: inout Snapshot,
                        now: Date = Date(),
+                       me: PairRole? = nil,
                        filterEnabled: Bool = SharedStore.shared.contentFilterEnabled) -> Plan {
-        decideRow(push, result: result, reportedAt: reportedAt, in: &snapshot, now: now,
+        decideRow(push, result: result, reportedAt: reportedAt, in: &snapshot, now: now, me: me,
                   filterEnabled: filterEnabled).plan
     }
 
@@ -112,6 +123,10 @@ enum PushBannerPolicy {
         case heart = "heart", heartOwn = "own heart", heartRepeat = "heart already announced"
         case statusUpdate = "status", statusRename = "rename", statusHeld = "status, held"
         case statusKnown = "status already known"
+        case strongHeart = "really thinking of you"
+        case dateTurn = "date turn", dateTurnSettings = "date-turn settings", dateTurnJoin = "date turns on their phone"
+        case dateTurnSwitch = "date turns on or off"
+        case dateTurnKnown = "date turns already known"
         case otherDevice = "another of our devices", partnerLeft = "partner left", spaceChanged = "space changed"
         case unreadable = "couldn't read", other = "other push"
     }
@@ -122,6 +137,7 @@ enum PushBannerPolicy {
                           reportedAt: Date?,
                           in snapshot: inout Snapshot,
                           now: Date = Date(),
+                          me: PairRole? = nil,
                           filterEnabled: Bool = SharedStore.shared.contentFilterEnabled) -> (row: Row, plan: Plan) {
         let name = snapshot.partnerName(filterEnabled: filterEnabled)
         let couldNotRead = !result.unreadableRecordNames.isEmpty || result.incomplete
@@ -180,8 +196,15 @@ enum PushBannerPolicy {
             let count = result.partnerStatus?.nudgeCount ?? snapshot.theirs?.nudgeCount
             let sentAt = result.partnerStatus?.lastNudgeAt ?? snapshot.theirs?.lastNudgeAt
             if let count, AnnouncementPolicy.claimNudgeBanner(count: count, in: &snapshot) {
-                let interruption = AnnouncementPolicy.nudgeInterruption(sentAt: sentAt, in: &snapshot, now: now)
-                return (.heart, heart(name: name, interruption: interruption))
+                let burst = result.partnerStatus.map(\.nudgeBurst) ?? snapshot.theirs?.nudgeBurst
+                let run = AnnouncementPolicy.heartRun(count: count, burst: burst, sentAt: sentAt, in: &snapshot)
+                let strong = run?.strong == true
+                let interruption = AnnouncementPolicy.nudgeInterruption(sentAt: sentAt, run: strong ? run?.identity : nil,
+                                                                        in: &snapshot, now: now)
+                var plan = heart(name: name, interruption: interruption, strong: strong)
+                plan.heartRun = run?.identity
+                if strong { plan.replacesHeartRun = run?.identity }
+                return (strong ? .strongHeart : .heart, plan)
             }
             // Our tap, never their heart: only our record moved, or nothing new
             // was read (the widget's own refresh took our save before its push
@@ -248,6 +271,17 @@ enum PushBannerPolicy {
                     : (.statusKnown, statusAlreadyKnown(snapshot, name: name, reportedAt: reportedAt,
                                                          filterEnabled: filterEnabled))
             }
+
+        case .dateTurns:
+            if let left = partnerLeft(result, name: name, in: &snapshot) { return (.partnerLeft, left) }
+            if let me, let decided = DateTurnBanner.decide(in: &snapshot, me: me, name: name, now: now) {
+                return decided
+            }
+            if result.ownDatePlanChanged {
+                return (.otherDevice, own(String(localized: "You changed date turns from another device.")))
+            }
+            // Nothing new of theirs, or nothing readable: CloudKit's words stand.
+            return couldNotRead ? (.unreadable, .unchanged) : (.dateTurnKnown, .unchanged)
 
         case .other:
             // Legacy silent push or unknown subscription — the refresh already ran.
@@ -399,14 +433,17 @@ enum PushBannerPolicy {
     }
 
     /// Same wording rules as `NotificationManager.postNudge`.
-    private static func heart(name: String, interruption: AnnouncementPolicy.NudgeInterruption) -> Plan {
+    static func heart(name: String, interruption: AnnouncementPolicy.NudgeInterruption, strong: Bool = false) -> Plan {
         Plan(title: name,
-             body: interruption.stale
-                ? String(localized: "sent you a heart earlier ❤️")
-                : String(localized: "sent you a heart ❤️"),
+             body: heartBody(stale: interruption.stale, strong: strong),
              thread: NotificationThread.hearts,
              volume: interruption.breaksThroughFocus ? .timeSensitive : .active,
              subject: .hearts)
+    }
+
+    static func heartBody(stale: Bool, strong: Bool) -> String {
+        if strong { return String(localized: "is really thinking of you ❤️‍🔥") }
+        return stale ? String(localized: "sent you a heart earlier ❤️") : String(localized: "sent you a heart ❤️")
     }
 
     /// The partner unlinked — in this delta, or in one another process already

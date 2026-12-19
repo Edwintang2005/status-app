@@ -286,6 +286,30 @@ final class SnapshotCodableTests: XCTestCase {
         snapshot.freshStart.clearedBefore = Fixtures.date(18)
         snapshot.freshStart.finishedBefore = Fixtures.date(18)
         snapshot.freshStart.dismissedAsk = Fixtures.date(19)
+        let week = Week(string: "2027-01-04")!
+        let settings = DateTurnSettings(rev: 3, on: false, dates: .fortnightly, fancy: .monthly,
+                                        firstTurn: .participant, startsWeek: week)
+        let event = DateTurnEvent(turn: 2, week: week, kind: .other("later"), fancy: true, next: week.adding(weeks: 2))
+        snapshot.datePlanMine = DatePlanSide(settings: .understood(settings), joinedAt: Fixtures.date(20),
+                                             events: [event], savedAt: Fixtures.date(21))
+        snapshot.datePlanTheirs = DatePlanSide(settings: .notUnderstood(rev: 4), joinedAt: Fixtures.date(22))
+        snapshot.datePlanPending = [DatePlanOperation(id: "op", .close(event)), DatePlanOperation(id: "op2", .joined(Fixtures.date(23))),
+                                    DatePlanOperation(id: "op3", .settings(settings))]
+        snapshot.datePlanUnderstood = settings
+        snapshot.dateTurnPushedWeek = TurnWeek(turn: 3, week: week)
+        snapshot.dateTurnScreenShown = TurnWeek(turn: 4, week: week)
+        snapshot.dateTurnAnnounced = TurnWeek(turn: 5, week: week)
+        snapshot.dateTurnRemindersScheduled = DateTurnCoverage(turn: 3, from: week, repeating: true, scheduledAt: Fixtures.date(24))
+        snapshot.lastSeenPartnerDateTurn = 1
+        snapshot.lastSeenPartnerDatePlanRev = 4
+        snapshot.dateTurnSwitch = DateTurnSwitch(on: false, rev: 4, at: Fixtures.date(25))
+        snapshot.dateTurnSwitchAnnounced = 4
+        snapshot.dateTurnSwitchDismissed = 2
+        snapshot.partnerDateTurnsJoinSeen = Fixtures.date(22)
+        snapshot.partnerUsesNewerSince = Fixtures.date(26)
+        snapshot.partnerNewerNoticeDismissed = true
+        snapshot.lastHonouredHeartRun = HeartRun(identity: 7, at: Fixtures.date(27))
+        snapshot.lastBreakthroughHeartRun = 7
         return snapshot
     }
 }

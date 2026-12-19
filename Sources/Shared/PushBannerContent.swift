@@ -75,6 +75,9 @@ extension PushBannerPolicy.Plan {
         if let heldCategory { content.userInfo[NotificationCategory.heldBannerKey] = heldCategory }
         if let subject { content.userInfo[BannerSubject.key] = subject.stamp }
         if dropsCategory { content.categoryIdentifier = "" }
+        if let category { content.categoryIdentifier = category }
+        if let heartRun { content.userInfo[NotificationCategory.heartRunKey] = heartRun }
+        if let dateTurn { content.userInfo[NotificationCategory.dateTurnKey] = dateTurn }
         if sound { content.sound = .default }
         switch volume {
         case .asSent:

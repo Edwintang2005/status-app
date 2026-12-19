@@ -191,6 +191,17 @@ actor CloudSync: AppBackend {
         static let anniversaryRequest = "AnniversaryRequest"
         /// One per side: asking for, agreeing to or committing a fresh start.
         static let freshStart = "FreshStart"
+        /// One per side: date-turn settings, joining, and the turns this side closed.
+        static let datePlan = "DatePlan"
+        /// One per side: 2.0's dates and birthdays. 1.9 fetches and drops it.
+        static let dates = "Dates"
+        /// One per note, written by its author: the jar (2.0). 1.9 fetches and drops it.
+        static let jarNote = "JarNote"
+        /// One per side: which jar notes it opened (2.0). 1.9 fetches and drops it.
+        static let jar = "Jar"
+
+        /// Types a newer build writes that this one only acknowledges (`HomeNotice.partnerNewer`).
+        static let newer: Set<String> = [dates, jarNote, jar]
     }
 
     /// The pair's one `Anniversary` record. Not role-derived: there is only
@@ -252,6 +263,27 @@ actor CloudSync: AppBackend {
         case epoch
         case clearedBefore
 
+        // Nudge, plaintext so a locked phone's service reads them: this heart's
+        // place in its run, and the `sentAt` of the save that wrote it (`burstAt
+        // == sentAt` or the place is stale).
+        case burst
+        case burstAt
+
+        // DatePlan. JSON and a date, all encrypted; `events` is always written: the probe.
+        case settings
+        case events
+        case joinedAt
+
+        // Dates: one encrypted JSON field (its shape is 2.0's), always written: the probe.
+        case entries
+
+        // JarNote (with `kind`, plaintext: the type's own field). `body` is the probe.
+        case body
+        case openWhen
+
+        // Jar: `{noteID: openedAt}` as encrypted JSON, the probe.
+        case opened
+
         /// Media, encrypted by CloudKit itself: fetched on demand, never with a delta.
         var isAsset: Bool { [.image, .thumb, .audio].contains(self) }
     }
@@ -267,8 +299,9 @@ actor CloudSync: AppBackend {
         static let legacySilentStatus = "status-changes"
         static let nudge = "nudge-alerts"
         static let moment = "moment-alerts"
+        static let dateTurns = "dateplan-alerts"
 
-        static let all = [status, legacySilentStatus, nudge, moment]
+        static let all = [status, legacySilentStatus, nudge, moment, dateTurns]
     }
 
     /// Server-composed fallback wording. Not `private`: `NotificationManager`
@@ -277,6 +310,7 @@ actor CloudSync: AppBackend {
         static let status = "Updated their status"
         static let nudge = "Thinking of you 💭"
         static let moment = "Sent you something 📷"
+        static let dateTurns = "Date turns updated 🗓️"
     }
 
     /// `CKContainer(identifier:)` traps when the identifier isn't in the
@@ -502,9 +536,23 @@ actor CloudSync: AppBackend {
             if let sentAt = nudge[Field.sentAt] as? Date, sentAt.timeIntervalSince1970.isFinite {
                 payload.lastNudgeAt = TrustedTime.plausible(sentAt, serverTime: nudge.modificationDate)
             }
+            payload.nudgeBurst = heartBurst(of: nudge)
         }
 
         return payload
+    }
+
+    /// A run of hearts ends at this place; the 2.0 sender stops there too.
+    static let heartBurstCap = 50
+
+    /// The record's `burst`, clamped, only when it was written by the save that
+    /// wrote `sentAt` (`burstAt == sentAt`): a 1.8 device saves changed keys only
+    /// and leaves an earlier save's place behind.
+    static func heartBurst(of nudge: CKRecord) -> Int? {
+        guard let burst = nudge[Field.burst] as? Int,
+              let burstAt = nudge[Field.burstAt] as? Date,
+              let sentAt = nudge[Field.sentAt] as? Date, burstAt == sentAt else { return nil }
+        return min(max(burst, 0), heartBurstCap)
     }
 
     typealias ModifyResult = (saveResults: [CKRecord.ID: Result<CKRecord, Error>],

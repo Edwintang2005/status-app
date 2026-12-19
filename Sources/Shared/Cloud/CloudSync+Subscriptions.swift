@@ -2,9 +2,9 @@ import CloudKit
 import Foundation
 import os
 
-// The three database subscriptions and the legacy silent one they replace.
+// The four database subscriptions and the legacy silent one they replace.
 extension CloudSync {
-    /// Three database subscriptions filtered by record type. `alertBody` makes a
+    /// Four database subscriptions filtered by record type. `alertBody` makes a
     /// push visible and survive force-quit. The text stays generic because CloudKit
     /// composes it server-side and cannot read `encryptedValues`; the service
     /// extension replaces it with the decrypted content on-device.
@@ -22,6 +22,8 @@ extension CloudSync {
             Self.subscription(SubscriptionID.status, for: RecordType.status, body: GenericAlert.status, sound: nil),
             Self.subscription(SubscriptionID.nudge, for: RecordType.nudge, body: GenericAlert.nudge, sound: "default"),
             Self.subscription(SubscriptionID.moment, for: RecordType.moment, body: GenericAlert.moment, sound: "default"),
+            // Silent until the service words it, and only when there's something to say.
+            Self.subscription(SubscriptionID.dateTurns, for: RecordType.datePlan, body: GenericAlert.dateTurns, sound: nil),
         ].filter { !existingIDs.contains($0.subscriptionID) }
         // The legacy silent status subscription would double-fire alongside the visible one.
         let toDelete = existingIDs.contains(SubscriptionID.legacySilentStatus)

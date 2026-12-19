@@ -41,15 +41,19 @@ extension SharedStore {
             /// moved since) — re-fetched history isn't news, a new moment still is.
             var resync = false
             var newsAfter: Date?
+            /// Owed on purpose, not missed (`SchemaCoverage`): fetched like the rest,
+            /// but nothing is stale for it — no banner, widget or Diagnostics sees it.
+            var quiet = false
 
-            init(name: String, firstMissedAt: Date, resync: Bool = false, newsAfter: Date? = nil) {
+            init(name: String, firstMissedAt: Date, resync: Bool = false, newsAfter: Date? = nil, quiet: Bool = false) {
                 self.name = name
                 self.firstMissedAt = firstMissedAt
                 self.resync = resync
                 self.newsAfter = newsAfter
+                self.quiet = quiet
             }
 
-            private enum CodingKeys: String, CodingKey { case name, firstMissedAt, resync, newsAfter }
+            private enum CodingKeys: String, CodingKey { case name, firstMissedAt, resync, newsAfter, quiet }
 
             init(from decoder: Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -57,15 +61,19 @@ extension SharedStore {
                 firstMissedAt = try container.decode(Date.self, forKey: .firstMissedAt)
                 resync = try container.decodeIfPresent(Bool.self, forKey: .resync) ?? false
                 newsAfter = try container.decodeIfPresent(Date.self, forKey: .newsAfter)
+                quiet = (try? container.decodeIfPresent(Bool.self, forKey: .quiet)) ?? false
             }
         }
 
+        /// What was missed, not what was owed on purpose.
+        var missed: [OwedRecord] { owed.filter { !$0.quiet } }
+
         /// What every reader of the old hold asks: which records are still owed or held…
-        var heldNames: [String] { owed.map(\.name) + held }
+        var heldNames: [String] { missed.map(\.name) + held }
         /// …and since the latest miss — the stale stretch the widget's schedule
         /// and the app's foreground fetch care about; one record stuck for weeks
         /// mustn't stand in for a fresh one.
-        var heldSince: Date? { (owed.map(\.firstMissedAt) + [heldAt].compactMap { $0 }).max() }
+        var heldSince: Date? { (missed.map(\.firstMissedAt) + [heldAt].compactMap { $0 }).max() }
 
         init() {}
 
@@ -93,10 +101,10 @@ extension SharedStore {
         }
 
         var summary: String {
-            guard !counts.isEmpty || !owed.isEmpty else { return "none" }
+            guard !counts.isEmpty || !missed.isEmpty else { return "none" }
             var parts = counts.keys.sorted().map { "\($0) \(counts[$0] ?? 0)" }
-            if let oldest = owed.map(\.firstMissedAt).min() {
-                parts.append("\(owed.count) still owed, the oldest since \(oldest.formatted(date: .abbreviated, time: .shortened))")
+            if let oldest = missed.map(\.firstMissedAt).min() {
+                parts.append("\(missed.count) still owed, the oldest since \(oldest.formatted(date: .abbreviated, time: .shortened))")
             }
             if heldCount > 0 { parts.append("a resync batch of \(heldCount) held") }
             if abandoned > 0 { parts.append("gave up on \(abandoned) after \(Int(AppConfig.owedRecordLifetime / 86_400)) days") }
@@ -165,6 +173,20 @@ extension SharedStore {
                 tally.heldPassAt = nil
             }
             guard tally != before else { return }
+            self[Key.unreadable] = tally
+        }
+    }
+
+    /// Owes `names` on purpose (`SchemaCoverage`): the next retry fetches them by
+    /// ID, and one that's gone settles as a deletion. Spacing waived: it's not a retry.
+    func oweQuietly(_ names: [String], now: Date = Date()) {
+        guard !names.isEmpty else { return }
+        Self.tallyLock.withLock {
+            var tally = unreadableTally
+            for name in names where !tally.owed.contains(where: { $0.name == name }) {
+                tally.owed.append(UnreadableTally.OwedRecord(name: name, firstMissedAt: now, quiet: true))
+            }
+            tally.lastRetryAt = nil
             self[Key.unreadable] = tally
         }
     }

@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var showingAnniversary = false
     /// The partner's fresh start request, or a clear that keeps failing.
     @State private var showingFreshStart = false
+    @State private var showingDateTurn = false
     /// The year in review, from its Home card.
     @State private var recap: RecapRequest?
     /// Owned here so leaving the screen or starting a second memo stops playback.
@@ -81,6 +82,11 @@ struct HomeView: View {
         }
         .modifier(sheets)
         .modifier(lifecycle(unseenCount: unseen.count))
+        // The first open of each turn-week you hold brings the turn sheet up, once.
+        .task(id: "\(homeInFront)-\(model.dateTurnState?.turn?.number ?? -1)") {
+            guard homeInFront, model.pendingRoute == nil, model.claimDateTurnSheet() else { return }
+            showingDateTurn = true
+        }
         // The day's card comes at the owner's midnight, or a round number's moment,
         // with Home already open. The continuous clock runs on through a suspension.
         .task(id: milestoneCheck) {
@@ -157,6 +163,7 @@ struct HomeView: View {
                 await model.sendNudge()
             }
             sendRow
+            dateTurnRow
             if let notice, !notice.urgent {
                 noticeView(notice, partnerName: partnerName)
             }
@@ -257,6 +264,7 @@ struct HomeView: View {
                    showingPendingSends: $showingPendingSends,
                    showingAnniversary: $showingAnniversary,
                    showingFreshStart: $showingFreshStart,
+                   showingDateTurn: $showingDateTurn,
                    recap: $recap,
                    carouselQueue: $carouselQueue,
                    carouselStart: $carouselStart,
@@ -296,7 +304,9 @@ struct HomeView: View {
             notificationsProblem: model.notificationsNotice,
             closeLink: model.invite.showsClosePrompt,
             widgetTip: model.showsWidgetTip,
-            recap: model.recapPeriodOnHome))
+            recap: model.recapPeriodOnHome,
+            dateTurns: model.dateTurnSwitchNotice?.on,
+            partnerNewer: model.showsPartnerNewerNotice))
     }
 
     private func noticeView(_ notice: HomeNotice, partnerName: String) -> some View {
@@ -304,6 +314,7 @@ struct HomeView: View {
                        partnerName: partnerName,
                        isOwner: model.role == .owner,
                        busy: model.invite.isChanging,
+                       dateTurnsPlan: model.dateTurnState?.settings.map { DateTurnText.plan($0, me: model.role, partnerName: partnerName) },
                        onAction: { act(on: notice) },
                        onDismiss: { dismiss(notice) })
             .equatable()
@@ -345,6 +356,11 @@ struct HomeView: View {
         case .recap(let period):
             recap = RecapRequest(period: period)
             model.dismissRecapNotice()
+        case .dateTurns:
+            model.dismissDateTurnSwitchNotice()
+            showingSettings = true
+        case .partnerNewer:
+            model.dismissPartnerNewerNotice()
         }
     }
 
@@ -356,6 +372,8 @@ struct HomeView: View {
         case .closeLink: model.invite.dismissClosePrompt()
         case .recap: model.dismissRecapNotice()
         case .milestone(let day): model.dismissMilestoneNotice(day)
+        case .dateTurns: model.dismissDateTurnSwitchNotice()
+        case .partnerNewer: model.dismissPartnerNewerNotice()
         case .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck, .widgetTip: break
         }
     }
@@ -391,7 +409,7 @@ struct HomeView: View {
     private var anySheetShowing: Bool {
         showingPicker || showingSettings || composer != nil || showingVoiceComposer
             || showingLibrary || showingStatusHistory || showingPendingSends || showingAnniversary
-            || showingFreshStart || !carouselQueue.isEmpty || recap != nil
+            || showingFreshStart || showingDateTurn || !carouselQueue.isEmpty || recap != nil
     }
 
     /// - Returns: whether a sheet is now on its way up over Home.
@@ -406,6 +424,10 @@ struct HomeView: View {
             composer = ComposerRequest(opensCamera: true)
         case .anniversary:
             showingAnniversary = true
+        case .dateTurn:
+            // Only the holder has a turn to act on; the partner's banner just opens Home.
+            guard model.dateTurnState?.canPlan == true else { return false }
+            showingDateTurn = true
         case .recap(let year):
             recap = RecapRequest(period: .year(year))
         case .newMoments:
@@ -448,6 +470,21 @@ struct HomeView: View {
                 Label("Voice memo", systemImage: "mic.fill")
             }
             .buttonStyle(SecondaryButtonStyle())
+        }
+    }
+
+    // MARK: - Date turns
+
+    /// Whose turn it is, after the send row; nothing while off or waiting.
+    @ViewBuilder
+    private var dateTurnRow: some View {
+        if let state = model.dateTurnState, let row = DateTurnText.homeRow(
+            state,
+            pushedThisWeek: state.turn.map { model.snapshot.dateTurnPushedWeek == TurnWeek(turn: $0.number, week: state.thisWeek) } ?? false,
+            partnerName: model.partnerName) {
+            DateTurnRow(title: row.title, detail: row.detail, mine: row.mine) { showingDateTurn = true }
+                .equatable()
+                .transition(.opacity)
         }
     }
 
@@ -515,6 +552,7 @@ private struct HomeSheets: ViewModifier {
     @Binding var showingPendingSends: Bool
     @Binding var showingAnniversary: Bool
     @Binding var showingFreshStart: Bool
+    @Binding var showingDateTurn: Bool
     @Binding var recap: RecapRequest?
     @Binding var carouselQueue: [Moment]
     @Binding var carouselStart: Moment?
@@ -604,6 +642,10 @@ private struct HomeSheets: ViewModifier {
                         }
                 }
                 .presentsModelErrors()
+            }
+            .sheet(isPresented: $showingDateTurn) {
+                DateTurnSheet()
+                    .presentsModelErrors()
             }
             .sheet(item: $recap) { request in
                 NavigationStack {

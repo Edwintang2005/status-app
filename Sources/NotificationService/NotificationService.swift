@@ -155,13 +155,14 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         if Task.isCancelled { return content }
         let (row, plan, carried) = await MainActor.run { () -> (PushBannerPolicy.Row, PushBannerPolicy.Plan, Moment?) in
             let reportedAt = SharedStore.shared.hiddenPartnerStatusAt
+            let me = SharedStore.shared.pairing?.role
             var row = PushBannerPolicy.Row.other
             var plan = PushBannerPolicy.Plan.unchanged
             var carried: Moment?
             // Check-and-claim in one `mutate` under the cross-process lock, so
             // concurrent instances and the app never both announce one event.
             _ = SharedStore.shared.mutate {
-                (row, plan) = PushBannerPolicy.decideRow(push, result: result, reportedAt: reportedAt, in: &$0)
+                (row, plan) = PushBannerPolicy.decideRow(push, result: result, reportedAt: reportedAt, in: &$0, me: me)
                 carried = PushBannerPolicy.carriedMoment(push, in: &$0)
             }
             return (row, plan, carried)
@@ -185,6 +186,10 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         // Worded and claimed: from here on expiry delivers these words, not
         // CloudKit's — the claim stands, so nothing would ever re-announce it.
         setFallback(content)
+        // A strong heart stands alone: its run's earlier banners go.
+        if let run = plan.replacesHeartRun { await HeartRunBanners.removeEarlier(of: run) }
+        // Reminders follow the plan in every process that reads it changing.
+        if result.datePlanArrived || result.partnerLeft { await DateTurnReminders.sync() }
         // Earlier banners, beside this push's downloads rather than after them:
         // the banner waits on the slower of the two, not both.
         async let tidied: Void = tidyUp(incoming: plan.subject, caughtUp: result.isWholeDelta)

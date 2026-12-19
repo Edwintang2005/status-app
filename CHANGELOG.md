@@ -4,9 +4,43 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8.4 (build 152), one heading per day it was built, newest first;
-1.8.3 was numbered build 151 on 13 December; build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
+Version 1.9 (build 153) from 20 December; 1.8.4 was build 152, one heading per
+day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
+build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 20 December 2026
+
+Version 1.9 ([RELEASE-1.9.md](Documentation/RELEASE-1.9.md)).
+
+- **Date turns, underneath.** Whose turn it is to plan a date, worked out on
+  each phone from both sides' `DatePlan` records: weekly to every few months,
+  an optional fancy date per period, push to next week, hand it over from the
+  third week. Either of you starts them with one confirm and either can turn
+  them off for both; the other phone's app says it has them by itself, and
+  until it does the setter sees "Waiting for Sam's iPhone". Reminders on the
+  holder's Mondays at noon and a Sunday check-in, re-planned by the app and
+  the notification service alike, with a once-only catch-up when none rang.
+  The partner hears "Sam started date turns 🗓️", "Sam turned off date turns",
+  a settings change, or "It's your turn this week", at their own "Date turns"
+  level (silent by default). Planning and handing over work from the banner.
+- **A run of hearts says so.** Three or more in a row read "is really thinking
+  of you ❤️‍🔥", replace the run's earlier banners, and break through a Focus
+  once per run. A 1.8 sender's hearts read as before.
+- **Ready for 2.0's records.** The zone's new types (`Dates`, `JarNote`, `Jar`)
+  have codecs and bounds, unlink deletes this side's, and a fresh start keeps
+  them. A partner on a newer version gets one quiet Home note to update.
+  Records a 1.8 build may have skipped are fetched again once, quietly.
+- **Debug: "Create schema records"** in Diagnostics creates every new type in
+  the Development schema, and a probe shows each process can schedule and
+  remove reminders.
+- **Date turns, on screen** (low-key until 2.0): Settings → Together → Date
+  turns, with its row in Notifications; a card on Home after the send row
+  (yours opens the turn sheet; Sam's turn reads quieter); the turn sheet,
+  which also comes up by itself on the first open of each week it's yours,
+  with last chance in orange and, from the third week, "Hand it to Sam
+  instead". The missed-reminder catch-up stays quiet while the app is open.
+- Version 1.9, build 153.
 
 ### 19 December 2026
 

@@ -7,12 +7,14 @@ struct HomeNoticeView: View, Equatable {
     let isOwner: Bool
     /// The close handshake is running: the card's action waits.
     let busy: Bool
+    /// The partner's date-turn plan, for "started date turns".
+    var dateTurnsPlan: String?
     let onAction: () -> Void
     let onDismiss: () -> Void
 
     nonisolated static func == (lhs: HomeNoticeView, rhs: HomeNoticeView) -> Bool {
         lhs.notice == rhs.notice && lhs.partnerName == rhs.partnerName
-            && lhs.isOwner == rhs.isOwner && lhs.busy == rhs.busy
+            && lhs.isOwner == rhs.isOwner && lhs.busy == rhs.busy && lhs.dateTurnsPlan == rhs.dateTurnsPlan
     }
 
     var body: some View {
@@ -106,6 +108,30 @@ struct HomeNoticeView: View, Equatable {
                            dismissTitle: "Not now",
                            onDismiss: onDismiss,
                            action: onAction)
+        case .dateTurns(let on):
+            if on {
+                HomeNoticeCard(systemImage: "calendar",
+                               title: "\(partnerName) started date turns",
+                               message: LocalizedStringKey(dateTurnsPlan ?? String(localized: "You take turns planning a date. Either of you can change how often, or turn them off, in Settings.")),
+                               actionTitle: "See settings",
+                               dismissTitle: "OK",
+                               onDismiss: onDismiss,
+                               action: onAction)
+            } else {
+                HomeNoticeCard(systemImage: "calendar",
+                               title: "\(partnerName) turned off date turns",
+                               message: "Your turns and history are kept. Either of you can turn them back on in Settings.",
+                               actionTitle: "See settings",
+                               dismissTitle: "OK",
+                               onDismiss: onDismiss,
+                               action: onAction)
+            }
+        case .partnerNewer:
+            HomeNoticeCard(systemImage: "arrow.down.app",
+                           title: "\(partnerName) is using something newer",
+                           message: "Update \(AppConfig.appName) to see it.",
+                           dismissTitle: "OK",
+                           onDismiss: onDismiss)
         }
     }
 

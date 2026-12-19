@@ -144,10 +144,17 @@ enum AnnouncementPolicy {
     }
 
     static func nudgeInterruption(sentAt: Date?,
+                                  run: Int? = nil,
                                   in snapshot: inout Snapshot,
                                   now: Date = Date()) -> NudgeInterruption {
         let stale = sentAt.map { now.timeIntervalSince($0) > AppConfig.nudgeStaleAfter } ?? false
         guard !stale else { return NudgeInterruption(stale: true, breaksThroughFocus: false) }
+        // A strong run may break through once, inside the interval too.
+        if let run, snapshot.lastBreakthroughHeartRun != run {
+            snapshot.lastBreakthroughHeartRun = run
+            snapshot.lastBreakthroughNudgeAt = now.wholeSeconds
+            return NudgeInterruption(stale: false, breaksThroughFocus: true)
+        }
         if let last = snapshot.lastBreakthroughNudgeAt,
            !TrustedTime.isFuture(last, now: now),
            now.timeIntervalSince(last) < AppConfig.nudgeBreakthroughInterval {
@@ -155,6 +162,34 @@ enum AnnouncementPolicy {
         }
         snapshot.lastBreakthroughNudgeAt = now.wholeSeconds
         return NudgeInterruption(stale: false, breaksThroughFocus: true)
+    }
+
+    // MARK: Runs of hearts (`Nudge.burst`)
+
+    /// A run continues while each heart comes within this of the one before.
+    static let heartRunGap: TimeInterval = 60
+    /// The place in a run from which a heart is a strong one.
+    static let strongHeartRun = 3
+
+    /// What a heart's honoured `burst` makes it: the run it belongs to (its
+    /// identity, `count − burst`, stable while the run grows) and whether it's
+    /// strong. At the cap, or within `heartRunGap` of the last honoured heart,
+    /// it's the run already seen — past the cap the identity would shift.
+    struct HeartRunVerdict: Equatable, Sendable {
+        var identity: Int
+        var strong: Bool
+    }
+
+    static func heartRun(count: Int, burst: Int?, sentAt: Date?,
+                         in snapshot: inout Snapshot) -> HeartRunVerdict? {
+        guard let burst, burst > 0 else { return nil }
+        var identity = max(count - burst, 0)
+        if let held = snapshot.lastHonouredHeartRun, let sentAt {
+            let gap = sentAt.timeIntervalSince(held.at)
+            if burst >= CloudSync.heartBurstCap || (gap >= 0 && gap <= heartRunGap) { identity = held.identity }
+        }
+        if let sentAt { snapshot.lastHonouredHeartRun = HeartRun(identity: identity, at: sentAt.wholeSeconds) }
+        return HeartRunVerdict(identity: identity, strong: burst >= strongHeartRun)
     }
 
     /// A locked phone's moment banner body, from what travels unencrypted: the

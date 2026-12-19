@@ -55,6 +55,10 @@ struct RefreshResult: Sendable {
     var ownMomentSent = false
     /// Any readable moment record is in this delta.
     var momentsArrived = false
+    /// A `DatePlan` record arrived readable or was deleted: reminders are re-planned.
+    var datePlanArrived = false
+    /// Our own `DatePlan` moved on the server: another of our devices did it.
+    var ownDatePlanChanged = false
 
     static let empty = RefreshResult(partnerStatus: nil, newPartnerMoments: [])
 
@@ -68,6 +72,7 @@ struct RefreshResult: Sendable {
         newPartnerMoments += other.newPartnerMoments
         editedPartnerMoments += other.editedPartnerMoments
         momentsArrived = momentsArrived || other.momentsArrived
+        datePlanArrived = datePlanArrived || other.datePlanArrived
         // Still unreadable: not caught up (`isWholeDelta`).
         unreadableRecordNames += other.unreadableRecordNames
     }
@@ -90,6 +95,7 @@ struct RefreshResult: Sendable {
         ownNudgeSentAt = next.ownNudgeSentAt ?? ownNudgeSentAt
         partnerNudgeArrived = partnerNudgeArrived || next.partnerNudgeArrived
         ownMomentSent = ownMomentSent || next.ownMomentSent
+        ownDatePlanChanged = ownDatePlanChanged || next.ownDatePlanChanged
     }
 }
 
@@ -174,6 +180,10 @@ protocol SyncBackend: Sendable {
     /// Applies a fresh-start step to this side's `FreshStart` record, judged
     /// against the server copy (`FreshStartPolicy.transition`).
     func publishFreshStart(_ intent: FreshStartIntent) async throws -> FreshStartPublishResult
+    /// Applies the operations to the server's copy of this side's `DatePlan` and
+    /// saves it, change-tag checked; returns what was saved. `theirsRev`: the
+    /// partner's settings `rev` as held, so an edit goes one past both.
+    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide
     /// Once both sides committed: deletes this side's own history from before
     /// `epoch`, after re-checking the commit on the server. Returns the zone's
     /// classification for the local clear.
@@ -466,6 +476,12 @@ struct DemoBackend: AppBackend {
     }
     func clearHistory(before epoch: Date, keepingStatusLogAt keep: Date?) async throws -> FreshStartPolicy.Zone {
         FreshStartPolicy.Zone()
+    }
+    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide {
+        let held = await MainActor.run { SharedStore.shared.snapshot.datePlanMine }
+        var side = (held ?? DatePlanSide()).applying(operations, theirsRev: theirsRev)
+        side.savedAt = Date().wholeSeconds
+        return side
     }
     func registerSubscription() async throws {}
     func noteAccountChanged() async {}

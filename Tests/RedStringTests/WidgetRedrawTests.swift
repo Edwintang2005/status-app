@@ -79,6 +79,27 @@ final class WidgetRedrawTests: XCTestCase {
             "partnerLeftAt": (false, { $0.partnerLeftAt = later }),
             "partnerLeftName": (false, { $0.partnerLeftName = "Sam" }),
             "partnerLeftAnnounced": (false, { $0.partnerLeftAnnounced.toggle() }),
+            // Date turns aren't on a widget.
+            "datePlanMine": (false, { $0.datePlanMine = DatePlanSide(joinedAt: later) }),
+            "datePlanTheirs": (false, { $0.datePlanTheirs = DatePlanSide(joinedAt: later) }),
+            "datePlanPending": (false, { $0.datePlanPending = [DatePlanOperation(.joined(later))] }),
+            "datePlanUnderstood": (false, { $0.datePlanUnderstood = DateTurnSettings(dates: .weekly, fancy: nil, firstTurn: .owner,
+                                                                                     startsWeek: Week(string: "2027-01-04")!) }),
+            "dateTurnPushedWeek": (false, { $0.dateTurnPushedWeek = TurnWeek(turn: 1, week: Week(string: "2027-01-04")!) }),
+            "dateTurnScreenShown": (false, { $0.dateTurnScreenShown = TurnWeek(turn: 1, week: Week(string: "2027-01-04")!) }),
+            "dateTurnAnnounced": (false, { $0.dateTurnAnnounced = TurnWeek(turn: 1, week: Week(string: "2027-01-04")!) }),
+            "dateTurnRemindersScheduled": (false, { $0.dateTurnRemindersScheduled = DateTurnCoverage(
+                turn: 1, from: Week(string: "2027-01-04")!, repeating: true, scheduledAt: later) }),
+            "lastSeenPartnerDateTurn": (false, { $0.lastSeenPartnerDateTurn = 3 }),
+            "lastSeenPartnerDatePlanRev": (false, { $0.lastSeenPartnerDatePlanRev = 3 }),
+            "dateTurnSwitch": (false, { $0.dateTurnSwitch = DateTurnSwitch(on: true, rev: 1, at: later) }),
+            "dateTurnSwitchAnnounced": (false, { $0.dateTurnSwitchAnnounced = 1 }),
+            "dateTurnSwitchDismissed": (false, { $0.dateTurnSwitchDismissed = 1 }),
+            "partnerDateTurnsJoinSeen": (false, { $0.partnerDateTurnsJoinSeen = later }),
+            "partnerUsesNewerSince": (false, { $0.partnerUsesNewerSince = later }),
+            "partnerNewerNoticeDismissed": (false, { $0.partnerNewerNoticeDismissed.toggle() }),
+            "lastHonouredHeartRun": (false, { $0.lastHonouredHeartRun = HeartRun(identity: 1, at: later) }),
+            "lastBreakthroughHeartRun": (false, { $0.lastBreakthroughHeartRun = 1 }),
         ]
         let labels = Set(Mirror(reflecting: Snapshot.empty).children.compactMap(\.label))
         XCTAssertEqual(Set(fields.keys), labels, "classify every stored field")
@@ -102,6 +123,7 @@ final class WidgetRedrawTests: XCTestCase {
             "celebrationStyle": (false, false, { $0.celebrationStyle = .confetti }),
             "wordsSince": (false, false, { $0.wordsSince = Fixtures.date(-30) }),
             "serverSavedAt": (false, false, { $0.serverSavedAt = later }),
+            "nudgeBurst": (false, false, { $0.nudgeBurst = 3 }),
         ]
         let labels = Set(Mirror(reflecting: Fixtures.status()).children.compactMap(\.label))
         XCTAssertEqual(Set(fields.keys), labels, "classify every stored field")

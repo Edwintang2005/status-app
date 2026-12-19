@@ -167,7 +167,7 @@ enum BannerUpkeepPolicy {
         let generic: String? = switch push {
         case .status: CloudSync.GenericAlert.status
         case .moment: CloudSync.GenericAlert.moment
-        case .nudge, .other: nil
+        case .nudge, .dateTurns, .other: nil
         }
         guard let generic, body == generic else { return nil }
         return push.unwordedSubject

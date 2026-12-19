@@ -31,9 +31,13 @@ struct StatusPayload: Codable, Hashable {
     /// partner's copies (`RefreshDelta`), since `updatedAt` is their phone's clock.
     var serverSavedAt: Date?
 
+    /// The latest heart's place in its run (`Nudge.burst`, 0–50), only when its
+    /// `burstAt` matched its `sentAt` — a stale place left by an older save is `nil`.
+    var nudgeBurst: Int?
+
     private enum CodingKeys: String, CodingKey {
         case emoji, message, displayName, updatedAt, nudgeCount, lastNudgeAt
-        case isCelebration, celebrationStyle, wordsSince, serverSavedAt
+        case isCelebration, celebrationStyle, wordsSince, serverSavedAt, nudgeBurst
     }
 
     init(emoji: String,
@@ -70,6 +74,7 @@ struct StatusPayload: Codable, Hashable {
         // Absent for pre-field payloads: their words date from `updatedAt`.
         wordsSince = try container.decodeIfPresent(Date.self, forKey: .wordsSince)
         serverSavedAt = try container.decodeIfPresent(Date.self, forKey: .serverSavedAt)
+        nudgeBurst = try? container.decodeIfPresent(Int.self, forKey: .nudgeBurst)
     }
 
     /// When the words shown were set — `updatedAt` minus any later renames.
@@ -182,6 +187,27 @@ enum PairRole: String, Codable {
             return nil
         }
         return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// One `DatePlan` record per side: its date-turn settings, "I'm in" and closed turns.
+    var datePlanRecordName: String { "dateplan-\(rawValue)" }
+
+    /// One `Dates` record per side (2.0's dates and birthdays; 1.9 only seeds the schema).
+    var datesRecordName: String { "dates-\(rawValue)" }
+
+    /// One `Jar` record per side: which of the partner's notes this side opened.
+    var jarRecordName: String { "jar-\(rawValue)" }
+
+    /// `JarNote` records are `jarnote-<role>-<uuid>`, written only by their author.
+    var jarNoteRecordPrefix: String { "jarnote-\(rawValue)-" }
+
+    func jarNoteRecordName(id: String) -> String { jarNoteRecordPrefix + id }
+
+    /// The note id back out of a record name, or `nil` if it isn't this side's.
+    func jarNoteID(fromRecordName name: String) -> String? {
+        guard name.hasPrefix(jarNoteRecordPrefix) else { return nil }
+        let id = String(name.dropFirst(jarNoteRecordPrefix.count))
+        return CloudSync.isSafeMomentID(id) ? id : nil
     }
 
     var other: PairRole {
@@ -398,6 +424,43 @@ struct Snapshot: Codable, Hashable {
     /// A banner has said they left — the NSE's or the app's, whichever first.
     var partnerLeftAnnounced = false
 
+    // Date turns (`DatePlanPolicy`).
+    /// Our `DatePlan` record as the server last had it; the local view adds `datePlanPending`.
+    var datePlanMine: DatePlanSide?
+    var datePlanTheirs: DatePlanSide?
+    /// Changes not yet carried by a confirmed save, oldest first; settled by id.
+    var datePlanPending: [DatePlanOperation] = []
+    /// The settings in force this build last understood: a newer build's copy
+    /// keeps turns and reminders running on these.
+    var datePlanUnderstood: DateTurnSettings?
+    /// This phone's "Push to next week": the turn-week pushed. Never written to the zone.
+    var dateTurnPushedWeek: TurnWeek?
+    /// The turn sheet opened by itself for this turn-week (once per turn-week).
+    var dateTurnScreenShown: TurnWeek?
+    /// "It's your week" was said for this turn-week — the push's, or the app's catch-up.
+    var dateTurnAnnounced: TurnWeek?
+    /// What the scheduled reminders cover, so the catch-up knows one rang in time.
+    var dateTurnRemindersScheduled: DateTurnCoverage?
+    /// The partner's highest closed turn a banner has handled.
+    var lastSeenPartnerDateTurn: Int?
+    /// The partner's settings `rev` a banner has handled.
+    var lastSeenPartnerDatePlanRev: Int?
+    /// The partner's latest on/off flip; its `rev` once a banner said it, and once Home's notice was dismissed.
+    var dateTurnSwitch: DateTurnSwitch?
+    var dateTurnSwitchAnnounced: Int?
+    var dateTurnSwitchDismissed: Int?
+    /// The partner's `joinedAt` a banner (or the open app) has handled.
+    var partnerDateTurnsJoinSeen: Date?
+    /// The partner first wrote a record type only a newer build reads (`HomeNotice.partnerNewer`).
+    var partnerUsesNewerSince: Date?
+    /// Home's "using something newer" notice was waved away; it doesn't come back.
+    var partnerNewerNoticeDismissed = false
+
+    /// The last heart run honoured (`AnnouncementPolicy.heartRun`): its identity and the heart's time.
+    var lastHonouredHeartRun: HeartRun?
+    /// The run that last broke through Focus: each may, once.
+    var lastBreakthroughHeartRun: Int?
+
     static let empty = Snapshot()
 
     init() {}
@@ -421,6 +484,12 @@ struct Snapshot: Codable, Hashable {
         case partnerNudgeCreatedAt
         case partnerLeftAt, partnerLeftName, partnerLeftAnnounced
         case widgetHiddenMomentIDs, removalNotices
+        case datePlanMine, datePlanTheirs, datePlanPending, datePlanUnderstood
+        case dateTurnPushedWeek, dateTurnScreenShown, dateTurnAnnounced, dateTurnRemindersScheduled
+        case lastSeenPartnerDateTurn, lastSeenPartnerDatePlanRev
+        case dateTurnSwitch, dateTurnSwitchAnnounced, dateTurnSwitchDismissed, partnerDateTurnsJoinSeen
+        case partnerUsesNewerSince, partnerNewerNoticeDismissed
+        case lastHonouredHeartRun, lastBreakthroughHeartRun
     }
 
     /// Hand-written: synthesised `Codable` errors on missing keys, so a snapshot
@@ -491,6 +560,24 @@ struct Snapshot: Codable, Hashable {
         partnerLeftAnnounced = value(Bool.self, .partnerLeftAnnounced) ?? false
         widgetHiddenMomentIDs = value([String].self, .widgetHiddenMomentIDs) ?? []
         removalNotices = value([String].self, .removalNotices) ?? []
+        datePlanMine = value(DatePlanSide.self, .datePlanMine)
+        datePlanTheirs = value(DatePlanSide.self, .datePlanTheirs)
+        datePlanPending = value(LossyArray<DatePlanOperation>.self, .datePlanPending)?.elements ?? []
+        datePlanUnderstood = value(DateTurnSettings.self, .datePlanUnderstood)
+        dateTurnPushedWeek = value(TurnWeek.self, .dateTurnPushedWeek)
+        dateTurnScreenShown = value(TurnWeek.self, .dateTurnScreenShown)
+        dateTurnAnnounced = value(TurnWeek.self, .dateTurnAnnounced)
+        dateTurnRemindersScheduled = value(DateTurnCoverage.self, .dateTurnRemindersScheduled)
+        lastSeenPartnerDateTurn = value(Int.self, .lastSeenPartnerDateTurn)
+        lastSeenPartnerDatePlanRev = value(Int.self, .lastSeenPartnerDatePlanRev)
+        dateTurnSwitch = value(DateTurnSwitch.self, .dateTurnSwitch)
+        dateTurnSwitchAnnounced = value(Int.self, .dateTurnSwitchAnnounced)
+        dateTurnSwitchDismissed = value(Int.self, .dateTurnSwitchDismissed)
+        partnerDateTurnsJoinSeen = value(Date.self, .partnerDateTurnsJoinSeen)
+        partnerUsesNewerSince = value(Date.self, .partnerUsesNewerSince)
+        partnerNewerNoticeDismissed = value(Bool.self, .partnerNewerNoticeDismissed) ?? false
+        lastHonouredHeartRun = value(HeartRun.self, .lastHonouredHeartRun)
+        lastBreakthroughHeartRun = value(Int.self, .lastBreakthroughHeartRun)
     }
 
     /// Hand-written: `latestPartnerVisualMoment`'s nil must be written as an
@@ -549,6 +636,24 @@ struct Snapshot: Codable, Hashable {
         try container.encode(partnerLeftAnnounced, forKey: .partnerLeftAnnounced)
         try container.encode(widgetHiddenMomentIDs, forKey: .widgetHiddenMomentIDs)
         try container.encode(removalNotices, forKey: .removalNotices)
+        try container.encodeIfPresent(datePlanMine, forKey: .datePlanMine)
+        try container.encodeIfPresent(datePlanTheirs, forKey: .datePlanTheirs)
+        try container.encode(datePlanPending, forKey: .datePlanPending)
+        try container.encodeIfPresent(datePlanUnderstood, forKey: .datePlanUnderstood)
+        try container.encodeIfPresent(dateTurnPushedWeek, forKey: .dateTurnPushedWeek)
+        try container.encodeIfPresent(dateTurnScreenShown, forKey: .dateTurnScreenShown)
+        try container.encodeIfPresent(dateTurnAnnounced, forKey: .dateTurnAnnounced)
+        try container.encodeIfPresent(dateTurnRemindersScheduled, forKey: .dateTurnRemindersScheduled)
+        try container.encodeIfPresent(lastSeenPartnerDateTurn, forKey: .lastSeenPartnerDateTurn)
+        try container.encodeIfPresent(lastSeenPartnerDatePlanRev, forKey: .lastSeenPartnerDatePlanRev)
+        try container.encodeIfPresent(dateTurnSwitch, forKey: .dateTurnSwitch)
+        try container.encodeIfPresent(dateTurnSwitchAnnounced, forKey: .dateTurnSwitchAnnounced)
+        try container.encodeIfPresent(dateTurnSwitchDismissed, forKey: .dateTurnSwitchDismissed)
+        try container.encodeIfPresent(partnerDateTurnsJoinSeen, forKey: .partnerDateTurnsJoinSeen)
+        try container.encodeIfPresent(partnerUsesNewerSince, forKey: .partnerUsesNewerSince)
+        try container.encode(partnerNewerNoticeDismissed, forKey: .partnerNewerNoticeDismissed)
+        try container.encodeIfPresent(lastHonouredHeartRun, forKey: .lastHonouredHeartRun)
+        try container.encodeIfPresent(lastBreakthroughHeartRun, forKey: .lastBreakthroughHeartRun)
     }
 
     /// Most owed moments kept: a burst is one banner, and a tampered zone can't grow it.
@@ -625,6 +730,40 @@ struct Snapshot: Codable, Hashable {
         return asked > (anniversaryRequestDismissedAt ?? .distantPast)
     }
 
+    // MARK: Date turns
+
+    /// Our side as this phone sees it: the server's copy with what's still pending on top.
+    var datePlanMineView: DatePlanSide? {
+        guard !datePlanPending.isEmpty else { return datePlanMine }
+        return (datePlanMine ?? DatePlanSide()).applying(datePlanPending, theirsRev: datePlanTheirs?.settings?.rev)
+    }
+
+    func dateTurnState(me: PairRole, now: Date = Date(),
+                       calendar: Calendar = DatePlanPolicy.localCalendar) -> DateTurnState {
+        DatePlanPolicy.derive(mine: datePlanMineView, theirs: datePlanTheirs, me: me,
+                              understood: datePlanUnderstood, now: now, calendar: calendar)
+    }
+
+    /// Keeps `datePlanUnderstood` on the copy in force whenever this build reads
+    /// it, and notes the partner turning date turns on or off (`dateTurnSwitch`).
+    mutating func noteDatePlanUnderstood(me: PairRole, now: Date = Date()) {
+        guard let chosen = DatePlanPolicy.effective(mine: datePlanMineView, theirs: datePlanTheirs, me: me),
+              let settings = chosen.copy.settings else { return }
+        let wasOn = datePlanUnderstood?.on ?? false
+        if chosen.from == me.other, settings.rev != datePlanUnderstood?.rev, settings.on != wasOn {
+            dateTurnSwitch = DateTurnSwitch(on: settings.on, rev: settings.rev, at: now.wholeSeconds)
+        }
+        datePlanUnderstood = settings
+    }
+
+    /// A save carried these operations and the server now holds `saved`: only
+    /// they settle (invariant 16), anything added meanwhile goes next.
+    mutating func settleDatePlanPublish(carried: Set<String>, saved: DatePlanSide, me: PairRole) {
+        datePlanPending.removeAll { carried.contains($0.id) }
+        datePlanMine = saved
+        noteDatePlanUnderstood(me: me)
+    }
+
     /// Paired, with nothing from the other side yet.
     static let previewWaiting: Snapshot = {
         var snapshot = Snapshot()
@@ -659,6 +798,14 @@ extension Moment {
                                      senderName: "Sam",
                                      sentAt: Date().addingTimeInterval(-5_400),
                                      fromMe: false)
+}
+
+/// A run of hearts as the receiver judged it (`AnnouncementPolicy.heartRun`).
+struct HeartRun: Codable, Hashable, Sendable {
+    /// `count − burst` when the run was first honoured; kept past the cap.
+    var identity: Int
+    /// The latest honoured heart's `sentAt`.
+    var at: Date
 }
 
 /// Dates a sender's clock wrote (`updatedAt`, `sentAt`) can run ahead, or be

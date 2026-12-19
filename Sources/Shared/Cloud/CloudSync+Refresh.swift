@@ -636,7 +636,8 @@ extension CloudSync {
                                      oldestRetained: oldestRetained,
                                      fullResync: fullResync,
                                      newsAfter: judgedNewsAfter,
-                                     owedNews: fullResync ? owedNews : [:])
+                                     owedNews: fullResync ? owedNews : [:],
+                                     heldDatePlanMine: held.datePlanMine)
         // Collages show captions: a partner's edit makes a kept recap stale.
         if outcome.result.editedPartnerMoments.contains(where: \.isPicture) { self.stores.recaps.removeAll() }
         // Bound to `let`s before crossing actors.
@@ -751,6 +752,8 @@ extension CloudSync {
             return record.encryptedValues[Field.requestedAt] != nil
         case RecordType.freshStart:
             return record.encryptedValues[Field.stage] != nil
+        case RecordType.datePlan:
+            return record.encryptedValues[Field.events] != nil
         default:
             return true
         }

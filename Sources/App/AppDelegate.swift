@@ -148,6 +148,19 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
             }
         case NotificationCategory.Action.replyPhoto:
             if let model = AppModel.current, model.isPaired { model.pendingRoute = .replyWithPhoto }
+        case NotificationCategory.Action.datePlanned, NotificationCategory.Action.datePlannedFancy,
+             NotificationCategory.Action.datePush:
+            // On the turn the banner was about: one closed or moved on since is refused.
+            guard let model = AppModel.current,
+                  let turn = response.notification.request.content.userInfo[NotificationCategory.dateTurnKey] as? Int
+            else { return }
+            let outcome: AppModel.DateTurnActionOutcome
+            switch action {
+            case NotificationCategory.Action.datePush: outcome = model.pushDateTurn(turn: turn)
+            case NotificationCategory.Action.datePlannedFancy: outcome = await model.planDate(turn: turn, fancy: true)
+            default: outcome = await model.planDate(turn: turn, fancy: nil)
+            }
+            if let message = outcome.failureMessage { await NotificationManager.postActionFailed(message) }
         case UNNotificationDefaultActionIdentifier:
             // Tapping a moment's banner opens that moment (or the new arrivals,
             // for one worded before it knew which); the route waits for Home.
@@ -161,6 +174,10 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
                     }
                 }
                 if content.categoryIdentifier == NotificationCategory.milestone { model.pendingRoute = .anniversary }
+                if [NotificationCategory.dateTurn, NotificationCategory.dateTurnFancy,
+                    NotificationCategory.dateTurnNews].contains(content.categoryIdentifier) {
+                    model.pendingRoute = .dateTurn
+                }
                 if content.categoryIdentifier == NotificationCategory.recap,
                    let year = content.userInfo[RecapPlan.reminderYearKey] as? Int {
                     model.pendingRoute = .recap(year)

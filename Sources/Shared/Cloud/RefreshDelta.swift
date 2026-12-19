@@ -46,6 +46,15 @@ struct RefreshDelta: Sendable, Equatable {
     var deliveredPartnerMoments: [Moment] = []
     /// Deleted moments: no banner owed for them any more.
     var settledMomentIDs: Set<String> = []
+    /// Both `DatePlan` records, as read; a deletion of one never held changes nothing.
+    var datePlanRole: PairRole?
+    var myDatePlan: DatePlanSide?
+    var theirDatePlan: DatePlanSide?
+    var myDatePlanErased = false
+    var theirDatePlanErased = false
+    /// The partner wrote a record type only a newer build reads.
+    var partnerUsesNewer = false
+
     /// A complete fetch's newest server save time read (`Snapshot.newsAfter`);
     /// `nil` for one batch of many, which hasn't read everything up to it.
     var readUpTo: Date?
@@ -86,6 +95,7 @@ struct RefreshDelta: Sendable, Equatable {
             // copy must not regress the status, but its nudge counter is server
             // state and is taken either way — and never backwards.
             if var held = snapshot.theirs, Self.isOlder(theirs, than: held, now: now) {
+                if theirs.nudgeCount > held.nudgeCount { held.nudgeBurst = theirs.nudgeBurst }
                 held.nudgeCount = max(held.nudgeCount, theirs.nudgeCount)
                 held.lastNudgeAt = Self.later(held.lastNudgeAt, theirs.lastNudgeAt)
                 snapshot.theirs = held
@@ -149,9 +159,30 @@ struct RefreshDelta: Sendable, Equatable {
             snapshot.newsAfter = max(held ?? readUpTo, readUpTo)
         }
 
+        foldDatePlan(into: &snapshot, now: now)
+
         let removals = removedPartnerMomentIDs.filter { !snapshot.removalNotices.contains($0) }
         if !removals.isEmpty {
             snapshot.removalNotices = Array((snapshot.removalNotices + removals).suffix(Self.removalNoticeLimit))
+        }
+    }
+
+    /// The server copy of ours replaces `datePlanMine` (pending operations stay
+    /// on top, `Snapshot.datePlanMineView`); a late copy from another process doesn't.
+    private func foldDatePlan(into snapshot: inout Snapshot, now: Date) {
+        if myDatePlanErased {
+            snapshot.datePlanMine = nil
+        } else if let myDatePlan, myDatePlan.supersedes(snapshot.datePlanMine) {
+            snapshot.datePlanMine = myDatePlan
+        }
+        if theirDatePlanErased {
+            snapshot.datePlanTheirs = nil
+        } else if let theirDatePlan, theirDatePlan.supersedes(snapshot.datePlanTheirs) {
+            snapshot.datePlanTheirs = theirDatePlan
+        }
+        if let datePlanRole { snapshot.noteDatePlanUnderstood(me: datePlanRole, now: now) }
+        if partnerUsesNewer, snapshot.partnerUsesNewerSince == nil {
+            snapshot.partnerUsesNewerSince = now.wholeSeconds
         }
     }
 
@@ -194,6 +225,8 @@ struct RefreshDelta: Sendable, Equatable {
     private static func merging(_ held: StatusPayload?, into incoming: StatusPayload) -> StatusPayload {
         guard let held else { return incoming }
         var merged = incoming
+        // The place in a run belongs to the heart counted.
+        if held.nudgeCount > incoming.nudgeCount { merged.nudgeBurst = held.nudgeBurst }
         merged.nudgeCount = max(held.nudgeCount, incoming.nudgeCount)
         merged.lastNudgeAt = later(held.lastNudgeAt, incoming.lastNudgeAt)
         if merged.updatedAt == held.updatedAt {

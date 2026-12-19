@@ -52,6 +52,44 @@ enum DemoSeeder {
         NotificationCenter.default.post(name: .snapshotDidChange, object: nil)
     }
 
+    /// `REDSTRING_DEMO_DATETURN=mine|theirs|lastchance`: date turns on for both,
+    /// six turns in, this month's fancy date half done; whose week it is, or this
+    /// phone's last chance at the fancy one. Unset, nothing: it's low-key in 1.9.
+    private static func seedDateTurns(_ snapshot: inout Snapshot, me: PairRole, now: Date) {
+        snapshot.datePlanMine = nil
+        snapshot.datePlanTheirs = nil
+        snapshot.datePlanPending = []
+        snapshot.dateTurnSwitch = nil
+        snapshot.dateTurnScreenShown = nil
+        snapshot.dateTurnPushedWeek = nil
+        guard let mode = ProcessInfo.processInfo.environment["REDSTRING_DEMO_DATETURN"],
+              ["mine", "theirs", "lastchance"].contains(mode) else { return }
+        let lastChance = mode == "lastchance"
+        let dates = lastChance ? Rhythm(every: 8, unit: .week) : .weekly
+        let fancy = lastChance ? Rhythm.monthly : .twiceAMonth
+        let thisWeek = Week.containing(now, calendar: DatePlanPolicy.localCalendar)
+        let turns = 6
+        let start = thisWeek.adding(weeks: -turns * dates.every)
+        let settings = DateTurnSettings(rev: 1, dates: dates, fancy: fancy,
+                                        firstTurn: mode == "theirs" ? me.other : me, startsWeek: start)
+        var mine: [DateTurnEvent] = []
+        var theirs: [DateTurnEvent] = []
+        for turn in 0..<turns {
+            let week = start.adding(weeks: turn * dates.every)
+            // The latest one fancy: this month's half done (none in last-chance's).
+            let event = DateTurnEvent(turn: turn, week: week, kind: .planned, fancy: !lastChance && turn == turns - 1,
+                                      next: DatePlanPolicy.next(after: week, planned: dates))
+            if (turn % 2 == 0) == (settings.firstTurn == me) { mine.append(event) } else { theirs.append(event) }
+        }
+        let joined = now.addingTimeInterval(-60 * 86_400).wholeSeconds
+        snapshot.datePlanMine = DatePlanSide(settings: .understood(settings), joinedAt: joined, events: mine)
+        snapshot.datePlanTheirs = DatePlanSide(joinedAt: joined, events: theirs)
+        snapshot.datePlanUnderstood = settings
+        snapshot.lastSeenPartnerDateTurn = theirs.map(\.turn).max()
+        snapshot.lastSeenPartnerDatePlanRev = settings.rev
+        snapshot.partnerDateTurnsJoinSeen = joined
+    }
+
     static func seedIfRequested() {
         guard DemoMode.isActive else { return }
 
@@ -191,6 +229,7 @@ enum DemoSeeder {
             // Sam saw the current status a few minutes after it was set.
             snapshot.myStatusSeenByPartner = StatusSeen(statusUpdatedAt: now.addingTimeInterval(-45 * 60),
                                                         seenAt: now.addingTimeInterval(-38 * 60))
+            seedDateTurns(&snapshot, me: joined == nil ? .owner : .participant, now: now)
         }
 
         seedStatusHistory(now: now, bulk: bulk)

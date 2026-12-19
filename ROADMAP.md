@@ -9,7 +9,7 @@ impact and feasibility; within each section, the first item is the one to pick.
 - **Research:** 🔬 an open question to settle (with how to probe it) before
   committing · ✓ probed October 2026, findings inline.
 - **Schema:** any new CloudKit field or record type needs a Production schema
-  deploy ([Documentation/SHIPPING.md](Documentation/SHIPPING.md)). Batch them: see "The next schema release".
+  deploy ([Documentation/SHIPPING.md](Documentation/SHIPPING.md)). Batch them: see "2.0: the next schema release".
 
 ## Read first: how a feature reaches the other phone
 
@@ -21,7 +21,7 @@ decides how intrusive it is. Choose it before designing anything else.
 | `Status` record | Always, visible. The NSE can make it quiet (`.passive`, no sound) but **can't drop it** — no notification-filtering entitlement | Seconds | Things the partner should see now |
 | `Nudge` / `Moment` record | Always, visible, with sound | Seconds | Hearts, photos, memos |
 | A record type with **no subscription** (like `AnniversaryRequest`, `Receipt`) | Never | At the next refresh anywhere: app open, any other push's NSE pass, or the widget's timeline (hourly when settled, `WidgetReloadPolicy.settled`) | Ambient, no-rush things |
-| A new record type with a **silent** (`content-available`) subscription | Invisible; wakes the app in the background when iOS allows | Seconds when allowed; iOS throttles background pushes to about two or three an hour (✓ Apple's "Pushing background updates") and drops them after a force-quit; otherwise the next refresh | Ambient state that's nicer fresh but fine late |
+| ~~A **silent** (`content-available`) subscription~~ — **not used** (December 2026, [DECISIONS](Documentation/DECISIONS.md)) | Invisible; wakes the app when iOS allows | iOS throttles them to about two or three an hour (✓ Apple's "Pushing background updates") and **drops them after a force-quit** | Nothing: every carrier must still work after a force-quit |
 | Local only | — | — | Suggestions, reminders, memories |
 
 Two consequences shape the ideas below:
@@ -29,14 +29,15 @@ Two consequences shape the ideas below:
   a "free" toggle on `Status` would leave a quiet notification each time it
   moves. Those belong on a new **`Presence` record** (one per side,
   `presence-<role>`, every field encrypted), which several ideas below share:
-  social battery, free to talk, local time, the candle, goodnight together.
-  Recommended carrier: a silent subscription, so it's usually fresh, with
-  the next refresh as the fallback.
+  social battery, free to talk, local time, goodnight together. Carrier: no
+  subscription, so it arrives at the next refresh (an hour at worst, even after
+  a force-quit); anything that must arrive promptly takes a visible carrier
+  instead, made quiet by the NSE (the candle, as a moment).
 - **"Both of you did X" moments are judged on each phone.** When a phone
   notices the mutual state (in its refresh, or when its own user acts), it
   posts its *own* local notification. Neither phone ever has to push the
   other. The second person to act hears about it at once; the first hears
-  when the silent push or their next refresh arrives — fine for "goodnight",
+  at their next refresh — fine for "goodnight",
   too slow for anything that must be simultaneous (see "hold hands").
 - ✓ **Push facts (October 2026):** CloudKit sends at high priority only when a
   subscription sets `alertBody`, `soundName` or a badge (ours do); APNs is
@@ -45,19 +46,46 @@ Two consequences shape the ideas below:
   originates". No latency figures are published — measure before relying on
   seconds.
 
-## The next schema release
+## 2.0: the next schema release
 
-One Production deploy for all of these, in Development first
-([Documentation/SHIPPING.md](Documentation/SHIPPING.md), steps 2–3; each field's encryption is fixed when it's created):
-- **`Presence` record** (new type, silent subscription): `battery`,
-  `freeUntil`, `timeZone`, `candleUntil`, `goodnightAt`, `togetherAt`,
-  `togetherWhat` — all encrypted.
+Deployed early, in **1.9**: one Production deploy carrying every 2.0 change, in
+Development first ([Documentation/SHIPPING.md](Documentation/SHIPPING.md),
+steps 2–3; each field's encryption is fixed when it's created). How 1.9 builds
+it, field by field: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
+(design reviewed December 2026).
+
+**Confirmed for 2.0:**
+- **`DatePlan` record** (new type, visible subscription `dateplan-alerts`,
+  quiet by default, one per side; whose turn to plan a date — built in 1.9):
+  encrypted `settings` (JSON), `events` (JSON), `joinedAt`.
+- `Nudge`: plaintext `burst`, `burstAt` (super nudge; 1.9 receives it).
+- **A7** more than one date, with **A8** birthdays inside it (More for your
+  date): `Dates`, one per side, one encrypted JSON `entries` field. Entry
+  shape and who may edit still to design in 2.0; its deletes should carry the
+  "deleted" marker correctness #17 asks for.
+- **The jar** ("open when…" letters and slips in one; no subscription):
+  `JarNote` per note — encrypted `body`, `openWhen`; plaintext `kind`; and a
+  `Jar` record per side (`jar-<role>`) — encrypted opened list.
+
+**Candidates — pick for 2.0, or they wait for the deploy after:**
+- **`Presence` record** (new type, no subscription): `battery`, `freeUntil`,
+  `timeZone`, `goodnightAt`, `togetherAt`, `togetherWhat` — all encrypted.
+  Proposed alongside: a plaintext `appBuild`, so a sender can tell whether the
+  partner's build reads a new feature (a time capsule on an old build opens at
+  once).
 - `Status`/`StatusLog`: encrypted `expiresAt` (expiring statuses).
-- `Nudge`: plaintext `burst` (super nudge).
-- `Moment`: encrypted `revealAt` (time capsule, send for the morning), `bpm`
-  (heartbeat, if it passes review).
-- New no-subscription types as their features are picked: `Whisper`, `Ask`,
-  `Letter`, `JarSlip`, `SomedayItem`, `Answer`, `FridgeStroke`.
+- `Moment`: encrypted `revealAt` (time capsule, send for the morning); a
+  `candle` kind with an encrypted `candleUntil` (the candle).
+- From elsewhere in this file: `countdownTo` on `Status` (countdown status); a
+  strokes asset on `Moment` (**M10**, a drawing replays); an `inset` asset and
+  plaintext `layout` on `Moment` (camera swap in the gallery).
+- Optional extras, only with their features: `echoes` on `Status` (linked "Me
+  too"), `transcript` on `Moment` (voice-memo transcripts), a queryable
+  `sentAt` index (On this day, shelved), and whatever older-moment deletes need
+  if they ask the partner first.
+
+Left out of 2.0: `bpm` on `Moment` (heartbeat moment, shelved); the other
+quiet types (`Whisper`, `Ask`, `SomedayItem`, `Answer`, `FridgeStroke`).
 
 Older builds ignore fields they don't read; a new moment kind shows as
 `Moment.Kind.unsupported` ("update to see this").
@@ -96,15 +124,19 @@ The first `Presence` features (see "Read first"), and the best fit for "less
 intrusive": each person says how open they are *before* anyone reaches out.
 - **Social battery** — one slider, 🔋 full to 🪫 drained, drawn as a ring on
   the partner card and around the emoji on the status widgets. Sets
-  expectations ("don't expect much tonight") without words. Silent.
+  expectations ("don't expect much tonight") without words. No notification.
 - **Free to talk** — a toggle with a duration (30 min / 1 h / until I turn it
   off) that puts a green dot on the partner's Lock Screen widget. When both are
   on, each phone posts its own quiet "You're both free right now" (judged
   locally, see "Read first"). Nobody has to ask first. Pairs with a "call"
   button on the partner card (`facetime://` or `tel:`, from a number they
   choose to share — design question).
-- How: `Presence` record, silent subscription, app and widget read it from
+- How: `Presence` record, no subscription; app and widget read it from
   `Snapshot`. The widget timeline gets an entry where `freeUntil` ends.
+- Limit: with no push, "free" can show up to an hour late, which matters for a
+  30-minute window. Design question: also send a quiet banner ("Sam's free to
+  talk for 30 min") through a visible carrier. Recommendation: yes, only when
+  turned on, never for the battery.
 - Open question: whether the battery should decay ("charged 6 h ago") or stay
   until changed. Recommendation: stay, show its age.
 
@@ -132,21 +164,83 @@ long have we been together?". Not built yet, each with its default:
 - **A6** — on the day, a "Happy 6 months!" status with a celebration in the picker; the reminder's action opens it.
 - **A5** — a keepsake: the year-in-review video, made for the stretch since the last milestone (M).
 - **A13** — the year in review opens with the count ("365 days tied together").
-- Schema release: **A7** more than one date (first date, moved in, engaged), each with its milestones; **A8** each other's birthdays, inside A7; **A11** "you both opened it today" on the count (M each).
+- **2.0:** **A7** more than one date (first date, moved in, engaged), each with its milestones; **A8** each other's birthdays, inside A7 (M each). **A11** ("you both opened it today") was declined: [DECISIONS](Documentation/DECISIONS.md).
 
-### Super nudge — escalate when they spam the heart (S–M) ★★
+### Whose turn to plan a date (M) ★★ — 1.9, announced in 2.0
+Agreed December 2026. Built in 1.9 as a low-key preview (Settings → Together,
+no What's New), announced with 2.0. A weekly accountability nudge, not a planner:
+the app never learns what the date is, only that one was planned. You take
+turns, and a turn passes only when its holder taps "Planned it".
+
+**Settings.** Either of you sets it up and can edit it at any time; the latest
+edit wins and applies from the next turn. Two schedules, each "times per every
+N weeks or months", or off:
+- **Dates:** presets weekly, fortnightly, every 3 weeks, twice a month, monthly,
+  off, plus Custom (every 1–8 weeks, or 1–4 times every 1–12 months; a week
+  schedule is always once, since a turn is a week).
+- **Fancy dates:** off, or a target of 1–4 every 1–12 calendar months (periods
+  aligned to January). More than a period's turns can hold is allowed, with a
+  warning that every date would be fancy.
+- Dates off and fancy on: the fancy schedule drives the turns, each one fancy.
+  Both off: paused, settings and history kept.
+- Who goes first, and from which week (only before the first turn closes).
+- Opt-in per couple: either of you starts it with one confirmation, with no
+  acceptance from the other, who is told. Their app acknowledges by itself;
+  until it has, it's "Waiting for Sam's iPhone" (a build that can't see it
+  yet). Either of you can turn it off, for both.
+
+**A turn.** Weeks run Monday to Sunday; a week belongs to the month its Monday
+is in.
+- **Monday 12:00:** "It's your week to plan a date", opening the turn screen.
+- **The turn screen** (first open that week, or from either notification):
+  - **Planned it ✓**, with "Make it the fancy one ✨". More fancy dates than the
+    target is fine.
+  - **Push to next week.** From the third week in a row holding the turn, also
+    **Hand it to Sam**: the turn passes at once, without a plan.
+  - While the period still needs fancy dates, how many, and who planned the
+    last ones: "Sam planned the last 2 fancy dates."
+  - **Last chance:** when, assuming nobody pushes, none of your later turns
+    falls in this period and it still needs a fancy date — "This is your last
+    date this month, and Sam planned last month's. Make this one the fancy
+    one?" — or "every date left this month needs to be fancy". The partner
+    gets the same on their last turn in the period.
+- **Home banner** all week until planned: "Your week to plan a date". A tap
+  opens the turn screen, so after the date it's one tap to Planned it. A row in
+  Home's list, not a `.safeAreaInset(edge: .top)` (invariant 21).
+- **Sunday 12:00**, if not planned yet: "Did you plan your date?", with banner
+  actions Planned it and Push (and a fancy variant while the period still needs
+  one), through `AppDelegate`'s banner-action path.
+- **A week that ends unplanned** counts as a push: the same reminder and screen
+  next Monday. The turn never passes without a plan or a hand-over.
+- **When the next turn starts:** a week schedule, N weeks after the week it was
+  planned, so every push moves the whole schedule; a month schedule splits each
+  period into equal runs of Mondays and starts at the next run after that week,
+  so a push moves it only once it crosses into the next run.
+- **The partner**, not holding: no reminders. Home says "Sam's turn this week"
+  or "Sam's turn, pushed to next week". "Sam planned this week's date" arrives
+  as a quiet banner (the carrier below); the "Date turns" preference can make
+  it list only.
+
+**How it's built** — the record, turn order, writes, reads, reminders, the
+push and screens: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
+§2, which supersedes the first sketch here (December 2026).
+
+**Later:** "pause date turns until…" for holidays (pushes cover it meanwhile);
+a short history in Settings — who planned when, which were fancy.
+
+### Super nudge — escalate when they spam the heart (S–M) ★★ — 2.0 (fields and receiving in 1.9)
 When one side taps the heart repeatedly in a short window, the other side gets
 one *stronger* notification instead of a stack of identical ones.
-- **Detect on the sender**: in `CloudSync.sendNudge`, track recent send times in
-  `Snapshot`; when ≥3 sends land inside ~60s, write a `burst` Int field on the
-  existing `Nudge` record (plaintext, like `count`).
+- **Detect on the sender**: in `CloudSync.sendNudge`, track the current run in
+  `Snapshot` (each heart within 60 s of the one before) and write the heart's
+  place in it as `burst`, with `burstAt`; a run of 3 or more is a burst.
 - **Render on the receiver**: `PushBannerPolicy.decide` (the NSE's nudge row) and
   `NotificationManager.postNudge` read `burst` and swap wording ("is REALLY
   thinking of you ❤️‍🔥"), keep `.timeSensitive`, optionally a distinct sound.
   In-app: bigger haptic + a heart-burst animation (reuse `CelebrationOverlay`
   machinery at lower intensity).
 - Watermark logic is unchanged — a burst is still just a count increase.
-- Schema: one plaintext field on `Nudge` (next schema release).
+- Schema: plaintext `burst` and `burstAt` on `Nudge`, deployed and received in 1.9; exact meaning in [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md) §3.
 
 ### "Me too" (S) ★★
 One tap on the partner card to take their status as your own ("😴 too").
@@ -198,14 +292,17 @@ location kept. Still to do:
      trimming.
 
 ### Presence, part 2: the candle, goodnight together, their local time (S–M each) ★★
-Same `Presence` record as part 1; each is a field and a bit of UI.
+Same `Presence` record as part 1 (the candle is a moment kind); each is a field and a bit of UI.
 - **Light a candle** — on a hard day (an exam, a hospital visit, a long shift),
   light a candle that burns on their Lock Screen widget for a few hours and goes
   out on its own. "I'm with you" without needing a reply. A widget timeline of
-  a few frames (the flame shortening) up to `candleUntil`. Lighting it should
-  reach them promptly; decide whether it rides the silent presence push (may
-  arrive late) or also sends a quiet banner ("Sam lit a candle for you") —
-  recommendation: a quiet banner, as it's rare and meaningful.
+  a few frames (the flame shortening) up to `candleUntil`. It must reach them
+  promptly, so not on `Presence`: a `candle` moment kind with an encrypted
+  `candleUntil`, riding the moment push; the NSE words it "🕯️ Sam lit a candle
+  for you" and makes it quiet; unreadable, it says "Sent you something 📷"; old
+  builds show "update to see this". Defaults: 1, 3 or 6 hours; no putting it out
+  early; each of you can light one at once; whether candles show in the
+  gallery is open.
 - **Goodnight together** — tap "🌙 goodnight". Once both have (within the same
   evening), each phone posts its own soft "you both said goodnight". No
   streaks, no counters.
@@ -224,8 +321,9 @@ connection.
   or a small no-subscription record; whichever phone sees it schedules its own
   local notification, the sender's at once. Times in the past or more than a
   week out are refused.
-- Limit: a silent push can arrive late, so the picker asks for at least an
-  hour's notice, or the invitation also sends a quiet banner.
+- Limit: with no push, an invitation can arrive an hour late, so the picker asks
+  for at least an hour's notice, or the invitation also sends a quiet banner
+  through a visible carrier.
 - 🔬 Shared with "send for the morning": scheduling the local notification from
   the NSE needs a prototype; the app scheduling it on its next run is the
   fallback (fine with an hour's notice).
@@ -247,15 +345,45 @@ status". Looking becomes a message, with no notification.
 - Limits: receipts have no subscription, so a peek shows at the next refresh
   (hourly at worst); only while both have read receipts on.
 
-### "Open when…" letters (M) ★★
-Notes written ahead ("open when you can't sleep", "open when you miss me")
-that stay sealed in the other person's app until *they* choose to open one —
-the least intrusive message there is.
-- How: a `Letter` record (no subscription; encrypted `prompt`, `body`, optional
-  media later). A "Letters" shelf in the app; opening one stamps the receipt so
-  the writer sees "opened". Client-enforced seal, fine for this.
-- Design: can a letter be edited or withdrawn before it's opened? Recommendation:
-  yes, the writer owns the record.
+### The jar: "open when…" letters and slips (M) ★★ — 2.0
+Agreed December 2026, for 2.0: the "open when…" letters and the jar in one. Each of you
+fills a jar for the other with small sealed notes, written whenever something
+comes to mind. No notifications, ever.
+- **Two kinds of note.** An **"open when…" letter** carries a label on the
+  outside (suggestions: can't sleep, miss me, a bad day, need a laugh, before a
+  big day; or your own), picked by the reader when that moment comes. A **plain
+  slip** has no label and is drawn at random.
+- **The reader:** the jar shows how many notes wait, letters by their labels,
+  slips as a count. Drawing a slip tips the jar and a folded note comes out;
+  one draw a day ("the lid's back on until tomorrow"), letters any time, and a
+  draw never turns up a letter. Opened notes stay on a shelf to reread; the
+  reader can take one off it (on this phone). An empty jar is just empty: no
+  "write one back?".
+- **The writer:** a list of the notes you've written, sealed or opened. Edit or
+  take one back until it's opened.
+- **Arrival:** no subscription — a new note reaches the jar at the partner's
+  next refresh, and a small jar card on Home ("2 new notes") keeps it from
+  going unnoticed.
+- **Records:** `JarNote`, one per note (`jarnote-<role>-<id>`), author-written:
+  encrypted `body` (the `isReadable` probe) and `openWhen` (absent on a slip),
+  plaintext `kind` (`text` for now: handwritten, photo and voice notes later
+  through it; an older build shows "update to see this"). Opens live in the
+  reader's own `jar-<role>` record, a seen-list like receipts, so a note is only
+  ever written by its author. On opening, the text is copied into the reader's
+  local store (in files, invariant 3), so a note taken back at that instant
+  stays read.
+- **Opened follows read receipts** (invariant 13): with them off, the writer
+  sees "in the jar", never "opened".
+- **Trust:** body capped near 1,000 characters, label near 60 (invariant 23);
+  both shown only through `Moderation.swift`'s helpers (invariant 20).
+- **A fresh start keeps the jar,** sealed and opened alike, like the date: it's
+  kept, not history. (Clearing only opened notes would need the writer to know
+  what was opened, which receipts-off withholds.) Save memories still writes
+  a "Jar" section in `Memories.html`/`.txt`: the notes you opened, from the
+  local copies, and the ones you wrote; notes still sealed in your jar are left
+  out ("3 notes still sealed in your jar"), and unreadable ones count against
+  the archive's completeness like moments.
+- Older builds ignore the types; a partner without the update never sees a jar.
 
 ### Whisper — a send that doesn't buzz (S–M) ★★
 A note, photo or memo marked "no rush". It never pushes; it arrives on the
@@ -462,11 +590,6 @@ moment kind (or an encrypted pattern on `Nudge`), played when they open it.
   content extension starting a `CHHapticEngine` from an interactive button,
   locked and unlocked. Ship the in-app version first.
 
-### The jar (S–M) ★★
-Each of you drops in small slips over time ("the way you laugh at your own
-jokes"); the other draws one at random whenever they like. `JarSlip` records,
-no subscription; drawing stamps the receipt so the writer can see it was read.
-
 ### The fridge door (M–L) ★★
 One shared doodle canvas on both home-screen widgets, added to whenever, no
 notifications. Each side's strokes in its own `FridgeStroke` record so they
@@ -649,7 +772,9 @@ Make a voice memo as quick as the heart.
   button with the app killed. If it fails, the control can only open the app
   straight into the recorder — still one tap fewer than today.
 
-### Heartbeat moment (M) ★★ 🔬
+### Heartbeat moment (M) ★★ 🔬 — shelved
+**Shelved, December 2026:** left out of the next schema release; its `bpm`
+field waits until this is picked up again.
 Send your heart rate as a moment; the partner opens it and the phone plays a
 synthesised lub-dub at that tempo under an animating heart (Digital Touch did
 exactly this). Investigated September 2026; the shape that fits the app:

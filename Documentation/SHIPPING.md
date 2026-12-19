@@ -35,6 +35,17 @@ Everything below is already wired up; this is the order to do it in.
    clear refused with "doesn't show the fresh start agreed" means that
    assumption is wrong on the live service.
 
+   **Since 1.9, on each Debug phone:** Settings → Diagnostics → *Date turns
+   (test)* → **Create schema records**. It saves one `DatePlan`, `Dates`,
+   `JarNote`, `Jar` and a `Nudge` with `burst`/`burstAt` in a throwaway zone,
+   then deletes the zone; each type's line should say "saved", the last "Seed zone deleted". `Dates`,
+   `JarNote` and `Jar` have no 1.9 screen, so this is the only way they're
+   created. Then **start date turns on one phone**, open the app on the other
+   (it acknowledges by itself; Diagnostics' probe lines show each process could
+   schedule and remove reminders), plan a turn, and turn date turns off and on
+   once from the *other* phone: that creates the `dateplan-alerts` subscription
+   and exercises every `DatePlan` field from both sides.
+
    **Tapping "Create invite link" is part of this step, not an optional extra.**
    Zone sharing needs a system record type, `cloudkit.share`, and CloudKit only
    adds it to the Development schema the first time a `CKShare` is actually
@@ -50,6 +61,25 @@ Everything below is already wired up; this is the order to do it in.
    the Console to *Production* and checking that `Status`, `StatusLog`,
    `Nudge`, `Moment`, `Receipt`, `Anniversary`, `AnniversaryRequest`,
    `FreshStart` **and `cloudkit.share`** are all listed under Record Types.
+
+   1.9 adds these; check each field's type and encryption in Production
+   before release (encryption can't be changed later):
+
+   | Record type | Field | Type | Encrypted |
+   |---|---|---|---|
+   | `DatePlan` | `settings` | Bytes | yes |
+   | `DatePlan` | `events` | Bytes | yes |
+   | `DatePlan` | `joinedAt` | Date/Time | yes |
+   | `Dates` | `entries` | Bytes | yes |
+   | `JarNote` | `body` | String | yes |
+   | `JarNote` | `openWhen` | String | yes |
+   | `JarNote` | `kind` | String | no |
+   | `Jar` | `opened` | Bytes | yes |
+   | `Nudge` | `burst` | Int(64) | no |
+   | `Nudge` | `burstAt` | Date/Time | no |
+
+   And the subscription `dateplan-alerts` (a query on `DatePlan`) beside the
+   existing ones.
 4. **Archive** with `make archive` (or Xcode's *Product → Archive*). The
    Release configuration already points at
    [RedString-Release.entitlements](../Sources/App/Resources/RedString-Release.entitlements),

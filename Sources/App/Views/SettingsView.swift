@@ -82,6 +82,12 @@ struct SettingsView: View {
                     }
                     if model.isPaired {
                         Toggle("Milestone reminders", isOn: $model.milestoneRemindersEnabled)
+                        NavigationLink {
+                            DateTurnsSettingsView()
+                        } label: {
+                            LabeledContent("Date turns",
+                                           value: DateTurnText.settingsValue(model.dateTurnState, partnerName: partnerName))
+                        }
                     }
                     NavigationLink("Lock Screen widget") {
                         LockScreenWidgetHelp(partnerName: partnerName)
@@ -454,6 +460,7 @@ struct SettingsView: View {
                 levelPicker("Hearts", level: $model.notificationPreferences.hearts)
                 levelPicker("Photos and doodles", level: $model.notificationPreferences.pictures)
                 levelPicker("Voice memos", level: $model.notificationPreferences.voiceMemos)
+                levelPicker("Date turns", level: $model.notificationPreferences.dateTurns)
             }
             .disabled(!notificationsAllowed)
         } header: {

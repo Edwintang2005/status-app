@@ -10,7 +10,8 @@ enum ZoneClearPlan {
         /// records stay — the partner's phone reads a deleted status record as an
         /// unlink (`ParsedDelta.partnerErased`) — and so do the pair's date and
         /// its request, which the anniversary editor already clears on its own,
-        /// and the `FreshStart` record, the lasting mark of what was cleared.
+        /// and the `FreshStart` record, the lasting mark of what was cleared —
+        /// and what the two of you keep going: date turns, dates, the jar.
         /// `FreshStartPolicy.zonePlan` narrows this to records before the epoch.
         case freshStart
     }
@@ -28,6 +29,10 @@ enum ZoneClearPlan {
                 || recordName == role.nudgeRecordName
                 || recordName == role.freshStartRecordName
                 || (role == .participant && recordName == CloudSync.anniversaryRequestRecordName)
+                || recordName == role.datePlanRecordName
+                || recordName == role.datesRecordName
+                || recordName == role.jarRecordName
+                || role.jarNoteID(fromRecordName: recordName) != nil
         }
     }
 }

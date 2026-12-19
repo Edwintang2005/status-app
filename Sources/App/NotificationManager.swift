@@ -42,6 +42,22 @@ enum NotificationManager {
             title: String(localized: "Reply with a photo"),
             options: [.foreground],
             icon: UNNotificationActionIcon(systemImageName: "camera.fill"))
+        // They change what you both see: Face ID first.
+        let planned = UNNotificationAction(
+            identifier: NotificationCategory.Action.datePlanned,
+            title: String(localized: "Planned it ✓"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark"))
+        let plannedFancy = UNNotificationAction(
+            identifier: NotificationCategory.Action.datePlannedFancy,
+            title: String(localized: "Planned — the fancy one ✨"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "sparkles"))
+        let push = UNNotificationAction(
+            identifier: NotificationCategory.Action.datePush,
+            title: String(localized: "Push to next week"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "arrow.uturn.forward"))
         // With previews hidden on a locked phone, this instead of a bare
         // "Notification" — and nothing of what it says, nor whose it is.
         let hidden = String(localized: "Something new 💛")
@@ -55,6 +71,12 @@ enum NotificationManager {
             UNNotificationCategory(identifier: NotificationCategory.milestone, actions: [],
                                    intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
             UNNotificationCategory(identifier: NotificationCategory.recap, actions: [],
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
+            UNNotificationCategory(identifier: NotificationCategory.dateTurn, actions: [planned, push],
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
+            UNNotificationCategory(identifier: NotificationCategory.dateTurnFancy, actions: [planned, plannedFancy, push],
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
+            UNNotificationCategory(identifier: NotificationCategory.dateTurnNews, actions: [],
                                    intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
         ])
     }
@@ -248,15 +270,21 @@ enum NotificationManager {
     static func postNudge(from name: String, sentAt: Date?) async {
         await removeGenericBanners(body: CloudSync.GenericAlert.nudge, category: NotificationCategory.nudge)
         var interruption = AnnouncementPolicy.NudgeInterruption(stale: false, breaksThroughFocus: false)
+        var run: AnnouncementPolicy.HeartRunVerdict?
         _ = SharedStore.shared.mutate {
-            interruption = AnnouncementPolicy.nudgeInterruption(sentAt: sentAt, in: &$0)
+            if let count = $0.theirs?.nudgeCount {
+                run = AnnouncementPolicy.heartRun(count: count, burst: $0.theirs?.nudgeBurst, sentAt: sentAt, in: &$0)
+            }
+            interruption = AnnouncementPolicy.nudgeInterruption(sentAt: sentAt, run: run?.strong == true ? run?.identity : nil,
+                                                                in: &$0)
         }
+        let strong = run?.strong == true
+        if strong, let run { await HeartRunBanners.removeEarlier(of: run.identity) }
 
         let content = UNMutableNotificationContent()
         content.title = name
-        content.body = interruption.stale
-            ? String(localized: "sent you a heart earlier ❤️")
-            : String(localized: "sent you a heart ❤️")
+        content.body = PushBannerPolicy.heartBody(stale: interruption.stale, strong: strong)
+        if let run { content.userInfo[NotificationCategory.heartRunKey] = run.identity }
         content.sound = .default
         content.categoryIdentifier = NotificationCategory.nudge
         content.userInfo[BannerSubject.key] = BannerSubject.hearts.stamp

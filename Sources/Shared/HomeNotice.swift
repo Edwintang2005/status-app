@@ -4,12 +4,17 @@ import Foundation
 enum HomeNotice: Equatable, Sendable {
     case partnerLeft, extraMembers(Int), iCloud(String), freshStartClearing, freshStartStuck, freshStartRequest
     case milestone(MilestoneDay), notificationsOff(NotificationsNotice), closeLink, widgetTip, recap(RecapPlan.Period)
+    /// The partner started (`true`) or turned off date turns: told, nothing to accept.
+    case dateTurns(on: Bool)
+    /// The partner wrote something only a newer build shows.
+    case partnerNewer
 
     /// Urgent ones sit above the partner card; the rest below the send row.
     var urgent: Bool {
         switch self {
         case .partnerLeft, .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck: true
-        case .freshStartRequest, .milestone, .notificationsOff, .closeLink, .widgetTip, .recap: false
+        case .freshStartRequest, .milestone, .notificationsOff, .closeLink, .widgetTip, .recap, .dateTurns,
+             .partnerNewer: false
         }
     }
 
@@ -34,6 +39,9 @@ enum HomeNotice: Equatable, Sendable {
         var closeLink = false
         var widgetTip = false
         var recap: RecapPlan.Period?
+        /// The partner's on/off flip, not yet dismissed.
+        var dateTurns: Bool?
+        var partnerNewer = false
     }
 
     /// The most urgent first: what's broken, then what's asked of you, then tips.
@@ -47,10 +55,12 @@ enum HomeNotice: Equatable, Sendable {
         if inputs.freshStartRequest { return .freshStartRequest }
         // The day itself, ahead of tips: it only lasts the day.
         if let day = inputs.milestone { return .milestone(day) }
+        if let on = inputs.dateTurns { return .dateTurns(on: on) }
         if let problem = inputs.notificationsProblem { return .notificationsOff(problem) }
         if inputs.closeLink { return .closeLink }
         if inputs.widgetTip { return .widgetTip }
         if let period = inputs.recap { return .recap(period) }
+        if inputs.partnerNewer { return .partnerNewer }
         return nil
     }
 }

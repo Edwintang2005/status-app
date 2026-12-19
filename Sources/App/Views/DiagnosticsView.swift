@@ -22,6 +22,8 @@ struct DiagnosticsView: View {
     @State private var recapBytes: Int?
     /// The last "Time a load and save" result.
     @State private var historyTiming: String?
+    /// "Create schema records": a line per step.
+    @State private var schemaSeed: [String]?
 
     var body: some View {
         Form {
@@ -249,6 +251,7 @@ struct DiagnosticsView: View {
             }
 
             #if DEBUG
+            dateTurnTest
             historyTest
             #endif
         }
@@ -340,6 +343,50 @@ struct DiagnosticsView: View {
     }
 
     #if DEBUG
+    /// The reminders' per-process probe (🔬: can the notification service schedule
+    /// and remove calendar reminders?), and the Development schema's new record types.
+    @ViewBuilder
+    private var dateTurnTest: some View {
+        let probes = SharedStore.shared.dateTurnReminders.probes
+        Section {
+            ForEach(probes.keys.sorted(), id: \.self) { process in
+                LabeledContent(process, value: probes[process].map(Self.dateTurnProbeLine) ?? "")
+            }
+            if probes.isEmpty { Text("Not run yet").foregroundStyle(Theme.mutedText) }
+            Button {
+                schemaSeed = ["Saving…"]
+                Task {
+                    do {
+                        schemaSeed = try await CloudSync.shared.seedSchema()
+                    } catch {
+                        schemaSeed = [error.localizedDescription]
+                    }
+                }
+            } label: {
+                Text("Create schema records")
+            }
+            .tint(.primary)
+            if let schemaSeed {
+                Text(schemaSeed.joined(separator: "\n"))
+                    .font(.system(.footnote, design: .monospaced))
+                    .foregroundStyle(Theme.mutedText)
+            }
+        } header: {
+            SettingsHeader("Date turns (test)")
+        } footer: {
+            Group {
+                Text("Each process that re-plans the date-turn reminders records whether it could take back the pending ones and how many it scheduled. Create schema records saves one record of each new type in a throwaway zone of this account's Development database, then deletes the zone — run it before deploying the schema.")
+            }
+            .foregroundStyle(Theme.mutedText)
+        }
+    }
+
+    private static func dateTurnProbeLine(_ probe: DateTurnReminders.Record.Probe) -> String {
+        "\(probe.removed ? "removed" : "couldn't remove") · scheduled \(probe.scheduled)"
+            + (probe.failed.map { " · failed: \($0)" } ?? "")
+            + " (\(probe.at.formatted(date: .omitted, time: .shortened)))"
+    }
+
     /// Fills this phone's history toward its cap with local placeholders, so a
     /// long history's speed and the notification service's memory can be tried.
     @ViewBuilder

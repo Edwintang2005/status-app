@@ -69,6 +69,8 @@ final class SharedStore: @unchecked Sendable {
         static let layoutGlitches = StoreKey<[LayoutGlitch]>("layoutGlitches")
         static let shareUploadClaims = StoreKey<[String: Date]>("shareUploadClaims")
         static let historyCoverage = StoreKey<Int>("historyCoverage")
+        static let schemaCoverage = StoreKey<Int>("schemaCoverage")
+        static let dateTurnReminders = StoreKey<DateTurnReminders.Record>("dateTurnReminders")
         static let shareLaunches = StoreKey<[ShareLaunch]>("shareLaunches")
     }
 
@@ -298,6 +300,19 @@ final class SharedStore: @unchecked Sendable {
     var historyCoverage: Int? {
         get { self[Key.historyCoverage] }
         set { self[Key.historyCoverage] = newValue }
+    }
+
+    /// The record types this phone has made sure it holds (`SchemaCoverage`).
+    var schemaCoverage: Int? {
+        get { self[Key.schemaCoverage] }
+        set { self[Key.schemaCoverage] = newValue }
+    }
+
+    /// What the date-turn reminders were last planned as, and each process's last
+    /// attempt to schedule or remove them (`DateTurnReminders`).
+    var dateTurnReminders: DateTurnReminders.Record {
+        get { self[Key.dateTurnReminders] ?? DateTurnReminders.Record() }
+        set { self[Key.dateTurnReminders] = newValue }
     }
 
     /// Sends the share sheet started, by moment id: the app's retry pass,

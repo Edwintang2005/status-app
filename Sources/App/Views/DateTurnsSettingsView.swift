@@ -1,0 +1,290 @@
+import SwiftUI
+
+/// Settings → Together → Date turns. Off, the rows are a draft that Start
+/// confirms; on, each change goes out at once (either partner may edit).
+struct DateTurnsSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var draft: DateTurnSettings?
+    @State private var confirmingStart = false
+    @State private var confirmingOff = false
+    @State private var customFor: Rhythm.Role?
+    @State private var failure: String?
+
+    private enum Choice: Hashable { case off, rhythm(Rhythm), custom }
+
+    private static let datePresets: [Rhythm] = [.weekly, .fortnightly, Rhythm(every: 3, unit: .week), .twiceAMonth, .monthly]
+    private static let fancyPresets: [Rhythm] = [.monthly, .twiceAMonth, Rhythm(every: 2, unit: .month), Rhythm(every: 3, unit: .month)]
+
+    var body: some View {
+        let state = model.dateTurnState
+        let partnerName = model.partnerName
+        let settings = draft ?? Self.initial(state)
+        let isOn = state.map { $0.phase != .off } ?? false
+        let editable = model.canEditDateTurns
+        let startLocked = isOn && state?.startLocked == true
+
+        Form {
+            if state?.phase == .waiting {
+                Section {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Waiting for \(partnerName)'s iPhone").fontWeight(.semibold)
+                            Text("\(partnerName) may need to update \(AppConfig.appName)")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.mutedText)
+                        }
+                    } icon: {
+                        Image(systemName: "iphone").foregroundStyle(Theme.warmText)
+                    }
+                } footer: {
+                    footer("Date turns are on, but turns won't start until \(partnerName)'s iPhone has them. Nothing to do on your side: they start by themselves once it does.")
+                }
+            }
+
+            Section {
+                rhythmPicker(.dates, current: settings.dates, presets: Self.datePresets, settings: settings)
+            } header: {
+                SettingsHeader("Dates")
+            } footer: {
+                footer(state?.newerSettings == true
+                       ? "\(partnerName) changed date turns in a newer version — update \(AppConfig.appName) to see the change."
+                       : "Whoever's turn it is hears on Monday at noon. The turn passes once they've planned one.")
+            }
+
+            Section {
+                rhythmPicker(.fancy, current: settings.fancy, presets: Self.fancyPresets, settings: settings)
+            } header: {
+                SettingsHeader("Fancy dates")
+            } footer: {
+                VStack(alignment: .leading, spacing: 8) {
+                    footer("Whoever plans a date can say it's the fancy one. Near the end of the month, if there hasn't been one, whoever's turn it is hears about it.")
+                    if AppModel.fancyOutpacesTurns(dates: settings.dates, fancy: settings.fancy, startsWeek: settings.startsWeek) {
+                        footer("That's more fancy dates than there are turns, so every date would be a fancy one.")
+                    }
+                }
+            }
+
+            Section {
+                // Locked, it shows when turns began, however long ago; the floor is only for a new start.
+                DatePicker("Week of", selection: weekBinding(settings),
+                           in: (startLocked ? Date.distantPast : Self.earliestStart)...,
+                           displayedComponents: .date)
+                Picker("First turn", selection: firstTurnBinding(settings)) {
+                    if let role = model.role {
+                        Text("Me").tag(role)
+                        Text(verbatim: partnerName).tag(role.other)
+                    }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                SettingsHeader("Starting")
+            } footer: {
+                if startLocked { footer("Who went first and when are set once a turn has passed.") }
+            }
+            .disabled(startLocked)
+
+            Section {
+                if isOn {
+                    Button("Turn off date turns", role: .destructive) { confirmingOff = true }
+                } else {
+                    Button("Start date turns") { confirmingStart = true }
+                        .tint(.primary)
+                        .disabled(settings.drivingRhythm == nil)
+                }
+            } footer: {
+                footer(isOn ? "Turns it off for both of you. \(partnerName) is told."
+                            : "Turns it on for both of you. \(partnerName) is told, and can change these or turn them off too.")
+            }
+        }
+        .disabled(!editable)
+        .scrollContentBackground(.hidden)
+        .background(Theme.Background())
+        .navigationTitle("Date turns")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Start date turns?", isPresented: $confirmingStart, titleVisibility: .visible) {
+            Button("Start date turns") {
+                Task { report(await model.startDateTurns(settings)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(startSummary(settings, partnerName: partnerName))
+        }
+        .confirmationDialog("Turn off date turns?", isPresented: $confirmingOff, titleVisibility: .visible) {
+            Button("Turn off", role: .destructive) {
+                Task { report(await model.setDateTurnsOn(false)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("For both of you. \(partnerName) is told, and your settings and history are kept.")
+        }
+        .sheet(item: $customFor) { role in
+            RhythmEditor(role: role,
+                         initial: (role == .dates ? settings.dates : settings.fancy) ?? .monthly) { rhythm in
+                apply(role, rhythm, to: settings)
+            }
+        }
+        .alert("Couldn't change date turns", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+        // On, the copy in force is the truth; a draft only lives while it's off.
+        .onChange(of: isOn) { _, on in if on { draft = nil } }
+    }
+
+    // MARK: - Rows
+
+    private func rhythmPicker(_ role: Rhythm.Role, current: Rhythm?, presets: [Rhythm], settings: DateTurnSettings) -> some View {
+        var options = presets.map(Choice.rhythm)
+        if let current, !presets.contains(current) { options.append(.rhythm(current)) }
+        let selection = Binding<Choice>(
+            get: { current.map(Choice.rhythm) ?? .off },
+            set: { choice in
+                switch choice {
+                case .off: apply(role, nil, to: settings)
+                case .rhythm(let rhythm): apply(role, rhythm, to: settings)
+                case .custom: customFor = role
+                }
+            })
+        return Picker("How often", selection: selection) {
+            ForEach(options, id: \.self) { option in
+                if case .rhythm(let rhythm) = option { Text(DateTurnText.rhythm(rhythm)).tag(option) }
+            }
+            Text("Custom…").tag(Choice.custom)
+            Text("Off").tag(Choice.off)
+        }
+        .pickerStyle(.menu)
+    }
+
+    private func weekBinding(_ settings: DateTurnSettings) -> Binding<Date> {
+        Binding(
+            get: { settings.startsWeek.date(hour: 12, calendar: DatePlanPolicy.localCalendar) ?? Date() },
+            set: { date in
+                var changed = settings
+                changed.startsWeek = Week.containing(date, calendar: DatePlanPolicy.localCalendar)
+                commit(changed)
+            })
+    }
+
+    private func firstTurnBinding(_ settings: DateTurnSettings) -> Binding<PairRole> {
+        Binding(get: { settings.firstTurn },
+                set: { role in
+                    var changed = settings
+                    changed.firstTurn = role
+                    commit(changed)
+                })
+    }
+
+    private func footer(_ text: LocalizedStringKey) -> some View {
+        Text(text).foregroundStyle(Theme.mutedText)
+    }
+
+    // MARK: - Changes
+
+    private func apply(_ role: Rhythm.Role, _ rhythm: Rhythm?, to settings: DateTurnSettings) {
+        var changed = settings
+        if role == .dates { changed.dates = rhythm } else { changed.fancy = rhythm }
+        commit(changed)
+    }
+
+    /// Off: the draft. On: sent now.
+    private func commit(_ settings: DateTurnSettings) {
+        guard model.dateTurnState.map({ $0.phase != .off }) == true else {
+            draft = settings
+            return
+        }
+        Task { report(await model.updateDateTurnSettings(settings)) }
+    }
+
+    private func report(_ outcome: AppModel.DateTurnActionOutcome) {
+        // Queued is fine: the outbox sends it when it can.
+        if outcome == .refused { failure = outcome.failureMessage }
+        if outcome != .refused { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    }
+
+    // MARK: - Starting point
+
+    private static var thisWeek: Week { Week.containing(Date(), calendar: DatePlanPolicy.localCalendar) }
+    private static var earliestStart: Date {
+        thisWeek.date(hour: 0, calendar: DatePlanPolicy.localCalendar) ?? Date()
+    }
+
+    /// What was set before, else a date every week and a fancy one each month,
+    /// me first, from next Monday. A start that's passed moves to next Monday.
+    private static func initial(_ state: DateTurnState?) -> DateTurnSettings {
+        let me = state?.me ?? .owner
+        let next = thisWeek.adding(weeks: 1)
+        guard var held = state?.settings else {
+            return DateTurnSettings(dates: .weekly, fancy: .monthly, firstTurn: me, startsWeek: next)
+        }
+        if state?.startLocked != true, held.startsWeek < thisWeek { held.startsWeek = next }
+        return held
+    }
+
+    private func startSummary(_ settings: DateTurnSettings, partnerName: String) -> String {
+        DateTurnText.plan(settings, me: model.role, partnerName: partnerName) + " "
+            + String(localized: "\(partnerName) is told, and can change these or turn them off.")
+    }
+}
+
+extension Rhythm.Role: Identifiable {
+    var id: Self { self }
+}
+
+/// "Custom…": times, every and weeks or months, within what the rhythm allows.
+private struct RhythmEditor: View {
+    let role: Rhythm.Role
+    let onSave: (Rhythm) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var rhythm: Rhythm
+
+    init(role: Rhythm.Role, initial: Rhythm, onSave: @escaping (Rhythm) -> Void) {
+        self.role = role
+        self.onSave = onSave
+        _rhythm = State(initialValue: initial)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Every", selection: $rhythm.unit) {
+                        Text("Weeks").tag(Rhythm.Unit.week)
+                        Text("Months").tag(Rhythm.Unit.month)
+                    }
+                    .pickerStyle(.segmented)
+                    Stepper(value: $rhythm.every, in: rhythm.unit == .week ? 1...8 : 1...12) {
+                        LabeledContent(rhythm.unit == .week ? "Weeks apart" : "Months apart", value: "\(rhythm.every)")
+                    }
+                    if !(role == .dates && rhythm.unit == .week) {
+                        Stepper(value: $rhythm.times, in: 1...4) {
+                            LabeledContent(role == .dates ? "Dates each time" : "Fancy dates each time", value: "\(rhythm.times)")
+                        }
+                    }
+                } footer: {
+                    Text(DateTurnText.rhythm(rhythm)).foregroundStyle(Theme.mutedText)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.Background())
+            .navigationTitle(role == .dates ? "Dates" : "Fancy dates")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        onSave(rhythm)
+                        dismiss()
+                    }
+                    .disabled(!rhythm.isValid(as: role))
+                }
+            }
+            // A week rhythm of dates is one a turn.
+            .onChange(of: rhythm.unit) { _, unit in
+                if role == .dates, unit == .week { rhythm.times = 1 }
+                rhythm.every = min(rhythm.every, unit == .week ? 8 : 12)
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}

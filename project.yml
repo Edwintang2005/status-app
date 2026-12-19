@@ -22,8 +22,8 @@ settings:
     # set in Xcode. Build numbers are monotonic across marketing versions; last used: 152.
     # Every target inherits both; App Store Connect rejects an extension whose
     # version differs from the app's (ITMS-90473).
-    MARKETING_VERSION: "1.8.4"
-    CURRENT_PROJECT_VERSION: "152"
+    MARKETING_VERSION: "1.9"
+    CURRENT_PROJECT_VERSION: "153"
     # Language mode 5 under the Swift 6 compiler, with complete checking: without
     # SWIFT_STRICT_CONCURRENCY the level is minimal and most diagnostics never appear.
     SWIFT_VERSION: "5.0"

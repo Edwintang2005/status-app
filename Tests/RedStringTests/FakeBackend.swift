@@ -157,6 +157,27 @@ class FakeBackend: SyncBackend, @unchecked Sendable {
         duringAnniversary?()
         lock.withLock { _requests.append(date) }
     }
+    private var _datePlanServer: DatePlanSide?
+    private var _datePlanPublishes: [[DatePlanOperation]] = []
+    /// Runs inside `publishDatePlan`, before it lands — an edit made mid-flight.
+    var duringDatePlan: (@Sendable () -> Void)?
+    /// Our `DatePlan` record as the fake server holds it.
+    var datePlanServer: DatePlanSide? {
+        get { lock.withLock { _datePlanServer } }
+        set { lock.withLock { _datePlanServer = newValue } }
+    }
+    var datePlanPublishes: [[DatePlanOperation]] { lock.withLock { _datePlanPublishes } }
+    /// The real apply against the fake server copy.
+    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide {
+        try check("datePlan")
+        duringDatePlan?()
+        return lock.withLock {
+            _datePlanPublishes.append(operations)
+            let side = (_datePlanServer ?? DatePlanSide()).applying(operations, theirsRev: theirsRev)
+            _datePlanServer = side
+            return side
+        }
+    }
     /// The real transition rule against the fake server copy.
     func publishFreshStart(_ intent: FreshStartIntent) async throws -> FreshStartPublishResult {
         try check("freshStart")

@@ -65,6 +65,13 @@ struct ParsedDelta {
     var momentCreatedAt: [String: Date] = [:]
     /// The newest server save among the records this delta could read (`Snapshot.newsAfter`).
     var newestReadSavedAt: Date?
+    /// Both sides' `DatePlan` records, readable and bounded; a deleted one is "erased".
+    var myDatePlan: DatePlanSide?
+    var theirDatePlan: DatePlanSide?
+    var myDatePlanErased = false
+    var theirDatePlanErased = false
+    /// The partner wrote a record type only a newer build reads (`RecordType.newer`).
+    var partnerUsesNewer = false
 
     /// `freshStart` is what's held before this delta: its committed epoch, moved
     /// by any `FreshStart` record in the delta itself, keeps older history out —
@@ -163,6 +170,19 @@ struct ParsedDelta {
                 if let entry = CloudSync.logEntry(from: record, mineRole: mineRole, theirsRole: theirsRole) {
                     delta.logEntries.append(entry)
                 }
+            case CloudSync.RecordType.datePlan:
+                // Ours written by another account is no basis for what we said.
+                if name == mineRole.datePlanRecordName, !metadata.isForeign(record) {
+                    delta.myDatePlan = CloudSync.datePlanSide(from: record, serverTime: metadata.savedAt(record))
+                }
+                if name == theirsRole.datePlanRecordName {
+                    delta.theirDatePlan = CloudSync.datePlanSide(from: record, serverTime: metadata.savedAt(record))
+                }
+            case let type where CloudSync.RecordType.newer.contains(type):
+                if name == theirsRole.datesRecordName || name == theirsRole.jarRecordName
+                    || name.hasPrefix(theirsRole.jarNoteRecordPrefix) {
+                    delta.partnerUsesNewer = true
+                }
             default:
                 break
             }
@@ -174,6 +194,8 @@ struct ParsedDelta {
             if name == theirsRole.nudgeRecordName { delta.theirNudgeErased = true }
             if name == CloudSync.anniversaryRecordName { delta.anniversaryErased = true }
             if name == CloudSync.anniversaryRequestRecordName { delta.requestErased = true }
+            if name == mineRole.datePlanRecordName { delta.myDatePlanErased = true }
+            if name == theirsRole.datePlanRecordName { delta.theirDatePlanErased = true }
             if let id = mineRole.momentID(fromRecordName: name) ?? theirsRole.momentID(fromRecordName: name),
                CloudSync.isSafeMomentID(id) {
                 delta.removedMomentIDs.append(id)
@@ -189,6 +211,8 @@ struct ParsedDelta {
         if delta.theirNudge != nil { delta.theirNudgeErased = false }
         if delta.anniversaryRecord != nil { delta.anniversaryErased = false }
         if delta.requestRecord != nil { delta.requestErased = false }
+        if delta.myDatePlan != nil { delta.myDatePlanErased = false }
+        if delta.theirDatePlan != nil { delta.theirDatePlanErased = false }
         return delta
     }
 
@@ -251,6 +275,7 @@ struct ParsedDelta {
                  fullResync: Bool = false,
                  newsAfter: Date? = nil,
                  owedNews: [String: OwedNews] = [:],
+                 heldDatePlanMine: DatePlanSide? = nil,
                  now: Date = Date()) -> Outcome {
         // A status record and its nudge counter arrive independently; fold
         // each into what was already known.
@@ -293,6 +318,12 @@ struct ParsedDelta {
             partnerNudgeErased: theirNudgeErased && !partnerErased
         )
         fold.removedPartnerMomentIDs = removedPartner
+        fold.datePlanRole = mineRole
+        fold.myDatePlan = myDatePlan
+        fold.theirDatePlan = theirDatePlan
+        fold.myDatePlanErased = myDatePlanErased
+        fold.theirDatePlanErased = theirDatePlanErased
+        fold.partnerUsesNewer = partnerUsesNewer
 
         // Gated on the status *record* changing (not a nudge-only delta). A
         // rename restamps the record without changing the status; the sender
@@ -371,6 +402,12 @@ struct ParsedDelta {
             && moments.contains { $0.fromMe && alreadyKnown.contains($0.id)
                 && !editedIDs.contains($0.id) && !editEchoes.contains($0.id) }
         result.momentsArrived = !moments.isEmpty
+        result.datePlanArrived = myDatePlan != nil || theirDatePlan != nil || myDatePlanErased || theirDatePlanErased
+        // This phone's own saves are already held (`settleDatePlanPublish`); a resync re-delivers them unchanged.
+        if var read = myDatePlan, !fullResync {
+            read.savedAt = heldDatePlanMine?.savedAt
+            result.ownDatePlanChanged = read != heldDatePlanMine
+        }
         return Outcome(fold: fold,
                        partnerStatusToLog: partnerToLog,
                        myStatusToLog: myToLog,

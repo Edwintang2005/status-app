@@ -72,15 +72,39 @@ final class FakeCloudDatabase: CloudDatabase, @unchecked Sendable {
                 throw error
             }
             var answers: [CKRecord.ID: Result<CKRecord, Error>] = [:]
-            for id in ids { answers[id] = byName[id.recordName] }
+            for id in ids {
+                // A server that keeps saves hands out copies, as CloudKit does: a caller's edits aren't saved by fetching.
+                answers[id] = keepsSaves ? byName[id.recordName].map { $0.map { $0.copy() as! CKRecord } } : byName[id.recordName]
+            }
             return answers
         }
     }
 
+    /// Saves land in `byName`, so a later fetch by ID reads them: a server that keeps them.
+    var keepsSaves = false
+    /// The next saves refused as a change-tag conflict, after `beforeConflict` (another device's save) runs.
+    var conflictsLeft = 0
+    var beforeConflict: (() -> Void)?
+    private(set) var saved: [CKRecord] = []
+
     func modifyRecords(saving: [CKRecord], deleting: [CKRecord.ID],
                        savePolicy: CKModifyRecordsOperation.RecordSavePolicy,
                        atomically: Bool) async throws -> CloudSync.ModifyResult {
-        lock.withLock { deletedRecords += deleting }
+        let conflict = lock.withLock { () -> Bool in
+            deletedRecords += deleting
+            guard conflictsLeft == 0 else {
+                conflictsLeft -= 1
+                return true
+            }
+            saved += saving
+            if keepsSaves { for record in saving { byName[record.recordID.recordName] = .success(record.copy() as! CKRecord) } }
+            return false
+        }
+        if conflict {
+            beforeConflict?()
+            return (saveResults: Dictionary(uniqueKeysWithValues: saving.map { ($0.recordID, .failure(CKError(.serverRecordChanged))) }),
+                    deleteResults: [:])
+        }
         return (saveResults: Dictionary(uniqueKeysWithValues: saving.map { ($0.recordID, .success($0)) }),
                 deleteResults: Dictionary(uniqueKeysWithValues: deleting.map { ($0, .success(())) }))
     }

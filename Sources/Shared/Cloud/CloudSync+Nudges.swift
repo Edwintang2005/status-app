@@ -88,6 +88,10 @@ extension CloudSync {
             let next = min(max(record[Field.count] as? Int ?? 0, 0), AppConfig.nudgeCountCeiling) + 1
             record[Field.count] = next as CKRecordValue
             record[Field.sentAt] = now as CKRecordValue
+            // 1.9 sends no runs; written on every save, the cached one too, so the
+            // place a receiver reads is always this save's (`heartBurst(of:)`).
+            record[Field.burst] = 0 as CKRecordValue
+            record[Field.burstAt] = now as CKRecordValue
             do {
                 // Stamped before the hand-off, so a deadline after it never reads as a failure.
                 await MainActor.run {

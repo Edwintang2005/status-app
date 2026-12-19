@@ -150,6 +150,8 @@ final class AppModel {
         case anniversary
         /// The Christmas note was tapped: that year's recap.
         case recap(Int)
+        /// A date-turn banner or reminder: the turn sheet when it's this phone's to plan, else date-turn settings.
+        case dateTurn
     }
     var pendingRoute: Route?
 
@@ -212,6 +214,8 @@ final class AppModel {
         didSet {
             guard oldValue != notificationPreferences else { return }
             store.notificationPreferences = notificationPreferences
+            // The reminders carry the date-turn level in their content.
+            if oldValue.dateTurns != notificationPreferences.dateTurns { syncDateTurns() }
         }
     }
     /// What was last handed to the system, so `reload` reschedules only on change.
@@ -220,6 +224,8 @@ final class AppModel {
     /// What `syncRecapReminder` last scheduled; outer `nil` until the first sync.
     @ObservationIgnored var scheduledRecapReminder: RecapPlan.Reminder??
     @ObservationIgnored var recapReminderSync: Task<Void, Never>?
+    /// The date-turn upkeep after each re-read (`syncDateTurns`), chained like the reminders.
+    @ObservationIgnored var dateTurnSync: Task<Void, Never>?
     @ObservationIgnored private var isCleaningSubscriptions = false
     /// The gallery marked moments seen without reloading the widgets each page.
     @ObservationIgnored private var widgetReloadOwed = false
@@ -527,6 +533,8 @@ final class AppModel {
         // fetch until it ends is a resync: news only what the server created
         // since the last complete fetch (`Snapshot.newsAfter`), older history filed seen.
         if HistoryCoverage.needsSweep(store.historyCoverage) { store.clearChangeTokens() }
+        // Record types an older build dropped for good are fetched once by ID (`SchemaCoverage`).
+        oweSchemaRecordsIfNeeded()
         // Derived fields catch up with an index written by an older build (`widgetFavourites`).
         writeIndex { [store, index = stores.index] in store.refreshDerived(index: index) }
         guard isPaired else {
@@ -579,6 +587,7 @@ final class AppModel {
         refreshRecentStatusesIfNeeded()
         syncMilestoneReminders()
         syncRecapReminder()
+        syncDateTurns()
     }
 
     private func update<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppModel, Value>, _ value: Value) {

@@ -17,6 +17,12 @@ enum NotificationCategory {
     static let milestone = "milestone"
     /// The local Christmas note (`RecapPlan.reminder`); opens that year's recap.
     static let recap = "recap"
+    /// "Your week to plan a date", from a reminder or the partner's push.
+    static let dateTurn = "dateTurn"
+    /// The same, when this turn's fancy date is still to do: one more action.
+    static let dateTurnFancy = "dateTurnFancy"
+    /// Other date-turn news (settings, joining): opens the turn screen, no actions.
+    static let dateTurnNews = "dateTurnNews"
 
     /// userInfo key the notification service stamps (value: the category) on a
     /// banner worded from unencrypted fields alone, so the app's sweep supersedes it.
@@ -27,6 +33,10 @@ enum NotificationCategory {
     /// userInfo key on a banner `BannerUpkeep` rewrote: already seen once, so the
     /// open app files it rather than showing it again.
     static let revisedKey = "revised"
+    /// userInfo key on a heart banner: its run's identity (`AnnouncementPolicy.heartRun`).
+    static let heartRunKey = "heart-run"
+    /// userInfo key on a date-turn banner: the turn it's about, so an action acts on that one only.
+    static let dateTurnKey = "date-turn"
 
     enum Action {
         /// One-tap heart back, offered on every category.
@@ -35,6 +45,10 @@ enum NotificationCategory {
         static let replyStatus = "reply-status"
         /// On a moment banner: opens the composer straight into the camera.
         static let replyPhoto = "reply-photo"
+        /// On a date-turn banner: "Planned it ✓", "Planned — the fancy one ✨", "Push to next week".
+        static let datePlanned = "date-planned"
+        static let datePlannedFancy = "date-planned-fancy"
+        static let datePush = "date-push"
     }
 }
 

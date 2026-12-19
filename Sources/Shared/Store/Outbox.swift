@@ -61,6 +61,7 @@ final class Outbox {
     @ObservationIgnored private let deletionGate = RunGate()
     @ObservationIgnored private let receiptGate = RunGate()
     @ObservationIgnored private let freshStartGate = RunGate()
+    @ObservationIgnored private let datePlanGate = RunGate()
     /// Observed (`RunGate` is): the home footer shows "Sending…" while it runs.
     @ObservationIgnored private let uploadGate = RunGate()
     /// Deletes still owed to iCloud: the footer's "waiting to send" counts them.
@@ -229,6 +230,42 @@ final class Outbox {
 
     /// Sends a republish makes back to back when the value changed under it.
     static let supersededResendLimit = 3
+
+    /// This side's `DatePlan` operations, oldest first. Only the ones a confirmed
+    /// save carried settle (invariant 16); any added meanwhile go next.
+    @discardableResult
+    func republishDatePlan(automatic: Bool = false, now: Date = Date()) async -> Bool {
+        await datePlanGate.run(.skipIfBusy) { await self.republishDatePlanPass(automatic: automatic, now: now) } ?? false
+    }
+
+    private func republishDatePlanPass(automatic: Bool, now: Date) async -> Bool {
+        guard let role = store.pairing?.role else { return false }
+        var current = store.snapshot
+        guard !current.datePlanPending.isEmpty else { return false }
+        if automatic, !automaticRetryAllowed(now: now) { return false }
+        let backend = backend()
+        for _ in 0..<Self.supersededResendLimit where !current.datePlanPending.isEmpty {
+            let carried = current.datePlanPending
+            let theirsRev = current.datePlanTheirs?.settings?.rev
+            let saved: DatePlanSide
+            do {
+                saved = try await withDeadline(AppConfig.publishDeadline) {
+                    try await backend.publishDatePlan(carried, theirsRev: theirsRev)
+                }
+            } catch {
+                noteSendFailed(error, now: now)
+                log.error("Date plan publish failed: \(error.localizedDescription, privacy: .public)")
+                return false
+            }
+            current = store.mutate {
+                $0.settleDatePlanPublish(carried: Set(carried.map(\.id)), saved: saved, me: role)
+            }
+            guard store.pairing?.role == role else { break }
+        }
+        noteSendSucceeded()
+        log.info("Published date-turn changes")
+        return true
+    }
 
     /// Participant only; re-asking overwrites.
     @discardableResult
@@ -831,6 +868,7 @@ extension Snapshot {
         if role == .owner, !anniversaryPublished { count += 1 }
         if role == .participant, !anniversaryRequestPublished, anniversaryRequestedAt != nil { count += 1 }
         if freshStart.pendingIntent != nil { count += 1 }
+        if !datePlanPending.isEmpty { count += 1 }
         return count
     }
 

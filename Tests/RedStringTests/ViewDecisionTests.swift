@@ -79,10 +79,11 @@ final class ViewDecisionTests: XCTestCase {
         var all = HomeNotice.Inputs(partnerLeft: true, extraMembers: 1, iCloudProblem: "signed out",
                                     clearingHistory: true, freshStartStuck: true, freshStartRequest: true,
                                     milestone: .init(title: "6 months", key: "0:6"), notificationsProblem: .off, closeLink: true,
-                                    widgetTip: true, recap: .year(2026))
+                                    widgetTip: true, recap: .year(2026), dateTurns: false, partnerNewer: true)
         let order: [HomeNotice] = [.partnerLeft, .extraMembers(1), .iCloud("signed out"), .freshStartClearing,
                                    .freshStartStuck, .freshStartRequest, .milestone(.init(title: "6 months", key: "0:6")),
-                                   .notificationsOff(.off), .closeLink, .widgetTip, .recap(.year(2026))]
+                                   .dateTurns(on: false), .notificationsOff(.off), .closeLink, .widgetTip,
+                                   .recap(.year(2026)), .partnerNewer]
         for expected in order {
             XCTAssertEqual(HomeNotice.pick(from: all), expected)
             switch expected {
@@ -97,6 +98,8 @@ final class ViewDecisionTests: XCTestCase {
             case .closeLink: all.closeLink = false
             case .widgetTip: all.widgetTip = false
             case .recap: all.recap = nil
+            case .dateTurns: all.dateTurns = nil
+            case .partnerNewer: all.partnerNewer = false
             }
         }
         XCTAssertNil(HomeNotice.pick(from: all))
