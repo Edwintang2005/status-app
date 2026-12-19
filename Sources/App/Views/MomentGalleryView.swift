@@ -174,7 +174,7 @@ struct MomentGalleryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     exportButton
                 }
-                if let current, current.fromMe, current.kind.isSupported || current.canDelete() {
+                if let current, current.fromMe {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             if current.kind.isSupported {
@@ -185,13 +185,7 @@ struct MomentGalleryView: View {
                                     Label("Edit caption…", systemImage: "pencil")
                                 }
                             }
-                            if current.canDelete() {
-                                Button(role: .destructive) {
-                                    deleting = current
-                                } label: {
-                                    Label("Delete for both of you…", systemImage: "trash")
-                                }
-                            }
+                            DeleteMomentItem(moment: current) { deleting = current }
                         } label: {
                             Image(systemName: "ellipsis.circle")
                         }

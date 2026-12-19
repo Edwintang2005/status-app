@@ -77,6 +77,8 @@ struct SettingsView: View {
                     }
                     if model.canEditAnniversary {
                         ourDateRow
+                    } else if model.isPaired {
+                        partnersDateRow
                     }
                     if model.isPaired {
                         Toggle("Milestone reminders", isOn: $model.milestoneRemindersEnabled)
@@ -89,7 +91,15 @@ struct SettingsView: View {
                 } footer: {
                     SettingsFooter {
                         if model.isPaired {
-                            Text("Read receipts show \(partnerName) when you've looked, and you theirs, while you both have them on. Milestone reminders send a note on the morning of each one — a month, a year — that only says there's something to celebrate.")
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Read receipts show \(partnerName) when you've looked, and you theirs, while you both have them on. Milestone reminders send a note on the morning of each one — a month, a year — that only says there's something to celebrate.")
+                                if !model.canEditAnniversary {
+                                    Text("Only \(partnerName), who sent the invite, can set your date.")
+                                }
+                                if model.anniversary != nil {
+                                    Text("Hold \(AppConfig.appName) at the top of Home to see your count.")
+                                }
+                            }
                         }
                     }
                 }
@@ -550,15 +560,33 @@ struct SettingsView: View {
         } label: {
             LabeledContent("Our date") {
                 if let anniversary = model.anniversary {
-                    Text(anniversary.startsAt,
-                         format: Date.FormatStyle(date: .abbreviated, time: .omitted,
-                                                  timeZone: anniversary.timeZone))
+                    Self.dateText(anniversary)
                 } else {
                     Text("Not set")
                 }
             }
         }
         .tint(.primary)
+    }
+
+    /// The partner who joined sees the date, or asks for it: only the owner sets it.
+    @ViewBuilder
+    private var partnersDateRow: some View {
+        if let anniversary = model.anniversary {
+            LabeledContent("Our date") { Self.dateText(anniversary) }
+        } else if model.anniversaryRequestedAt != nil {
+            LabeledContent("Our date") { Text("Asked \(model.partnerName)") }
+        } else {
+            Button("Ask \(model.partnerName) to set our date") {
+                Task { await model.requestAnniversary() }
+            }
+            .tint(.primary)
+        }
+    }
+
+    private static func dateText(_ anniversary: Anniversary) -> Text {
+        Text(anniversary.startsAt,
+             format: Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: anniversary.timeZone))
     }
 
     private var freshStartSummary: String {

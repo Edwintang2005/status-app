@@ -9,6 +9,20 @@ fields end-to-end encrypted.
 
 <!-- Built as an alternative to Widgetable: same core idea, none of the ads. -->
 
+<p align="center">
+<a href="AppStore/screenshots/6.3-inch/01-lock-widgets.png"><img src="AppStore/readme/01-lock-widgets.png" width="24%" alt="Their status on your lock screen"></a>
+<a href="AppStore/screenshots/6.3-inch/02-home-widgets.png"><img src="AppStore/readme/02-home-widgets.png" width="24%" alt="Their latest picture and your days together on the Home Screen"></a>
+<a href="AppStore/screenshots/6.3-inch/03-home.png"><img src="AppStore/readme/03-home.png" width="24%" alt="Home: both statuses and Send a heart"></a>
+<a href="AppStore/screenshots/6.3-inch/04-send-moment.png"><img src="AppStore/readme/04-send-moment.png" width="24%" alt="Sending a doodle with a caption"></a>
+</p>
+<p align="center">
+<a href="AppStore/screenshots/6.3-inch/05-heart.png"><img src="AppStore/readme/05-heart.png" width="24%" alt="A heart arriving on the lock screen"></a>
+<a href="AppStore/screenshots/6.3-inch/06-history.png"><img src="AppStore/readme/06-history.png" width="24%" alt="The gallery's stack of cards"></a>
+<a href="AppStore/screenshots/6.3-inch/07-private.png"><img src="AppStore/readme/07-private.png" width="24%" alt="First run: the encryption line"></a>
+</p>
+
+The App Store screenshots, from demo mode; full size in [`AppStore/`](AppStore/README.md).
+
 ## What it does
 
 | | |
@@ -169,4 +183,6 @@ pairing — "Create invite link" pairs locally); `SIMCTL_CHILD_REDSTRING_DEMO_CE
 `SIMCTL_CHILD_REDSTRING_DEMO_ARRIVALS=1` for Sam's status to land 4 s after
 launch and a heart 4 s later (`=2` goes on to a photo and a "Seen"), so Home's arrival animations can be watched; `SIMCTL_CHILD_REDSTRING_DEMO_MILESTONE=1` (or `=decade`, for the Together widget's "10 years, 364 days") for a date six months back, so
 Home shows the milestone day; `SIMCTL_CHILD_REDSTRING_DEMO_LONG_CAPTION=1` for Sam's coffee
-photo at the full caption length, longer than a small phone's gallery shows at once.
+photo at the full caption length, longer than a small phone's gallery shows at once;
+`SIMCTL_CHILD_REDSTRING_DEMO_JOINED=1` to be the partner who joined Sam's invite
+(`=nodate` with no date set yet).

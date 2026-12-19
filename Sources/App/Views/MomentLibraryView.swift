@@ -186,28 +186,25 @@ struct MomentLibraryView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel(for: moment, partnerName: partnerName, filterOn: filterOn))
         .accessibilityHint("Opens it")
-        .contextMenu { tileActions(moment) }
+        .contextMenu { tileActions(moment, inMenu: true) }
         // Guideline 1.2: reachable under VoiceOver and Voice Control, not only by long-press.
         .accessibilityActions {
             if failedTiles.contains(moment.id) {
                 Button("Retry") { retry(moment) }
             }
-            tileActions(moment)
+            tileActions(moment, inMenu: false)
         }
     }
 
-    /// Own moments: delete, within the window. The partner's: only the widget
-    /// toggle (this phone's display) and Report — no control of their moments.
+    /// Own moments: delete, within the window (the menu also shows it greyed
+    /// after). The partner's: only the widget toggle (this phone's display) and
+    /// Report — no control of their moments.
     @ViewBuilder
-    private func tileActions(_ moment: Moment) -> some View {
+    private func tileActions(_ moment: Moment, inMenu: Bool) -> some View {
         FavouriteToggle(moment: moment)
         if moment.fromMe {
-            if moment.canDelete() {
-                Button(role: .destructive) {
-                    deleting = moment
-                } label: {
-                    Label("Delete for both of you…", systemImage: "trash")
-                }
+            if inMenu || moment.canDelete() {
+                DeleteMomentItem(moment: moment) { deleting = moment }
             }
         } else {
             WidgetPictureToggle(moment: moment)

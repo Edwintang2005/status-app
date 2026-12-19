@@ -18,6 +18,8 @@ struct TogetherEntry: TimelineEntry {
     let date: Date
     var isLocked: Bool
     var isPaired = true
+    /// Only the owner sets the date; the partner who joined is told to ask.
+    var setsTheDate = true
     var countdown: TogetherCountdown?
 
     static var sample: TogetherEntry {
@@ -54,7 +56,7 @@ struct TogetherProvider: TimelineProvider {
         let countdown = store.isLockedOut || !store.snapshot.isPaired
             ? nil : store.snapshot.anniversary.map { TogetherCountdown($0, at: now) }
         return TogetherEntry(date: now, isLocked: store.isLockedOut, isPaired: store.snapshot.isPaired,
-                             countdown: countdown)
+                             setsTheDate: store.pairing?.role != .participant, countdown: countdown)
     }
 }
 
@@ -186,7 +188,8 @@ struct TogetherWidgetView: View {
     @ViewBuilder
     private var placeholder: some View {
         let words: LocalizedStringKey = entry.isLocked ? "Unlock to see"
-            : entry.isPaired ? "Set your date in Settings" : "Open to pair"
+            : !entry.isPaired ? "Open to pair"
+            : entry.setsTheDate ? "Set your date in Settings" : "Ask your partner to set your date"
         switch family {
         case .accessoryInline, .accessoryCircular:
             Image(systemName: entry.isLocked ? "lock.fill" : "infinity")

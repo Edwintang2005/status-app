@@ -12,6 +12,7 @@ Everything here comes from demo mode (`REDSTRING_DEMO=1`, Debug only) on an iPho
 | `artwork/header-3840x1646.png` | Creative asset for the product page header only (21:9) | 3840×1646 |
 | `compose.swift` | Turns `raw/` into both screenshot sets: captions, background, bezel, the red thread | |
 | `artwork.swift` | Turns two of `raw/` into both creative assets | |
+| `readme/` | Smaller copies of the 6.3" set, shown in the repo's README | 414×900 |
 | `metadata.md` | Promotional text, description, keywords, captions | |
 
 ## The set
@@ -58,6 +59,12 @@ swift AppStore/compose.swift
 ```
 
 Captions, and the callout region for shot 1, are at the top of `compose.swift`.
+
+The repo's README shows smaller copies from `readme/`. Remake them after any change:
+
+```bash
+for f in AppStore/screenshots/6.3-inch/*.png; do sips -Z 900 "$f" --out "AppStore/readme/$(basename "$f")"; done
+```
 
 ## Redoing the preview
 

@@ -542,6 +542,14 @@ saying the app can go in Scheduled Summary.
   never escapes a summary. Worth it only as a Settings hint when
   `scheduledDeliverySetting` is on.
 
+### Deleting older moments (M) ★
+Asked for in a review (30 November 2026): deleting several of your own moments
+at once. Delete for both of you stops five minutes after sending (the menu now
+says so), so the question is whether older ones can go too, and whether "for
+both of you" should then become "from my phone only". Multi-select in the
+library comes after that decision; a schema change only if older deletes need
+the partner's agreement.
+
 ### Undo for five seconds (S) ★
 Hold a moment's upload behind an "Undo" toast. Mostly superseded by "Delete
 your own moment"; worth it only if people send by accident.

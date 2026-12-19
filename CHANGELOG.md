@@ -4,9 +4,27 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.8.3 (build 151), one heading per day it was built, newest first;
-build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
+Version 1.8.4 (build 152), one heading per day it was built, newest first;
+1.8.3 was numbered build 151 on 13 December; build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 19 December 2026
+
+From a review: on iPad, delete seemed missing, and the anniversary count
+couldn't be found.
+
+- **"Delete for both of you" no longer just disappears.** After the five
+  minutes it's allowed for, the gallery's menu and a library tile's long-press
+  show it greyed, with "Only within 5 minutes of sending" under it.
+- **The partner who joined can ask for your date from Settings.** Only whoever
+  sent the invite sets it, yet the other side had no "Our date" row. Now it
+  shows the date, or "Ask Sam to set our date", then "Asked Sam". The Together
+  widget no longer tells them to set it in Settings: it says to ask their
+  partner.
+- **Settings says where the count is** once there's a date: "Hold Red String at
+  the top of Home to see your count."
+- **The README shows the App Store screenshots.**
+- Version 1.8.4, build 152.
 
 ### 16 December 2026
 

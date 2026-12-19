@@ -62,6 +62,9 @@ enum DemoSeeder {
         let bulk = ProcessInfo.processInfo.environment["REDSTRING_DEMO_BULK"] == "1"
         let milestoneDemo = ProcessInfo.processInfo.environment["REDSTRING_DEMO_MILESTONE"]
         let milestoneToday = milestoneDemo == "1"
+        // `REDSTRING_DEMO_JOINED=1`: this phone joined Alex's invite rather than sent
+        // it; `=nodate` also leaves the date unset, for the partner's "ask" paths.
+        let joined = ProcessInfo.processInfo.environment["REDSTRING_DEMO_JOINED"]
         // The day's card and hearts are per device: shown afresh every demo launch.
         store.milestoneNoticeDismissed = nil
         store.milestoneCelebrated = nil
@@ -76,7 +79,7 @@ enum DemoSeeder {
 
         // An earlier unpaired run's invite leaves the "when did you begin?" ask owed.
         store.anniversaryPromptPending = false
-        store.pairing = PairingInfo(role: .owner,
+        store.pairing = PairingInfo(role: joined == nil ? .owner : .participant,
                                     zoneName: AppConfig.coupleZoneName,
                                     zoneOwnerName: "__defaultOwner__",
                                     pairedAt: now.addingTimeInterval(-86_400 * 90))
@@ -180,6 +183,10 @@ enum DemoSeeder {
                let began = Calendar.current.date(byAdding: .day, value: 1, to: eleven) {
                 snapshot.anniversary = Anniversary(startsAt: began, timeZoneID: TimeZone.current.identifier)
             }
+            if joined == "nodate" {
+                snapshot.anniversary = nil
+            }
+            snapshot.anniversaryRequestedAt = nil
             snapshot.lastNotifiedMomentID = "demo-heart"
             // Sam saw the current status a few minutes after it was set.
             snapshot.myStatusSeenByPartner = StatusSeen(statusUpdatedAt: now.addingTimeInterval(-45 * 60),

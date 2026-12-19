@@ -23,6 +23,30 @@ extension View {
     }
 }
 
+/// "Delete for both of you" on an own moment. Past `momentDeleteWindow` it stays,
+/// greyed, saying why: a menu that just lost it read as a missing feature.
+struct DeleteMomentItem: View {
+    let moment: Moment
+    let delete: () -> Void
+
+    var body: some View {
+        if moment.canDelete() {
+            Button(role: .destructive, action: delete) {
+                Label("Delete for both of you…", systemImage: "trash")
+            }
+        } else {
+            Button {} label: {
+                Text("Delete for both of you")
+                Text("Only within \(Self.windowMinutes) minutes of sending")
+                Image(systemName: "trash")
+            }
+            .disabled(true)
+        }
+    }
+
+    private static let windowMinutes = Int(AppConfig.momentDeleteWindow / 60)
+}
+
 /// "Hide from Home & widget" / "Show on Home & widget" on the partner's picture
 /// the photo widget shows, or one this phone took off it; nothing on any other moment.
 struct WidgetPictureToggle: View {

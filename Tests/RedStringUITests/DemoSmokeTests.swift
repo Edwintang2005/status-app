@@ -59,6 +59,19 @@ final class DemoSmokeTests: XCTestCase {
         try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings")
     }
 
+    /// The partner who joined can't set the date: Settings asks the owner for it.
+    func testSettingsForTheJoinedPartner() throws {
+        launchToHome(["REDSTRING_DEMO_JOINED": "nodate"])
+        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings, joined", closing: false)
+        let ask = app.buttons["Ask Sam to set our date"]
+        XCTAssertTrue(ask.exists, "no way to ask for the date")
+        // A row's value can be folded into its label for VoiceOver.
+        let asked = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Asked Sam", "Asked Sam")).firstMatch
+        tap(ask, untilShown: asked, name: "Settings, asked")
+        try audit("Settings, asked")
+    }
+
     func testMomentLibrary() throws {
         launchToHome()
         try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments")

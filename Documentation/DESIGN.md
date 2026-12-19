@@ -625,7 +625,11 @@ sent.
 The hidden count (hold the home title, then tie the string between the fox and
 the fish, either way — the logo they become rises into the count's header) runs from a date
 only the zone owner sets: the prompt after creating the invite link, or later
-from the "Our date" row in Settings.
+from the "Our date" row in Settings. The partner's Settings shows the same row
+read-only, or "Ask … to set our date" while there's none, and the Together
+widget tells each side what to do (set it, or ask). Once a date exists, the
+Together footer in Settings names the door, as the owner's date editor does: a
+couple who can't find the count isn't kept guessing.
 It travels as one `Anniversary` record (`anniversary`, encrypted `startsAt` +
 `timeZone`) that both sides pick up on any refresh; the owner's time zone
 rides along so the monthly mark is the same moment on both phones. Until it's
