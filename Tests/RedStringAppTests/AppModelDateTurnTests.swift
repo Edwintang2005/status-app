@@ -78,12 +78,56 @@ final class AppModelDateTurnTests: XCTestCase {
         XCTAssertEqual(stores.shared.snapshot.datePlanMine?.settings?.rev, 5, "past the partner's copy")
         XCTAssertEqual(model.dateTurnState?.phase, .off)
         XCTAssertEqual(model.dateTurnState?.settings?.dates, .weekly, "rhythms kept")
+        let sent = backend.datePlanPublishes.count
         let again = await model.setDateTurnsOn(false)
-        XCTAssertEqual(again, .refused, "already off")
+        XCTAssertEqual(again, .done, "already off")
+        XCTAssertEqual(backend.datePlanPublishes.count, sent, "nothing sent")
         let on = await model.setDateTurnsOn(true)
         XCTAssertEqual(on, .done)
         XCTAssertEqual(model.dateTurnState?.phase, .active)
         XCTAssertEqual(joinedOps(backend.datePlanPublishes.flatMap { $0 }), 0, "joined already")
+    }
+
+    func testStartingWithNoRhythmDoesNothingAndOnNeedsOne() async {
+        let (model, backend, stores) = makeModel()
+        var neither = rules()
+        neither.dates = nil
+        let outcome = await model.startDateTurns(neither)
+        XCTAssertEqual(outcome, .done)
+        XCTAssertTrue(backend.datePlanPublishes.isEmpty)
+        stores.shared.mutate { $0.datePlanMine = DatePlanSide(settings: .understood(neither.with { $0.on = false }),
+                                                              joinedAt: Fixtures.t0) }
+        model.reload()
+        _ = await model.setDateTurnsOn(true)
+        XCTAssertTrue(backend.datePlanPublishes.isEmpty, "on needs a rhythm")
+        XCTAssertEqual(model.dateTurnState?.phase, .off)
+    }
+
+    func testARestartKeepsWhoIsNextAndTakesTheNewWeek() async {
+        let (model, backend, stores) = makeModel()
+        let old = thisWeek.adding(weeks: -10)
+        let closed = DateTurnEvent(turn: 0, week: old, kind: .planned, fancy: false, next: old.adding(weeks: 1))
+        var held = rules(on: false)
+        held.rev = 2
+        held.startsWeek = old
+        let mine = DatePlanSide(settings: .understood(held), joinedAt: Fixtures.t0, events: [closed])
+        backend.datePlanServer = mine
+        stores.shared.mutate {
+            $0.datePlanMine = mine
+            $0.datePlanTheirs = DatePlanSide(joinedAt: Fixtures.t0)
+        }
+        model.reload()
+        XCTAssertEqual(model.dateTurnState?.nextHolder, .participant)
+        var chosen = rules(first: .owner)
+        chosen.startsWeek = thisWeek.adding(weeks: 1)
+        let outcome = await model.startDateTurns(chosen)
+        XCTAssertEqual(outcome, .done)
+        XCTAssertEqual(backend.datePlanServer?.settings?.settings?.startsWeek, thisWeek.adding(weeks: 1))
+        let turn = model.dateTurnState?.turn
+        XCTAssertEqual(turn?.number, 1)
+        XCTAssertEqual(turn?.holder, .participant, "the order carries on")
+        XCTAssertEqual(turn?.startWeek, thisWeek.adding(weeks: 1))
+        XCTAssertEqual(turn?.isUpcoming, true)
     }
 
     func testATurnNotShownOrNotMineIsRefused() async {

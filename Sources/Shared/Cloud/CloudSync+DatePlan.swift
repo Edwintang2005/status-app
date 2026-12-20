@@ -27,7 +27,7 @@ extension CloudSync {
         var settings = false, joined = false, events = isNew
         for operation in operations {
             switch operation.change {
-            case .settings: settings = true
+            case .settings, .edit: settings = true
             case .joined: joined = true
             case .close: events = true
             }
@@ -49,15 +49,25 @@ extension CloudSync {
     /// Applies `operations` to the server's copy of our record and saves it,
     /// change-tag checked, refetching on a conflict (invariant 16) — so another
     /// of our devices' save is built on, never overwritten. Returns what it saved.
-    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide {
+    func publishDatePlan(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?,
+                         me: PairRole) async throws -> DatePlanSide {
         let pairing = try await requirePairing()
         let database = cloudDatabase(for: pairing)
         let recordID = CKRecord.ID(recordName: pairing.role.datePlanRecordName, zoneID: zoneID(for: pairing))
+        let theirID = CKRecord.ID(recordName: pairing.role.other.datePlanRecordName, zoneID: zoneID(for: pairing))
         let metadata = recordMetadata
         return try await withZoneRecovery(pairing) {
             try await retryingConflicts("Date plan") {
+                let fetched = try await database.fetchRecords([recordID, theirID], desiredKeys: nil)
+                // The partner's latest too, so an edit lands on the copy really in force; unreadable, as held.
+                var theirs = theirs
+                if case .success(let record)? = fetched[theirID],
+                   let copy = Self.datePlanSide(from: record, serverTime: metadata.savedAt(record))?.settings,
+                   copy.rev > theirs?.rev ?? -1 {
+                    theirs = copy
+                }
                 let server: CKRecord?
-                switch try await database.fetchRecords([recordID], desiredKeys: nil)[recordID] {
+                switch fetched[recordID] {
                 case .success(let record)?: server = record
                 case .failure(let error as CKError)? where Self.isUnknownItem(error): server = nil
                 case .failure(let error)?: throw error
@@ -73,7 +83,7 @@ extension CloudSync {
                 } else {
                     held = nil
                 }
-                let side = (held ?? DatePlanSide()).applying(operations, theirsRev: theirsRev)
+                let side = (held ?? DatePlanSide()).applying(operations, theirs: theirs, me: pairing.role)
                 let record = server ?? CKRecord(recordType: RecordType.datePlan, recordID: recordID)
                 Self.write(side, changedBy: operations, onto: record, isNew: server == nil)
                 let result = try await database.modifyRecords(saving: [record], deleting: [],

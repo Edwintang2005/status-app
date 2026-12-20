@@ -73,47 +73,57 @@ extension AppModel {
     // MARK: - Settings
 
     /// "Start date turns", confirmed: on for both, this side's app with them too.
+    /// A restart keeps the old turn order; only the week turns carry on from is new.
     func startDateTurns(_ settings: DateTurnSettings) async -> DateTurnActionOutcome {
-        var started = settings
-        started.on = true
-        return await changeDateTurnSettings { _ in started }
+        await queueDateTurnChanges { state in
+            var started = settings
+            started.on = true
+            if state.startLocked, let held = state.settings { started.firstTurn = held.firstTurn }
+            return started.isValid && started.isOn ? [.settings(started)] : []
+        }
     }
 
-    /// An edit; who goes first and the start week stay as they are once a turn closed.
+    /// An edit, sent field by field; who goes first and the start week stay as they are once a turn closed.
     func updateDateTurnSettings(_ settings: DateTurnSettings) async -> DateTurnActionOutcome {
-        await changeDateTurnSettings { state in
+        await queueDateTurnChanges { state in
+            guard let held = state.settings, settings.isValid else { return [] }
             var edited = settings
-            if state.startLocked, let held = state.settings {
+            edited.on = held.on
+            if state.startLocked {
                 edited.firstTurn = held.firstTurn
                 edited.startsWeek = held.startsWeek
             }
-            return edited
+            return DateTurnEdit.changes(from: held, to: edited).map { .edit($0) }
         }
     }
 
     /// Off or on for both, settings and history kept.
     func setDateTurnsOn(_ on: Bool) async -> DateTurnActionOutcome {
-        await changeDateTurnSettings { state in
-            guard var settings = state.settings, settings.on != on else { return nil }
-            settings.on = on
-            return settings
+        await queueDateTurnChanges { state in
+            guard let held = state.settings, held.isOn != on else { return [] }
+            if on, held.drivingRhythm == nil { return [] }
+            return [.edit(.on(on))]
         }
     }
 
-    private func changeDateTurnSettings(_ make: (DateTurnState) -> DateTurnSettings?) async -> DateTurnActionOutcome {
+    private func queueDateTurnChanges(_ make: (DateTurnState) -> [DatePlanOperation.Change]) async -> DateTurnActionOutcome {
         guard let role else { return .refused }
         let now = Date().wholeSeconds
-        var queued = false
+        var queued = false, unchanged = false
         store.mutate {
             let state = $0.dateTurnState(me: role)
-            guard state.canEditSettings, let settings = make(state), settings.isValid else { return }
-            $0.datePlanPending.append(DatePlanOperation(.settings(settings)))
-            if settings.on, state.meJoined == false { $0.datePlanPending.append(DatePlanOperation(.joined(now))) }
+            guard state.canEditSettings else { return }
+            let changes = make(state)
+            guard !changes.isEmpty else { unchanged = true; return }
+            $0.datePlanPending += changes.map { DatePlanOperation($0) }
+            if state.meJoined == false, $0.dateTurnState(me: role).isOn {
+                $0.datePlanPending.append(DatePlanOperation(.joined(now)))
+            }
             // Our own copy is the one in force now: a flip of ours is no notice here.
             $0.noteDatePlanUnderstood(me: role)
             queued = true
         }
-        return await sendDatePlan(queued: queued)
+        return unchanged ? .done : await sendDatePlan(queued: queued)
     }
 
     /// Warns in Settings when fancy dates need more than a period's turns.

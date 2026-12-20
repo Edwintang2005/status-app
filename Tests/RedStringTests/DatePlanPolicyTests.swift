@@ -131,9 +131,14 @@ final class DatePlanPolicyTests: XCTestCase {
         XCTAssertFalse(derive(mine: nil, theirs: off, me: .participant, at: noon("2027-01-04")).needsAcknowledging)
     }
 
-    func testBothRhythmsOffIsPaused() {
-        let mine = DatePlanSide(settings: .understood(settings(dates: nil)), joinedAt: joined)
-        XCTAssertEqual(derive(mine: mine, theirs: DatePlanSide(joinedAt: joined), at: noon("2027-01-04")).phase, .paused)
+    func testBothRhythmsOffIsOffAndFancyAloneStaysOn() {
+        let theirs = DatePlanSide(joinedAt: joined)
+        let neither = DatePlanSide(settings: .understood(settings(dates: nil)), joinedAt: joined)
+        let state = derive(mine: neither, theirs: theirs, at: noon("2027-01-04"))
+        XCTAssertEqual(state.phase, .off)
+        XCTAssertFalse(state.needsAcknowledging)
+        let fancyOnly = DatePlanSide(settings: .understood(settings(dates: nil, fancy: .monthly)), joinedAt: joined)
+        XCTAssertEqual(derive(mine: fancyOnly, theirs: theirs, at: noon("2027-01-04")).phase, .active)
     }
 
     // MARK: Settings in force
@@ -201,6 +206,22 @@ final class DatePlanPolicyTests: XCTestCase {
         let state = derive(mine: mine, theirs: DatePlanSide(joinedAt: joined), at: noon("2027-01-11"))
         XCTAssertEqual(state.turn?.holder, .participant, "turn 1 is still the other side's")
         XCTAssertTrue(state.startLocked)
+    }
+
+    func testARestartKeepsTheOrderAndCarriesOnFromItsWeek() {
+        // Two turns, then off in January; turned back on from 5 April, naming the participant first.
+        let restarted = settings(rev: 4, first: .participant, starts: "2027-04-05")
+        let mine = DatePlanSide(settings: .understood(restarted), joinedAt: joined, events: [planned(0, "2027-01-04")])
+        let theirs = DatePlanSide(joinedAt: joined, events: [planned(1, "2027-01-11")])
+        let state = derive(mine: mine, theirs: theirs, at: noon("2027-04-05"))
+        XCTAssertEqual(state.turn?.number, 2)
+        XCTAssertEqual(state.turn?.holder, .owner, "the order from before the break")
+        XCTAssertEqual(state.turn?.startWeek, w("2027-04-05"), "not from January's next")
+        XCTAssertEqual(state.turn?.weeksHeld, 0)
+        XCTAssertFalse(state.turn?.canHandOver ?? true)
+        // While off, Settings still knows who's next.
+        let off = DatePlanSide(settings: .understood(settings(rev: 3, on: false)), joinedAt: joined, events: mine.events)
+        XCTAssertEqual(derive(mine: off, theirs: theirs, at: noon("2027-04-05")).nextHolder, .owner)
     }
 
     func testAnUpcomingTurnCantBePlannedEarly() {

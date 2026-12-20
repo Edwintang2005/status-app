@@ -79,6 +79,17 @@ enum DateTurnReminderPlan {
                        : String(localized: "This round's fancy one is still to do ✨")
     }
 
+    /// The turn-week whose Monday reminder already rang under the coverage held:
+    /// claimed before a re-plan replaces it, so the catch-up doesn't say it twice.
+    static func rang(_ snapshot: Snapshot, me: PairRole,
+                     now: Date = Date(), calendar: Calendar = DatePlanPolicy.localCalendar) -> TurnWeek? {
+        let state = snapshot.dateTurnState(me: me, now: now, calendar: calendar)
+        guard state.canPlan, let turn = state.turn,
+              let noon = state.thisWeek.date(hour: noon, calendar: calendar), now >= noon else { return nil }
+        let turnWeek = TurnWeek(turn: turn.number, week: state.thisWeek)
+        return snapshot.dateTurnRemindersScheduled?.covers(turnWeek, ringingAt: noon) == true ? turnWeek : nil
+    }
+
     /// After a refresh: this turn-week's Monday noon has passed and no reminder
     /// was scheduled in time for it — "your week" is said now, once (the caller
     /// claims `dateTurnAnnounced` in the same `mutate`).

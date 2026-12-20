@@ -168,12 +168,13 @@ class FakeBackend: SyncBackend, @unchecked Sendable {
     }
     var datePlanPublishes: [[DatePlanOperation]] { lock.withLock { _datePlanPublishes } }
     /// The real apply against the fake server copy.
-    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide {
+    func publishDatePlan(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?,
+                         me: PairRole) async throws -> DatePlanSide {
         try check("datePlan")
         duringDatePlan?()
         return lock.withLock {
             _datePlanPublishes.append(operations)
-            let side = (_datePlanServer ?? DatePlanSide()).applying(operations, theirsRev: theirsRev)
+            let side = (_datePlanServer ?? DatePlanSide()).applying(operations, theirs: theirs, me: me)
             _datePlanServer = side
             return side
         }

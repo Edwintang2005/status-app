@@ -8,7 +8,7 @@ Everything here comes from demo mode (`REDSTRING_DEMO=1`, Debug only) on an iPho
 | `screenshots/6.9-inch/` | The seven captioned screenshots for the iPhone 6.9" slot (no alpha) | 1320×2868 |
 | `screenshots/6.3-inch/` | The same seven for the iPhone 6.3" slot (which also takes 1179×2556) | 1206×2622 |
 | `previews/` | The app preview video: H.264, 30 fps, silent stereo AAC, 29 s | 886×1920 |
-| `artwork/universal-5244x2950.png` | Creative asset for the product page header and search results (16:9) | 5244×2950 |
+| `artwork/universal-5244x2950.png` | Creative asset for search results, and the product page header where there's no 21:9 one (16:9) | 5244×2950 |
 | `artwork/header-3840x1646.png` | Creative asset for the product page header only (21:9) | 3840×1646 |
 | `compose.swift` | Turns `raw/` into both screenshot sets: captions, background, bezel, the red thread | |
 | `artwork.swift` | Turns two of `raw/` into both creative assets | |
@@ -31,7 +31,7 @@ The red thread runs off one edge of each shot and onto the next, so the shots jo
 
 ## Creative assets
 
-Two phones (Home with Send a heart; the heart arriving on the lock screen) tied by the red string, which loops into a heart. Apple's rules for these: key art inside the template's art safe area, no alpha, a single clear idea, and any text short and localised. The heart sits in the safe area (universal 1402×962 at 1921, 660; header 1646×661 at 1097, 493). The phones sit outside it, but inside both the 21:9 band (y 351–2598) and the 3:2 band (x 410–4835) that the universal asset is cropped to. There's no text, so nothing to localise. The figures come from Apple's [creative assets specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications); Apple's templates are on [asset best practices](https://developer.apple.com/app-store/asset-best-practices/).
+Two phones (Home with Send a heart; the heart arriving on the lock screen) tied by the red string, which loops into a heart. Apple's rules for these: key art inside the template's art safe area, no alpha, a single clear idea, and any text short and localised. The safe areas are universal 1402×962 at (1921, 660) and header 1646×661 at (1097, 493). Search results show the universal asset at little more than its safe area: about 2130×1415 around it on an iPhone (20 December 2026), not the 3:2 band across its full height. So the universal asset keeps both phones and the heart inside the safe area. The header keeps the heart in its safe area and the phones in the side margins. There's no text, so nothing to localise. The figures come from Apple's [creative assets specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications); Apple's templates are on [asset best practices](https://developer.apple.com/app-store/asset-best-practices/).
 
 ```bash
 swift AppStore/artwork.swift

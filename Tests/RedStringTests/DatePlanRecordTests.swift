@@ -50,7 +50,7 @@ final class DatePlanRecordTests: XCTestCase {
                                                                        fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))))
         let edited = side.applying([DatePlanOperation(.settings(DateTurnSettings(dates: .monthly, fancy: nil, firstTurn: .owner,
                                                                                  startsWeek: w("2027-01-04"))))],
-                                   theirsRev: DateTurnSettings.revLimit)
+                                   theirs: .notUnderstood(rev: DateTurnSettings.revLimit), me: .owner)
         XCTAssertEqual(edited.settings?.rev, DateTurnSettings.revLimit, "stays at the limit; the owner's tie rule decides")
     }
 
@@ -95,20 +95,51 @@ final class DatePlanRecordTests: XCTestCase {
         let edit = DateTurnSettings(dates: .fortnightly, fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))
         let first = Fixtures.date(0)
         side = side.applying([DatePlanOperation(.settings(edit)), DatePlanOperation(.joined(first)),
-                              DatePlanOperation(.joined(Fixtures.date(60)))], theirsRev: 5)
+                              DatePlanOperation(.joined(Fixtures.date(60)))], theirs: .notUnderstood(rev: 5), me: .owner)
         XCTAssertEqual(side.settings?.rev, 6, "one past the higher of the two copies")
         XCTAssertEqual(side.joinedAt, first, "written once")
         let event = DateTurnEvent(turn: 0, week: w("2027-01-04"), kind: .planned, fancy: true, next: w("2027-01-18"))
-        side = side.applying([DatePlanOperation(.close(event))], theirsRev: nil)
+        side = side.applying([DatePlanOperation(.close(event))], theirs: nil, me: .owner)
         XCTAssertEqual(side.events, [event])
+    }
+
+    func testAStaleEditChangesOnlyItsFieldSoATurnOffStays() {
+        let off = DateTurnSettings(rev: 5, on: false, dates: .weekly, fancy: .monthly, firstTurn: .owner,
+                                   startsWeek: w("2027-01-04"))
+        // Our iPad turned them off; this phone, not caught up, changes the dates.
+        let mine = DatePlanSide(settings: .understood(off))
+        let edited = mine.applying([DatePlanOperation(.edit(.dates(.fortnightly)))], theirs: nil, me: .owner)
+        XCTAssertEqual(edited.settings?.settings?.on, false)
+        XCTAssertEqual(edited.settings?.settings?.dates, .fortnightly)
+        XCTAssertEqual(edited.settings?.rev, 6)
+        // The partner turned them off: the edit lands on their copy, one past it.
+        let stale = DatePlanSide(settings: .understood(DateTurnSettings(rev: 4, dates: .weekly, fancy: nil, firstTurn: .owner,
+                                                                         startsWeek: w("2027-01-04"))))
+        let onTheirs = stale.applying([DatePlanOperation(.edit(.dates(.fortnightly)))], theirs: .understood(off), me: .participant)
+        XCTAssertEqual(onTheirs.settings?.settings?.on, false)
+        XCTAssertEqual(onTheirs.settings?.settings?.fancy, .monthly, "their other fields kept")
+        XCTAssertEqual(onTheirs.settings?.rev, 6)
+    }
+
+    func testAnEditWithNothingToChangeOrNothingToChangeOnIsDropped() {
+        let held = DateTurnSettings(rev: 2, dates: .weekly, fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))
+        let side = DatePlanSide(settings: .understood(held))
+        XCTAssertEqual(side.applying([DatePlanOperation(.edit(.dates(.weekly)))], theirs: nil, me: .owner), side, "no new rev")
+        XCTAssertNil(DatePlanSide().applying([DatePlanOperation(.edit(.on(true)))], theirs: nil, me: .owner).settings,
+                     "never set up: only Start sets a whole plan")
+        XCTAssertEqual(side.applying([DatePlanOperation(.edit(.on(false)))], theirs: .notUnderstood(rev: 7), me: .owner), side,
+                       "a newer build's copy is no basis")
     }
 
     func testOperationsAndSidesRoundTrip() throws {
         let settings = DateTurnSettings(rev: 2, on: false, dates: .twiceAMonth, fancy: .monthly, firstTurn: .participant,
                                         startsWeek: w("2027-01-04"))
         let event = DateTurnEvent(turn: 1, week: w("2027-01-04"), kind: .handedOver, fancy: false, next: w("2027-01-04"))
+        let edits: [DateTurnEdit] = [.on(false), .dates(nil), .dates(.weekly), .fancy(.monthly), .firstTurn(.participant),
+                                     .startsWeek(w("2027-01-11"))]
         let operations = [DatePlanOperation(id: "a", .settings(settings)), DatePlanOperation(id: "b", .joined(Fixtures.t0)),
                           DatePlanOperation(id: "c", .close(event))]
+            + edits.enumerated().map { DatePlanOperation(id: "e\($0.offset)", .edit($0.element)) }
         let decoded = try JSONDecoder.shared.decode([DatePlanOperation].self, from: JSONEncoder.shared.encode(operations))
         XCTAssertEqual(decoded, operations)
         let side = DatePlanSide(settings: .notUnderstood(rev: 9), joinedAt: Fixtures.t0, events: [event])
@@ -212,7 +243,7 @@ final class DatePlanRecordTests: XCTestCase {
         let sync = cloudSync(database)
         let first = DateTurnEvent(turn: 0, week: w("2027-01-04"), kind: .planned, fancy: false, next: w("2027-01-11"))
         let created = try await sync.publishDatePlan([DatePlanOperation(.joined(Fixtures.t0)), DatePlanOperation(.close(first))],
-                                                     theirsRev: nil)
+                                                     theirs: nil, me: .owner)
         XCTAssertEqual(created.events, [first])
 
         // Our iPad saves turn 2 just before this phone's save of a settings edit lands.
@@ -223,10 +254,26 @@ final class DatePlanRecordTests: XCTestCase {
             record.encryptedValues[CloudSync.Field.events] = DatePlanSide.wireEvents([first, racing])
         }
         let edit = DateTurnSettings(dates: .fortnightly, fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))
-        let saved = try await sync.publishDatePlan([DatePlanOperation(.settings(edit))], theirsRev: 2)
+        let saved = try await sync.publishDatePlan([DatePlanOperation(.settings(edit))], theirs: .notUnderstood(rev: 2), me: .owner)
         XCTAssertEqual(saved.events.map(\.turn), [0, 2], "the iPad's turn kept")
         XCTAssertEqual(saved.settings?.rev, 3)
         XCTAssertEqual(saved.joinedAt, Fixtures.t0)
+    }
+
+    func testAPublishEditsThePartnersLatestCopyNotTheOneHeld() async throws {
+        let database = FakeCloudDatabase()
+        database.byName[PairRole.owner.datePlanRecordName] = .failure(CKError(.unknownItem))
+        let off = DateTurnSettings(rev: 5, on: false, dates: .weekly, fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))
+        database.byName[PairRole.participant.datePlanRecordName] = .success(record(.participant, settings: off,
+                                                                                   joinedAt: Fixtures.t0, events: []))
+        database.keepsSaves = true
+        // Held from before Sam turned them off.
+        let held = DateTurnSettings(rev: 3, dates: .weekly, fancy: nil, firstTurn: .owner, startsWeek: w("2027-01-04"))
+        let saved = try await cloudSync(database).publishDatePlan([DatePlanOperation(.edit(.dates(.fortnightly)))],
+                                                                  theirs: .understood(held), me: .owner)
+        XCTAssertEqual(saved.settings?.settings?.on, false)
+        XCTAssertEqual(saved.settings?.settings?.dates, .fortnightly)
+        XCTAssertEqual(saved.settings?.rev, 6)
     }
 
     func testAnUnreadableServerCopyIsNoBasisForAWrite() async {
@@ -235,7 +282,7 @@ final class DatePlanRecordTests: XCTestCase {
                               recordID: CKRecord.ID(recordName: PairRole.owner.datePlanRecordName, zoneID: Fixtures.zone))
         database.byName[record.recordID.recordName] = .success(record)
         do {
-            _ = try await cloudSync(database).publishDatePlan([DatePlanOperation(.joined(Fixtures.t0))], theirsRev: nil)
+            _ = try await cloudSync(database).publishDatePlan([DatePlanOperation(.joined(Fixtures.t0))], theirs: nil, me: .owner)
             XCTFail("saved over a copy it couldn't read")
         } catch {
             XCTAssertTrue(database.saved.isEmpty)

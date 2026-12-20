@@ -169,6 +169,8 @@ struct DateTurnSettings: Hashable, Sendable, Codable {
 
     /// What turns follow: the dates, or the fancy ones when dates are off.
     var drivingRhythm: Rhythm? { dates ?? fancy }
+    /// On needs a rhythm: both off is date turns off, settings and history kept.
+    var isOn: Bool { on && drivingRhythm != nil }
     /// Dates off: every turn is a fancy one by default.
     var everyTurnFancy: Bool { dates == nil && fancy != nil }
 
@@ -392,14 +394,23 @@ struct DatePlanSide: Hashable, Sendable {
     }
 
     /// The operations applied, in order: events by turn, settings one past the
-    /// higher rev of the two copies (`theirsRev`), `joinedAt` only where one sets it.
-    func applying(_ operations: [DatePlanOperation], theirsRev: Int?) -> DatePlanSide {
+    /// higher rev of the two copies (`theirs`), `joinedAt` only where one sets it.
+    func applying(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?, me: PairRole) -> DatePlanSide {
         var side = self
         for operation in operations {
+            let rev = min(max(side.settings?.rev ?? 0, theirs?.rev ?? 0) + 1, DateTurnSettings.revLimit)
             switch operation.change {
             case .settings(var settings):
-                settings.rev = min(max(side.settings?.rev ?? 0, theirsRev ?? 0) + 1, DateTurnSettings.revLimit)
+                settings.rev = rev
                 side.settings = .understood(settings)
+            case .edit(let edit):
+                // On the copy in force now, not the one the tap saw: a stale device changes only its own field.
+                guard let inForce = DatePlanPolicy.effective(mine: side, theirs: DatePlanSide(settings: theirs), me: me)?
+                        .copy.settings else { continue }
+                var edited = edit.applied(to: inForce)
+                guard edited != inForce, edited.isValid else { continue }
+                edited.rev = rev
+                side.settings = .understood(edited)
             case .joined(let date):
                 // Written once: a second device's acknowledgement keeps the first.
                 side.joinedAt = side.joinedAt ?? date
@@ -443,8 +454,10 @@ extension DatePlanSide: Codable {
 /// second device can't undo what it didn't do.
 struct DatePlanOperation: Hashable, Sendable, Identifiable {
     enum Change: Hashable, Sendable {
-        /// Its `rev` is assigned when applied.
+        /// A whole plan, confirmed by Start. Its `rev` is assigned when applied.
         case settings(DateTurnSettings)
+        /// Any later change: one field.
+        case edit(DateTurnEdit)
         /// The setter on starting, or the other app on first sight of settings that are on.
         case joined(Date)
         case close(DateTurnEvent)
@@ -460,13 +473,14 @@ struct DatePlanOperation: Hashable, Sendable, Identifiable {
 }
 
 extension DatePlanOperation: Codable {
-    private enum CodingKeys: String, CodingKey { case id, kind, settings, joinedAt, event }
+    private enum CodingKeys: String, CodingKey { case id, kind, settings, edit, joinedAt, event }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         switch try container.decode(String.self, forKey: .kind) {
         case "settings": change = .settings(try container.decode(DateTurnSettings.self, forKey: .settings))
+        case "edit": change = .edit(try container.decode(DateTurnEdit.self, forKey: .edit))
         case "joined": change = .joined(try container.decode(Date.self, forKey: .joinedAt))
         case "close": change = .close(try container.decode(DateTurnEvent.self, forKey: .event))
         default: throw DecodingError.dataCorruptedError(forKey: .kind, in: container, debugDescription: "unknown")
@@ -480,12 +494,79 @@ extension DatePlanOperation: Codable {
         case .settings(let settings):
             try container.encode("settings", forKey: .kind)
             try container.encode(settings, forKey: .settings)
+        case .edit(let edit):
+            try container.encode("edit", forKey: .kind)
+            try container.encode(edit, forKey: .edit)
         case .joined(let date):
             try container.encode("joined", forKey: .kind)
             try container.encode(date, forKey: .joinedAt)
         case .close(let event):
             try container.encode("close", forKey: .kind)
             try container.encode(event, forKey: .event)
+        }
+    }
+}
+
+/// One setting changed, applied to whichever copy is in force when it's saved.
+enum DateTurnEdit: Hashable, Sendable {
+    case on(Bool)
+    case dates(Rhythm?)
+    case fancy(Rhythm?)
+    case firstTurn(PairRole)
+    case startsWeek(Week)
+
+    func applied(to settings: DateTurnSettings) -> DateTurnSettings {
+        var edited = settings
+        switch self {
+        case .on(let on): edited.on = on
+        case .dates(let rhythm): edited.dates = rhythm
+        case .fancy(let rhythm): edited.fancy = rhythm
+        case .firstTurn(let role): edited.firstTurn = role
+        case .startsWeek(let week): edited.startsWeek = week
+        }
+        return edited
+    }
+
+    /// One edit per field where `edited` differs from `held`.
+    static func changes(from held: DateTurnSettings, to edited: DateTurnSettings) -> [DateTurnEdit] {
+        var edits: [DateTurnEdit] = []
+        if edited.dates != held.dates { edits.append(.dates(edited.dates)) }
+        if edited.fancy != held.fancy { edits.append(.fancy(edited.fancy)) }
+        if edited.firstTurn != held.firstTurn { edits.append(.firstTurn(edited.firstTurn)) }
+        if edited.startsWeek != held.startsWeek { edits.append(.startsWeek(edited.startsWeek)) }
+        if edited.on != held.on { edits.append(.on(edited.on)) }
+        return edits
+    }
+}
+
+extension DateTurnEdit: Codable {
+    private enum CodingKeys: String, CodingKey { case field, on, rhythm, role, week }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(String.self, forKey: .field) {
+        case "on": self = .on(try container.decode(Bool.self, forKey: .on))
+        case "dates": self = .dates(try container.decodeIfPresent(Rhythm.self, forKey: .rhythm))
+        case "fancy": self = .fancy(try container.decodeIfPresent(Rhythm.self, forKey: .rhythm))
+        case "firstTurn": self = .firstTurn(try container.decode(PairRole.self, forKey: .role))
+        case "startsWeek": self = .startsWeek(try container.decode(Week.self, forKey: .week))
+        default: throw DecodingError.dataCorruptedError(forKey: .field, in: container, debugDescription: "unknown")
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .on(let on):
+            try container.encode("on", forKey: .field); try container.encode(on, forKey: .on)
+        case .dates(let rhythm):
+            try container.encode("dates", forKey: .field); try container.encodeIfPresent(rhythm, forKey: .rhythm)
+        case .fancy(let rhythm):
+            try container.encode("fancy", forKey: .field); try container.encodeIfPresent(rhythm, forKey: .rhythm)
+        case .firstTurn(let role):
+            try container.encode("firstTurn", forKey: .field); try container.encode(role, forKey: .role)
+        case .startsWeek(let week):
+            try container.encode("startsWeek", forKey: .field); try container.encode(week, forKey: .week)
         }
     }
 }

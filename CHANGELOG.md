@@ -4,7 +4,7 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.9 (build 153) from 20 December; 1.8.4 was build 152, one heading per
+Version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
 day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
@@ -40,7 +40,16 @@ Version 1.9 ([RELEASE-1.9.md](Documentation/RELEASE-1.9.md)).
   which also comes up by itself on the first open of each week it's yours,
   with last chance in orange and, from the third week, "Hand it to Sam
   instead". The missed-reminder catch-up stays quiet while the app is open.
-- Version 1.9, build 153.
+- **From a review.** A settings change goes out as the one field it changed,
+  on top of the copy in force, so a phone that hadn't caught up can no longer
+  turn date turns back on. An edit while on no longer moves the start to next
+  Monday. Restarting keeps the turn order and carries on from the week picked.
+  A re-plan after Monday's reminder rang no longer adds a second "Your week".
+- **Both rhythms off is off.** Turning off the last of Dates and Fancy dates
+  turns date turns off for both of you, confirmed like the Turn off row and
+  told to Sam the same way; there's no paused state. Fancy dates on their own
+  still run.
+- Version 1.9, build 156.
 
 ### 19 December 2026
 

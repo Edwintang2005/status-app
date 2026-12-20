@@ -37,7 +37,7 @@ enum DateTurnBanner {
         }
 
         // Settings, on and off included, claimed through one watermark.
-        if let effective = DatePlanPolicy.effective(mine: snapshot.datePlanMineView, theirs: snapshot.datePlanTheirs, me: me),
+        if let effective = DatePlanPolicy.effective(mine: snapshot.datePlanMineView(me: me), theirs: snapshot.datePlanTheirs, me: me),
            effective.from == me.other, effective.copy.rev > (snapshot.lastSeenPartnerDatePlanRev ?? 0) {
             snapshot.lastSeenPartnerDatePlanRev = effective.copy.rev
             let flip = snapshot.dateTurnSwitch.flatMap { $0.rev == effective.copy.rev ? $0 : nil }
@@ -54,7 +54,7 @@ enum DateTurnBanner {
 
         if let joined = snapshot.datePlanTheirs?.joinedAt, joined != snapshot.partnerDateTurnsJoinSeen {
             snapshot.partnerDateTurnsJoinSeen = joined
-            if chosen == nil, state.isOn, snapshot.datePlanMineView?.joinedAt != nil {
+            if chosen == nil, state.isOn, snapshot.datePlanMineView(me: me)?.joinedAt != nil {
                 chosen = (.dateTurnJoin, plan(String(localized: "has date turns now — you're all set 🗓️")))
             }
         }
@@ -77,7 +77,7 @@ enum DateTurnBanner {
     /// than `announceWithinWeeks`, or not while active) moves it without a banner.
     private static func claimClosedTurn(in snapshot: inout Snapshot, me: PairRole,
                                         state: DateTurnState) -> DatePlanPolicy.Counted? {
-        let counted = DatePlanPolicy.countedEvents(mine: snapshot.datePlanMineView, theirs: snapshot.datePlanTheirs,
+        let counted = DatePlanPolicy.countedEvents(mine: snapshot.datePlanMineView(me: me), theirs: snapshot.datePlanTheirs,
                                                    me: me, firstTurn: state.settings?.firstTurn)
         guard let latest = counted.filter({ $0.writer == me.other }).max(by: { $0.event.turn < $1.event.turn }),
               latest.event.turn > (snapshot.lastSeenPartnerDateTurn ?? -1) else { return nil }
@@ -102,14 +102,14 @@ enum DateTurnBanner {
         guard let settings = copy.settings else {
             return String(localized: "changed date turns in a newer version — update Red String to see the change")
         }
-        guard settings.on else { return switchBody(on: false) }
+        guard settings.isOn else { return switchBody(on: false) }
         switch (settings.dates, settings.fancy) {
         case (let dates?, _):
             return String(localized: "changed date turns to \(summary(dates))")
         case (nil, let fancy?):
             return String(localized: "changed date turns to fancy dates only, \(summary(fancy))")
         case (nil, nil):
-            return String(localized: "paused date turns")
+            return switchBody(on: false)
         }
     }
 

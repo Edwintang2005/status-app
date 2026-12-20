@@ -182,7 +182,7 @@ N weeks or months", or off:
   aligned to January). More than a period's turns can hold is allowed, with a
   warning that every date would be fancy.
 - Dates off and fancy on: the fancy schedule drives the turns, each one fancy.
-  Both off: paused, settings and history kept.
+  Both off: date turns off, settings and history kept.
 - Who goes first, and from which week (only before the first turn closes).
 - Opt-in per couple: either of you starts it with one confirmation, with no
   acceptance from the other, who is told. Their app acknowledges by itself;

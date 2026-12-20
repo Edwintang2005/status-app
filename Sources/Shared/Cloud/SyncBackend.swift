@@ -181,9 +181,10 @@ protocol SyncBackend: Sendable {
     /// against the server copy (`FreshStartPolicy.transition`).
     func publishFreshStart(_ intent: FreshStartIntent) async throws -> FreshStartPublishResult
     /// Applies the operations to the server's copy of this side's `DatePlan` and
-    /// saves it, change-tag checked; returns what was saved. `theirsRev`: the
-    /// partner's settings `rev` as held, so an edit goes one past both.
-    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide
+    /// saves it, change-tag checked; returns what was saved. `theirs`: the
+    /// partner's settings as held, so an edit goes one past both, onto the copy in force.
+    func publishDatePlan(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?,
+                         me: PairRole) async throws -> DatePlanSide
     /// Once both sides committed: deletes this side's own history from before
     /// `epoch`, after re-checking the commit on the server. Returns the zone's
     /// classification for the local clear.
@@ -477,9 +478,10 @@ struct DemoBackend: AppBackend {
     func clearHistory(before epoch: Date, keepingStatusLogAt keep: Date?) async throws -> FreshStartPolicy.Zone {
         FreshStartPolicy.Zone()
     }
-    func publishDatePlan(_ operations: [DatePlanOperation], theirsRev: Int?) async throws -> DatePlanSide {
+    func publishDatePlan(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?,
+                         me: PairRole) async throws -> DatePlanSide {
         let held = await MainActor.run { SharedStore.shared.snapshot.datePlanMine }
-        var side = (held ?? DatePlanSide()).applying(operations, theirsRev: theirsRev)
+        var side = (held ?? DatePlanSide()).applying(operations, theirs: theirs, me: me)
         side.savedAt = Date().wholeSeconds
         return side
     }

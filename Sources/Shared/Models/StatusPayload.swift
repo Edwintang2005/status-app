@@ -733,25 +733,25 @@ struct Snapshot: Codable, Hashable {
     // MARK: Date turns
 
     /// Our side as this phone sees it: the server's copy with what's still pending on top.
-    var datePlanMineView: DatePlanSide? {
+    func datePlanMineView(me: PairRole) -> DatePlanSide? {
         guard !datePlanPending.isEmpty else { return datePlanMine }
-        return (datePlanMine ?? DatePlanSide()).applying(datePlanPending, theirsRev: datePlanTheirs?.settings?.rev)
+        return (datePlanMine ?? DatePlanSide()).applying(datePlanPending, theirs: datePlanTheirs?.settings, me: me)
     }
 
     func dateTurnState(me: PairRole, now: Date = Date(),
                        calendar: Calendar = DatePlanPolicy.localCalendar) -> DateTurnState {
-        DatePlanPolicy.derive(mine: datePlanMineView, theirs: datePlanTheirs, me: me,
+        DatePlanPolicy.derive(mine: datePlanMineView(me: me), theirs: datePlanTheirs, me: me,
                               understood: datePlanUnderstood, now: now, calendar: calendar)
     }
 
     /// Keeps `datePlanUnderstood` on the copy in force whenever this build reads
     /// it, and notes the partner turning date turns on or off (`dateTurnSwitch`).
     mutating func noteDatePlanUnderstood(me: PairRole, now: Date = Date()) {
-        guard let chosen = DatePlanPolicy.effective(mine: datePlanMineView, theirs: datePlanTheirs, me: me),
+        guard let chosen = DatePlanPolicy.effective(mine: datePlanMineView(me: me), theirs: datePlanTheirs, me: me),
               let settings = chosen.copy.settings else { return }
-        let wasOn = datePlanUnderstood?.on ?? false
-        if chosen.from == me.other, settings.rev != datePlanUnderstood?.rev, settings.on != wasOn {
-            dateTurnSwitch = DateTurnSwitch(on: settings.on, rev: settings.rev, at: now.wholeSeconds)
+        let wasOn = datePlanUnderstood?.isOn ?? false
+        if chosen.from == me.other, settings.rev != datePlanUnderstood?.rev, settings.isOn != wasOn {
+            dateTurnSwitch = DateTurnSwitch(on: settings.isOn, rev: settings.rev, at: now.wholeSeconds)
         }
         datePlanUnderstood = settings
     }

@@ -21,7 +21,10 @@ struct DateTurnsSettingsView: View {
         let settings = draft ?? Self.initial(state)
         let isOn = state.map { $0.phase != .off } ?? false
         let editable = model.canEditDateTurns
-        let startLocked = isOn && state?.startLocked == true
+        // Once a turn has closed the order is kept; the week can still move for a restart.
+        let orderLocked = state?.startLocked == true
+        let weekLocked = isOn && orderLocked
+        let nextHolder = orderLocked ? state?.nextHolder : nil
 
         Form {
             if state?.phase == .waiting {
@@ -67,21 +70,27 @@ struct DateTurnsSettingsView: View {
             Section {
                 // Locked, it shows when turns began, however long ago; the floor is only for a new start.
                 DatePicker("Week of", selection: weekBinding(settings),
-                           in: (startLocked ? Date.distantPast : Self.earliestStart)...,
+                           in: (weekLocked ? Date.distantPast : Self.earliestStart)...,
                            displayedComponents: .date)
-                Picker("First turn", selection: firstTurnBinding(settings)) {
+                    .disabled(weekLocked)
+                Picker(nextHolder == nil || isOn ? "First turn" : "Next turn",
+                       selection: firstTurnBinding(settings, shown: isOn ? nil : nextHolder)) {
                     if let role = model.role {
                         Text("Me").tag(role)
                         Text(verbatim: partnerName).tag(role.other)
                     }
                 }
                 .pickerStyle(.menu)
+                .disabled(orderLocked)
             } header: {
                 SettingsHeader("Starting")
             } footer: {
-                if startLocked { footer("Who went first and when are set once a turn has passed.") }
+                if weekLocked {
+                    footer("Who went first and when are set once a turn has passed.")
+                } else if orderLocked {
+                    footer("Turns carry on in the same order, from the week you choose.")
+                }
             }
-            .disabled(startLocked)
 
             Section {
                 if isOn {
@@ -141,7 +150,10 @@ struct DateTurnsSettingsView: View {
             get: { current.map(Choice.rhythm) ?? .off },
             set: { choice in
                 switch choice {
-                case .off: apply(role, nil, to: settings)
+                case .off:
+                    // The last rhythm off is date turns off: confirmed as such, both rhythms kept.
+                    let other = role == .dates ? settings.fancy : settings.dates
+                    if other == nil, model.dateTurnState?.isOn == true { confirmingOff = true } else { apply(role, nil, to: settings) }
                 case .rhythm(let rhythm): apply(role, rhythm, to: settings)
                 case .custom: customFor = role
                 }
@@ -166,8 +178,8 @@ struct DateTurnsSettingsView: View {
             })
     }
 
-    private func firstTurnBinding(_ settings: DateTurnSettings) -> Binding<PairRole> {
-        Binding(get: { settings.firstTurn },
+    private func firstTurnBinding(_ settings: DateTurnSettings, shown: PairRole?) -> Binding<PairRole> {
+        Binding(get: { shown ?? settings.firstTurn },
                 set: { role in
                     var changed = settings
                     changed.firstTurn = role
@@ -210,19 +222,22 @@ struct DateTurnsSettingsView: View {
     }
 
     /// What was set before, else a date every week and a fancy one each month,
-    /// me first, from next Monday. A start that's passed moves to next Monday.
-    private static func initial(_ state: DateTurnState?) -> DateTurnSettings {
+    /// me first, from next Monday. Off, a start that's passed moves to next Monday.
+    static func initial(_ state: DateTurnState?) -> DateTurnSettings {
         let me = state?.me ?? .owner
         let next = thisWeek.adding(weeks: 1)
         guard var held = state?.settings else {
             return DateTurnSettings(dates: .weekly, fancy: .monthly, firstTurn: me, startsWeek: next)
         }
-        if state?.startLocked != true, held.startsWeek < thisWeek { held.startsWeek = next }
+        // Only a draft moves: while on, the start in force is shown and kept.
+        if state?.isOn != true, held.startsWeek < thisWeek { held.startsWeek = next }
         return held
     }
 
     private func startSummary(_ settings: DateTurnSettings, partnerName: String) -> String {
-        DateTurnText.plan(settings, me: model.role, partnerName: partnerName) + " "
+        let state = model.dateTurnState
+        return DateTurnText.plan(settings, me: model.role, partnerName: partnerName,
+                                 firstHolder: state?.startLocked == true ? state?.nextHolder : nil) + " "
             + String(localized: "\(partnerName) is told, and can change these or turn them off.")
     }
 }

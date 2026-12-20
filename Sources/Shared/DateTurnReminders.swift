@@ -96,7 +96,13 @@ enum DateTurnReminders {
             record.signature = settled ? signature : nil
             record.probes[process] = probe
             store.dateTurnReminders = record
-            store.mutate { $0.dateTurnRemindersScheduled = coverage }
+            let role = store.pairing?.role
+            store.mutate {
+                if let role, let rang = DateTurnReminderPlan.rang($0, me: role, now: now, calendar: calendar) {
+                    $0.dateTurnAnnounced = rang
+                }
+                $0.dateTurnRemindersScheduled = coverage
+            }
         }
     }
 

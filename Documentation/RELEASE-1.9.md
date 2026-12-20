@@ -117,7 +117,7 @@ Pure, no I/O. Returns `DateTurnState`:
   change". Settings aren't editable here until it's understood (an edit would
   overwrite an option this build can't show).
 - **Driving rhythm**: `dates`, or `fancy` when dates are off (every turn
-  then fancy by default). Both off: paused, history kept.
+  then fancy by default). Both off is date turns off, for both (the "turned off" banner and notice), settings and history kept; Settings confirms it as "Turn off date turns?".
 - **Turns**: numbered from 0. With no events, `holder(n)` is `firstTurn` for
   even `n`, the other side for odd. Once any exists, parity is anchored on the
   lowest-turn event across both sides: its writer held that turn, so holders
@@ -126,8 +126,9 @@ Pure, no I/O. Returns `DateTurnState`:
   An event counts only if its
   writer held its turn (a stale phone can't take a turn); the same side's
   duplicate of a turn keeps the earlier week (your own two devices). Current
-  turn = highest counted event's turn + 1, starting at that event's `next`;
-  none yet: turn 0 at `startsWeek`. Only a started turn can be closed: an
+  turn = highest counted event's turn + 1, starting at that event's `next` or
+  `startsWeek`, whichever is later (a restart moves `startsWeek` on, so turns
+  carry on from the restart, in the same order); none yet: turn 0 at `startsWeek`. Only a started turn can be closed: an
   upcoming one can't be planned early.
 - **Start**: a turn whose start week is after this week is *upcoming* ("your
   turn starts Monday 12 Jan"). Weeks held = this week − start week; anything
@@ -149,8 +150,11 @@ Pure, no I/O. Returns `DateTurnState`:
 ### Writes
 
 Local changes are **operations**, not a whole record, so a stale second device
-can't undo anything it didn't do: `setSettings(settings)` (its `rev` assigned
-at publish), `setJoined(Date)` (by the setter when starting, and by the other side's app on
+can't undo anything it didn't do: `setSettings(settings)` (Start's whole plan,
+its `rev` assigned at publish), `edit(field)` (every later change, one field —
+`on`, `dates`, `fancy`, `firstTurn` or `startsWeek` — applied to the copy in
+force when it's saved, so a stale device's rhythm change keeps a turn-off),
+`setJoined(Date)` (by the setter when starting, and by the other side's app on
 first sight of settings that are `on`; never removed), and
 `close(event)` (Planned it ± fancy, hand-over).
 
@@ -163,7 +167,8 @@ the local view at once. Then `Outbox.republishDatePlan` (invariant 11), copying
 again while operations remain.
 
 `CloudSync.publishDatePlan`, in `withZoneRecovery` and `retryingConflicts`:
-fetch `dateplan-<me>`; apply the pending operations to it — events by turn
+fetch `dateplan-<me>`, and `dateplan-<partner>` so an edit lands on their
+latest copy (unreadable or missing: the copy held); apply the pending operations to it — events by turn
 (union, the earlier week on a duplicate, then pruned to 60: the highest turns
 kept), settings with `rev = max(fetched mine, known theirs) + 1`, `joinedAt`
 only if an operation sets it; save `.ifServerRecordUnchanged`; `confirmSaved`
@@ -240,7 +245,7 @@ and `SubscriptionID.all`. Not silent: those are dropped after a force-quit
   one ✨" / "Sam handed you this week's date", plus "You're up from Monday 12
   Jan" or "It's your turn this week" when it starts mine (claiming
   `dateTurnAnnounced` for that turn-week, so the app's catch-up doesn't post it
-  again); settings (`lastSeenPartnerDatePlanRev`) — "Sam changed date turns to
+  again — a re-plan claims it too when the coverage it replaces rang this week); settings (`lastSeenPartnerDatePlanRev`) — "Sam changed date turns to
   every 2 weeks"; "Sam started date turns 🗓️"; "Sam turned off date turns. Either of you can
   turn them back on in Settings." A push from my own other device says so
   (invariant 10). Nothing new or unreadable: CloudKit's words stand.
@@ -283,7 +288,10 @@ https://claude.ai/artifact/FXj9L1cQ7jqp1DDE45iW1S. Copy below is final.
     hasn't been one, whoever's turn it is hears about it." Plus the warning if
     fancy needs more than a period's turns.
   - **Starting**: "Week of" (compact `DatePicker`, snapped to its Monday) and
-    "First turn" (menu: Me / Sam); both locked once a turn has closed.
+    "First turn" (menu: Me / Sam); both locked once a turn has closed. Off
+    after turns have closed, "Week of" picks when they carry on and "Next
+    turn" shows who's next, locked: a restart keeps the order. A draft's past
+    start moves to next Monday; while on, the start in force is kept.
   - Off: **Start date turns** (a plain `.tint(.primary)` row), footer "Turns it
     on for both of you. Sam is told, and can change these or turn them off
     too." It confirms with a `confirmationDialog` "Start date turns?" whose

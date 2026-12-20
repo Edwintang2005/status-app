@@ -55,6 +55,17 @@ final class DateTurnNotificationTests: XCTestCase {
         XCTAssertEqual(snapshot.dateTurnSwitchAnnounced, 2)
     }
 
+    func testThePartnerTurningOffTheLastRhythmIsSaidAsOff() {
+        var neither = rules(rev: 2)
+        neither.dates = nil
+        XCTAssertEqual(DateTurnBanner.settingsBody(.understood(neither)), DateTurnBanner.switchBody(on: false))
+        var snapshot = Snapshot.empty
+        snapshot.datePlanUnderstood = rules()
+        snapshot.datePlanTheirs = DatePlanSide(settings: .understood(neither), joinedAt: Fixtures.t0)
+        snapshot.noteDatePlanUnderstood(me: .owner, now: Fixtures.t0)
+        XCTAssertEqual(snapshot.dateTurnSwitch?.on, false, "Home says Sam turned them off")
+    }
+
     func testASettingsChangeIsWorded() {
         var snapshot = Snapshot.empty
         snapshot.datePlanMine = DatePlanSide(settings: .understood(rules()), joinedAt: Fixtures.t0)
@@ -175,6 +186,27 @@ final class DateTurnNotificationTests: XCTestCase {
         XCTAssertNil(DateTurnReminderPlan.catchUp(state(at: noon("2027-01-04").addingTimeInterval(-60)), snapshot: .empty,
                                                   now: noon("2027-01-04").addingTimeInterval(-60), calendar: utc),
                      "before Monday noon")
+    }
+
+    func testARePlanAfterTheReminderRangLeavesNoCatchUp() async {
+        let store = SharedStore(defaults: temporaryDefaults())
+        store.pairing = PairingInfo(role: .owner, zoneName: AppConfig.coupleZoneName,
+                                    zoneOwnerName: CKCurrentUserDefaultName, pairedAt: Fixtures.t0)
+        store.mutate {
+            $0.datePlanMine = DatePlanSide(settings: .understood(self.rules()), joinedAt: Fixtures.t0)
+            $0.datePlanTheirs = DatePlanSide(joinedAt: Fixtures.t0)
+        }
+        let center = FakeReminderCenter()
+        await DateTurnReminders.sync(store: store, center: center, now: noon("2027-01-04").addingTimeInterval(-3_600),
+                                     calendar: utc, process: "test")
+        // Monday's reminder rang at noon; a wake that afternoon re-plans from next week.
+        let afternoon = noon("2027-01-04").addingTimeInterval(3_600)
+        store.dateTurnReminders = DateTurnReminders.Record()
+        await DateTurnReminders.sync(store: store, center: center, now: afternoon, calendar: utc, process: "test")
+        XCTAssertEqual(store.snapshot.dateTurnRemindersScheduled?.from, w("2027-01-11"))
+        XCTAssertEqual(store.snapshot.dateTurnAnnounced, TurnWeek(turn: 0, week: w("2027-01-04")))
+        let state = store.snapshot.dateTurnState(me: .owner, now: afternoon, calendar: utc)
+        XCTAssertNil(DateTurnReminderPlan.catchUp(state, snapshot: store.snapshot, now: afternoon, calendar: utc))
     }
 
     func testRemindersAreScheduledAndRemovedThroughTheCenter() async {

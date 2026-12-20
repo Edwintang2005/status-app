@@ -246,11 +246,11 @@ final class Outbox {
         let backend = backend()
         for _ in 0..<Self.supersededResendLimit where !current.datePlanPending.isEmpty {
             let carried = current.datePlanPending
-            let theirsRev = current.datePlanTheirs?.settings?.rev
+            let theirs = current.datePlanTheirs?.settings
             let saved: DatePlanSide
             do {
                 saved = try await withDeadline(AppConfig.publishDeadline) {
-                    try await backend.publishDatePlan(carried, theirsRev: theirsRev)
+                    try await backend.publishDatePlan(carried, theirs: theirs, me: role)
                 }
             } catch {
                 noteSendFailed(error, now: now)

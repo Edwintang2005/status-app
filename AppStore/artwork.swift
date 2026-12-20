@@ -1,6 +1,6 @@
 // Composes the App Store creative assets: `swift AppStore/artwork.swift` from the repo root.
-// Two phones tied by the red string, which loops into a heart inside Apple's art safe area; the phones
-// sit in the auxiliary area, inside the universal asset's 21:9 (header) and 3:2 (search) crops. No text.
+// Two phones tied by the red string, which loops into a heart. Search shows little more than the universal
+// asset's safe area, so there everything sits inside it; the header keeps its phones in the side margins. No text.
 import AppKit
 
 struct Asset {
@@ -8,13 +8,15 @@ struct Asset {
     /// Apple's art safe area for this template: key art stays inside it.
     let safe: CGRect
     let phoneHeight: CGFloat; let phoneInset: CGFloat
+    /// Phones' centre height, and the heart's width in pixels.
+    let phoneY: CGFloat; let heartWidth: CGFloat
 }
 
 let assets = [
     Asset(name: "universal-5244x2950", w: 5244, h: 2950, safe: CGRect(x: 1921, y: 660, width: 1402, height: 962),
-          phoneHeight: 1900, phoneInset: 1250),
+          phoneHeight: 820, phoneInset: 2151, phoneY: 1141, heartWidth: 500),
     Asset(name: "header-3840x1646", w: 3840, h: 1646, safe: CGRect(x: 1097, y: 493, width: 1646, height: 661),
-          phoneHeight: 1300, phoneInset: 640),
+          phoneHeight: 1300, phoneInset: 640, phoneY: 823, heartWidth: 748),
 ]
 let screens = ("03-home", "05-heart")
 
@@ -68,7 +70,7 @@ for a in assets {
 
     // The heart: one stroke, entering at the tip from lower left and leaving to lower right. In units of
     // its width it spans y -0.34…0.42 around `c`, centred here in the safe area.
-    let s = min(a.safe.height * 0.86 / 0.76, a.safe.width * 0.7)
+    let s = a.heartWidth
     let c = CGPoint(x: a.safe.midX, y: a.safe.midY - 0.04 * s)
     func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: c.x + x * s, y: c.y + y * s) }
     let tip = p(0, 0.42), reach = s * 0.4, sag = a.h * 0.12
@@ -87,7 +89,7 @@ for a in assets {
     ctx.setLineCap(.round); ctx.setLineJoin(.round)
     ctx.strokePath()
 
-    let cy = a.h / 2
+    let cy = a.phoneY
     drawPhone(ctx, capture(screens.0), center: CGPoint(x: a.phoneInset, y: cy), height: a.phoneHeight, angle: -0.07)
     drawPhone(ctx, capture(screens.1), center: CGPoint(x: a.w - a.phoneInset, y: cy), height: a.phoneHeight, angle: 0.07)
 

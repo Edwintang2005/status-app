@@ -4,12 +4,10 @@ import Foundation
 /// what Settings, the turn sheet, Home's row, the reminders and the push read.
 struct DateTurnState: Equatable, Sendable {
     enum Phase: Equatable, Sendable {
-        /// Never set up, or turned off (settings and history kept).
+        /// Never set up, or turned off — by either side, or both rhythms off (settings and history kept).
         case off
         /// On, but the partner's app hasn't said it has date turns (it may need updating).
         case waiting
-        /// On, dates and fancy dates both off: history kept.
-        case paused
         case active
     }
 
@@ -26,6 +24,8 @@ struct DateTurnState: Equatable, Sendable {
     var newerSettings = false
     /// A turn has closed: who goes first and the starting week can't change.
     var startLocked = false
+    /// Who holds the next turn to open, worked out even while off: a restart carries the order on.
+    var nextHolder: PairRole?
     /// The settings in force are on.
     var isOn = false
     /// Each side's app has written `joinedAt`.
@@ -125,23 +125,25 @@ enum DatePlanPolicy {
         state.recentFancy = counted.filter(\.event.isFancy).sorted { $0.event.turn > $1.event.turn }
             .prefix(3).map(\.writer)
 
-        state.isOn = state.settings?.on == true
+        state.isOn = state.settings?.isOn == true
         if !state.isOn {
             state.phase = .off
-        } else if state.settings?.drivingRhythm == nil {
-            state.phase = .paused
         } else {
             // This side's own acknowledgement is queued by the app as soon as it reads this.
             state.phase = state.partnerJoined && state.meJoined ? .active : .waiting
         }
-        guard state.phase == .active, let settings = state.settings else { return state }
-
+        guard let settings = state.settings else { return state }
         let holder = holders(of: counted, firstTurn: settings.firstTurn)
+        let top = counted.max { $0.event.turn < $1.event.turn }
+        state.nextHolder = holder((top?.event.turn ?? -1) + 1)
+        guard state.phase == .active else { return state }
+
         let number: Int
         let start: Week
-        if let top = counted.max(by: { $0.event.turn < $1.event.turn }) {
+        if let top {
             number = top.event.turn + 1
-            start = top.event.next
+            // A restart moves `startsWeek` on: turns carry on from there, not from before the break.
+            start = max(top.event.next, settings.startsWeek)
         } else {
             number = 0
             start = settings.startsWeek

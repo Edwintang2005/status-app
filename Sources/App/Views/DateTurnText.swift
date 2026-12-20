@@ -10,14 +10,16 @@ enum DateTurnText {
     }
 
     /// "A date every week, a fancy one every month. Sam goes first, from Monday 4 January."
-    static func plan(_ settings: DateTurnSettings, me: PairRole?, partnerName: String) -> String {
+    /// `firstHolder`: who has the next turn when that isn't `firstTurn` (a restart carries the order on).
+    static func plan(_ settings: DateTurnSettings, me: PairRole?, partnerName: String,
+                     firstHolder: PairRole? = nil) -> String {
         var parts: [String] = []
         if let dates = settings.dates { parts.append(String(localized: "A date \(DateTurnBanner.summary(dates))")) }
         if let fancy = settings.fancy {
             parts.append(parts.isEmpty ? String(localized: "A fancy date \(DateTurnBanner.summary(fancy))")
                                        : String(localized: "a fancy one \(DateTurnBanner.summary(fancy))"))
         }
-        let first = settings.firstTurn == me
+        let first = (firstHolder ?? settings.firstTurn) == me
             ? String(localized: "You go first, from \(monday(settings.startsWeek)).")
             : String(localized: "\(partnerName) goes first, from \(monday(settings.startsWeek)).")
         return parts.isEmpty ? first : parts.joined(separator: ", ") + ". " + first
@@ -29,7 +31,6 @@ enum DateTurnText {
         switch state.phase {
         case .off: return String(localized: "Off")
         case .waiting: return String(localized: "Waiting for \(partnerName)")
-        case .paused: return String(localized: "Paused")
         case .active:
             if let dates = state.settings?.dates { return rhythm(dates) }
             return String(localized: "Fancy dates only")

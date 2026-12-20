@@ -13,6 +13,15 @@ final class DateTurnTextTests: XCTestCase {
         return state
     }
 
+    func testOnlyADraftsPastStartMovesOn() {
+        let past = Week(year: 2025, month: 1, day: 6)!
+        var state = state(settings: DateTurnSettings(dates: .weekly, fancy: nil, firstTurn: .owner, startsWeek: past))
+        state.isOn = true
+        XCTAssertEqual(DateTurnsSettingsView.initial(state).startsWeek, past, "on: the start in force is kept")
+        state.isOn = false
+        XCTAssertGreaterThan(DateTurnsSettingsView.initial(state).startsWeek, past, "off: a new start, from next Monday")
+    }
+
     func testSettingsRowSaysOffWaitingOrTheRhythm() {
         XCTAssertEqual(DateTurnText.settingsValue(nil, partnerName: "Sam"), String(localized: "Off"))
         XCTAssertEqual(DateTurnText.settingsValue(state(.waiting), partnerName: "Sam"), String(localized: "Waiting for Sam"))

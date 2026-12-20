@@ -314,7 +314,8 @@ struct HomeView: View {
                        partnerName: partnerName,
                        isOwner: model.role == .owner,
                        busy: model.invite.isChanging,
-                       dateTurnsPlan: model.dateTurnState?.settings.map { DateTurnText.plan($0, me: model.role, partnerName: partnerName) },
+                       dateTurnsPlan: model.dateTurnState?.settings.map { DateTurnText.plan($0, me: model.role, partnerName: partnerName,
+                                                                                          firstHolder: model.dateTurnState?.nextHolder) },
                        onAction: { act(on: notice) },
                        onDismiss: { dismiss(notice) })
             .equatable()
