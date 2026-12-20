@@ -1,22 +1,228 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ · %lld days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld days"
+          }
+        }
+      }
+    },
+    "%@ · later today" : {
+
+    },
+    "%@ · tomorrow" : {
+
+    },
+    "%@ and %@ saved on this iPhone only." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@ saved on this iPhone only."
+          }
+        }
+      }
+    },
+    "%@ and %@ saved to iCloud Drive › %@ › %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@ saved to iCloud Drive › %3$@ › %4$@."
+          }
+        }
+      }
+    },
+    "%@ d" : {
+
+    },
+    "%@ days" : {
+
+    },
+    "%@ h" : {
+
+    },
+    "%@ has a surprise for you. Open %@ to see it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has a surprise for you. Open %2$@ to see it."
+          }
+        }
+      }
+    },
     "%@ has left your shared space, so there's no one to send this to." : {
+
+    },
+    "%@ has left your shared space." : {
+
+    },
+    "%@ hasn't set a status yet." : {
+
+    },
+    "%@ hours" : {
+
+    },
+    "%@ in %lld days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in %2$lld days"
+          }
+        }
+      }
+    },
+    "%@ later today" : {
+
+    },
+    "%@ today" : {
+
+    },
+    "%@ together" : {
+
+    },
+    "%@ tomorrow" : {
+
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@%@, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@%3$@, %4$@."
+          }
+        }
+      }
+    },
+    "%@'s iCloud is full · %lld waiting · tap to retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@'s iCloud is full · %2$lld waiting · tap to retry"
+          }
+        }
+      }
+    },
+    "%@'s status is hidden on this iPhone." : {
+
+    },
+    "%lld are no longer in iCloud: the archive has only what this iPhone kept of them." : {
+
+    },
+    "%lld couldn't be fetched back from iCloud and are listed in Memories.txt without a file." : {
+
+    },
+    "%lld days" : {
+
+    },
+    "%lld items in iCloud couldn't be read on this iPhone and were left out." : {
+
+    },
+    "%lld mo" : {
+
+    },
+    "%lld moments" : {
+
+    },
+    "%lld moments are no longer in iCloud, so the archive has only what this iPhone kept of them." : {
 
     },
     "%lld months" : {
 
     },
+    "%lld need a newer version of %@ to be saved — update it from the App Store first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld need a newer version of %2$@ to be saved — update it from the App Store first."
+          }
+        }
+      }
+    },
     "%lld people besides you are on your shared space, so closing the invite link would keep all of them in. To be sure only your partner has access, unlink in Settings — which deletes the shared space for both of you — and send them a new link." : {
+
+    },
+    "%lld statuses" : {
+
+    },
+    "%lld times a month" : {
+
+    },
+    "%lld times a week" : {
+
+    },
+    "%lld times every %lld months" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld times every %2$lld months"
+          }
+        }
+      }
+    },
+    "%lld times every %lld weeks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld times every %2$lld weeks"
+          }
+        }
+      }
+    },
+    "%lld waiting to send · tap to retry" : {
 
     },
     "%lld years" : {
 
     },
+    "%lld yr" : {
+
+    },
+    "%lldd" : {
+
+    },
+    "%lldy" : {
+
+    },
     "🎁 has a surprise for you — open %@ to see it" : {
 
     },
+    "1 day" : {
+
+    },
+    "1 moment" : {
+
+    },
+    "1 moment is no longer in iCloud, so the archive has only what this iPhone kept of it." : {
+
+    },
     "1 month" : {
+
+    },
+    "1 status" : {
+
+    },
+    "1 waiting to send · tap to retry" : {
 
     },
     "1 year" : {
@@ -32,6 +238,15 @@
 
     },
     "Cancel" : {
+
+    },
+    "changed date turns in a newer version — update Red String to see the change" : {
+
+    },
+    "changed date turns to %@" : {
+
+    },
+    "changed date turns to fancy dates only, %@" : {
 
     },
     "CloudKit didn't return an invite link. Try again." : {
@@ -58,7 +273,28 @@
     "Couldn't reach your shared space just now. Try again in a moment." : {
 
     },
+    "Couldn't save that photo on this iPhone. Check there's free space, then share it again." : {
+
+    },
     "Crash" : {
+
+    },
+    "day" : {
+
+    },
+    "Day" : {
+
+    },
+    "Day one" : {
+
+    },
+    "Day one together" : {
+
+    },
+    "days" : {
+
+    },
+    "Did you plan a date this week?" : {
 
     },
     "Done" : {
@@ -76,6 +312,18 @@
     "edited a caption: %@" : {
 
     },
+    "every %lld months" : {
+
+    },
+    "every %lld weeks" : {
+
+    },
+    "every month" : {
+
+    },
+    "every week" : {
+
+    },
     "fetch failed" : {
 
     },
@@ -88,8 +336,21 @@
     "From a shared space you've left." : {
 
     },
+    "handed you this week's date" : {
+
+    },
     "Hang" : {
 
+    },
+    "Happy %@! You've been together %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Happy %1$@! You've been together %2$@."
+          }
+        }
+      }
     },
     "Happy anniversary" : {
 
@@ -100,10 +361,16 @@
     "Happy New Year" : {
 
     },
+    "has date turns now — you're all set 🗓️" : {
+
+    },
     "Hidden" : {
 
     },
     "Hidden by your content filter" : {
+
+    },
+    "iCloud couldn't be reached, so it holds only what was on this iPhone." : {
 
     },
     "iCloud didn't confirm the save. It will be retried." : {
@@ -127,13 +394,22 @@
     "in %@" : {
 
     },
+    "in %lld days" : {
+
+    },
     "is now going by %@" : {
 
     },
-    "is thinking of you 💭" : {
+    "is really thinking of you ❤️‍🔥" : {
 
     },
-    "It's saved and will send next time Red String opens." : {
+    "It's saved and will send next time %@ opens." : {
+
+    },
+    "It's your turn this week" : {
+
+    },
+    "later today" : {
 
     },
     "left generic after %@ s" : {
@@ -142,10 +418,13 @@
     "left your shared space" : {
 
     },
-    "Link up with your partner in Red String first, then share again." : {
+    "Link up with your partner in %@ first, then share again." : {
 
     },
     "Love you" : {
+
+    },
+    "Mark it planned, or push it to next week." : {
 
     },
     "Merry Christmas" : {
@@ -163,13 +442,19 @@
     "not linked" : {
 
     },
+    "one" : {
+
+    },
+    "Only part of your shared space came through. The rest follows next time." : {
+
+    },
     "Only the person who created the link can set this." : {
 
     },
     "Only the person who joined the link can ask for this." : {
 
     },
-    "Open Red String first to finish setting up, then share again." : {
+    "Open %@ first to finish setting up, then share again." : {
 
     },
     "Partner" : {
@@ -178,7 +463,10 @@
     "photo" : {
 
     },
-    "Red String" : {
+    "planned this week's date" : {
+
+    },
+    "planned this week's date — the fancy one ✨" : {
 
     },
     "removed %lld moments" : {
@@ -199,13 +487,16 @@
     "Send to %@" : {
 
     },
-    "Sending… you can close this, it'll keep going in Red String." : {
-
-    },
-    "Sent" : {
+    "Sending… you can close this, it'll keep going in %@." : {
 
     },
     "sent you a drawing ✏️" : {
+
+    },
+    "sent you a heart ❤️" : {
+
+    },
+    "sent you a heart earlier ❤️" : {
 
     },
     "sent you a photo 📷" : {
@@ -226,10 +517,16 @@
     "Slow launch" : {
 
     },
+    "started date turns 🗓️" : {
+
+    },
     "Surprise!" : {
 
     },
     "That recording is no longer on this device." : {
+
+    },
+    "The archive was only shared from this iPhone — continue only if you saved it somewhere safe." : {
 
     },
     "The photo you're sharing" : {
@@ -253,7 +550,16 @@
     "This invite is from someone you've blocked." : {
 
     },
+    "This iPhone's data can't be read until it's unlocked." : {
+
+    },
     "This iPhone's history couldn't be read just now." : {
+
+    },
+    "This month's fancy one is still to do ✨" : {
+
+    },
+    "This round's fancy one is still to do ✨" : {
 
     },
     "timed out after %@ s" : {
@@ -262,10 +568,25 @@
     "To %@" : {
 
     },
+    "today" : {
+
+    },
+    "Today's your first day together." : {
+
+    },
+    "tomorrow" : {
+
+    },
     "Too many disk writes" : {
 
     },
     "Too much CPU" : {
+
+    },
+    "turned off date turns. Either of you can turn them back on in Settings." : {
+
+    },
+    "twice a month" : {
 
     },
     "updated their status" : {
@@ -274,10 +595,16 @@
     "voice memo" : {
 
     },
-    "was thinking of you earlier 💭" : {
+    "worded in %@ s" : {
 
     },
-    "worded in %@ s" : {
+    "year" : {
+
+    },
+    "years" : {
+
+    },
+    "You changed date turns from another device." : {
 
     },
     "You changed your status from another device." : {
@@ -289,22 +616,53 @@
     "You edited a caption from another device." : {
 
     },
-    "You sent a nudge from another device." : {
+    "You haven't set your date yet. Add it in %@'s Settings." : {
+
+    },
+    "You sent a heart from another device." : {
 
     },
     "You sent something from another device." : {
 
     },
-    "You're offline. It's saved and will send once Red String is back online." : {
+    "You're not linked with anyone yet." : {
 
     },
+    "You're offline. It's saved and will send once %@ is back online." : {
+
+    },
+    "You're up from %@" : {
+
+    },
+    "You've been together %@." : {
+
+    },
+    "You've been together %@. %@ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You've been together %1$@. %2$@ %3$@."
+          }
+        }
+      }
+    },
     "Your caption edit was sent to %@." : {
+
+    },
+    "Your heart was sent to %@." : {
+
+    },
+    "Your iCloud is full · %lld waiting · tap to retry" : {
+
+    },
+    "Your last chance for this round's fancy date ✨" : {
 
     },
     "Your moment was sent to %@." : {
 
     },
-    "Your nudge was sent to %@." : {
+    "your partner" : {
 
     },
     "Your partner" : {
@@ -316,7 +674,13 @@
     "Your shared space changed." : {
 
     },
+    "Your status is waiting to send · tap to retry" : {
+
+    },
     "Your status was sent to %@." : {
+
+    },
+    "Your week to plan a date 🗓️" : {
 
     }
   },
