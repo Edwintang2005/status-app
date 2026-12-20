@@ -253,8 +253,9 @@ and `SubscriptionID.all`. Not silent: those are dropped after a force-quit
   push with CloudKit's generic words ("Date turns updated 🗓️"), as its NSE
   routes an unknown subscription to `.other`. Accepted.
 - Preference: a new `NotificationPreferences.dateTurns` level, default
-  **silent** (banner, no sound), covering the push and the reminders; a row in
-  Settings → Notifications.
+  **sound**, covering the push and the reminders; a row in Settings →
+  Notifications. The subscription is silent, so the plan adds the sound to a
+  partner's worded news; our own device and CloudKit's words stay silent.
 - **The NSE schedules and removes the reminders** after its refresh when the
   state changed. 🔬 A calendar-trigger `add`, and removing pending requests,
   from the NSE are unproven (it already adds immediate ones:

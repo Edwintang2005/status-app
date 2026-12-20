@@ -6,11 +6,13 @@ struct DateTurnsSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var draft: DateTurnSettings?
     @State private var confirmingStart = false
-    @State private var confirmingOff = false
+    @State private var confirmingOff: OffSource?
     @State private var customFor: Rhythm.Role?
     @State private var failure: String?
 
     private enum Choice: Hashable { case off, rhythm(Rhythm), custom }
+    /// Which control asked: each dialog sits on what opened it, as iOS 26 points its popover there.
+    private enum OffSource: Hashable { case button, rhythm(Rhythm.Role) }
 
     private static let datePresets: [Rhythm] = [.weekly, .fortnightly, Rhythm(every: 3, unit: .week), .twiceAMonth, .monthly]
     private static let fancyPresets: [Rhythm] = [.monthly, .twiceAMonth, Rhythm(every: 2, unit: .month), Rhythm(every: 3, unit: .month)]
@@ -94,11 +96,20 @@ struct DateTurnsSettingsView: View {
 
             Section {
                 if isOn {
-                    Button("Turn off date turns", role: .destructive) { confirmingOff = true }
+                    confirmsOff(Button(role: .destructive) { confirmingOff = .button } label: { rowLabel("Turn off date turns") },
+                                from: .button)
                 } else {
-                    Button("Start date turns") { confirmingStart = true }
+                    Button { confirmingStart = true } label: { rowLabel("Start date turns") }
                         .tint(.primary)
                         .disabled(settings.drivingRhythm == nil)
+                        .confirmationDialog("Start date turns?", isPresented: $confirmingStart, titleVisibility: .visible) {
+                            Button("Start date turns") {
+                                Task { report(await model.startDateTurns(settings)) }
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text(startSummary(settings, partnerName: partnerName))
+                        }
                 }
             } footer: {
                 footer(isOn ? "Turns it off for both of you. \(partnerName) is told."
@@ -110,22 +121,6 @@ struct DateTurnsSettingsView: View {
         .background(Theme.Background())
         .navigationTitle("Date turns")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Start date turns?", isPresented: $confirmingStart, titleVisibility: .visible) {
-            Button("Start date turns") {
-                Task { report(await model.startDateTurns(settings)) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(startSummary(settings, partnerName: partnerName))
-        }
-        .confirmationDialog("Turn off date turns?", isPresented: $confirmingOff, titleVisibility: .visible) {
-            Button("Turn off", role: .destructive) {
-                Task { report(await model.setDateTurnsOn(false)) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("For both of you. \(partnerName) is told, and your settings and history are kept.")
-        }
         .sheet(item: $customFor) { role in
             RhythmEditor(role: role,
                          initial: (role == .dates ? settings.dates : settings.fancy) ?? .monthly) { rhythm in
@@ -153,12 +148,12 @@ struct DateTurnsSettingsView: View {
                 case .off:
                     // The last rhythm off is date turns off: confirmed as such, both rhythms kept.
                     let other = role == .dates ? settings.fancy : settings.dates
-                    if other == nil, model.dateTurnState?.isOn == true { confirmingOff = true } else { apply(role, nil, to: settings) }
+                    if other == nil, model.dateTurnState?.isOn == true { confirmingOff = .rhythm(role) } else { apply(role, nil, to: settings) }
                 case .rhythm(let rhythm): apply(role, rhythm, to: settings)
                 case .custom: customFor = role
                 }
             })
-        return Picker("How often", selection: selection) {
+        let picker = Picker("How often", selection: selection) {
             ForEach(options, id: \.self) { option in
                 if case .rhythm(let rhythm) = option { Text(DateTurnText.rhythm(rhythm)).tag(option) }
             }
@@ -166,6 +161,21 @@ struct DateTurnsSettingsView: View {
             Text("Off").tag(Choice.off)
         }
         .pickerStyle(.menu)
+        return confirmsOff(picker, from: .rhythm(role))
+    }
+
+    private func confirmsOff(_ content: some View, from source: OffSource) -> some View {
+        content.confirmationDialog("Turn off date turns?",
+                                   isPresented: Binding(get: { confirmingOff == source },
+                                                        set: { if !$0 { confirmingOff = nil } }),
+                                   titleVisibility: .visible) {
+            Button("Turn off", role: .destructive) {
+                Task { report(await model.setDateTurnsOn(false)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("For both of you. \(model.partnerName) is told, and your settings and history are kept.")
+        }
     }
 
     private func weekBinding(_ settings: DateTurnSettings) -> Binding<Date> {
@@ -185,6 +195,11 @@ struct DateTurnsSettingsView: View {
                     changed.firstTurn = role
                     commit(changed)
                 })
+    }
+
+    /// The whole row: the dialog's popover points at the label's middle.
+    private func rowLabel(_ title: LocalizedStringKey) -> some View {
+        Text(title).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
     }
 
     private func footer(_ text: LocalizedStringKey) -> some View {
@@ -216,14 +231,14 @@ struct DateTurnsSettingsView: View {
 
     // MARK: - Starting point
 
-    private static var thisWeek: Week { Week.containing(Date(), calendar: DatePlanPolicy.localCalendar) }
+    private nonisolated static var thisWeek: Week { Week.containing(Date(), calendar: DatePlanPolicy.localCalendar) }
     private static var earliestStart: Date {
         thisWeek.date(hour: 0, calendar: DatePlanPolicy.localCalendar) ?? Date()
     }
 
     /// What was set before, else a date every week and a fancy one each month,
     /// me first, from next Monday. Off, a start that's passed moves to next Monday.
-    static func initial(_ state: DateTurnState?) -> DateTurnSettings {
+    nonisolated static func initial(_ state: DateTurnState?) -> DateTurnSettings {
         let me = state?.me ?? .owner
         let next = thisWeek.adding(weeks: 1)
         guard var held = state?.settings else {

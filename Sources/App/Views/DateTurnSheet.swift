@@ -155,6 +155,16 @@ struct DateTurnSheet: View {
                             .underline()
                             .foregroundStyle(Theme.accentText)
                             .frame(minHeight: 44)
+                            // On the link, not the sheet: iOS 26 points the popover at what it sits on.
+                            .confirmationDialog("Hand the turn to \(partnerName)?", isPresented: $confirmingHandOver,
+                                                titleVisibility: .visible) {
+                                Button("Hand it to \(partnerName)") {
+                                    act { await model.handOverDateTurn(turn: turn.number) }
+                                }
+                                Button("Cancel", role: .cancel) {}
+                            } message: {
+                                Text("It becomes \(partnerName)'s turn this week, and \(partnerName) gets the reminder. Yours comes back after \(partnerName)'s planned one.")
+                            }
                     }
                 }
                 .disabled(working)
@@ -163,14 +173,6 @@ struct DateTurnSheet: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
             .containerRelativeFrame(.horizontal)
-        }
-        .confirmationDialog("Hand the turn to \(partnerName)?", isPresented: $confirmingHandOver, titleVisibility: .visible) {
-            Button("Hand it to \(partnerName)") {
-                act { await model.handOverDateTurn(turn: turn.number) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("It becomes \(partnerName)'s turn this week, and \(partnerName) gets the reminder. Yours comes back after \(partnerName)'s planned one.")
         }
     }
 

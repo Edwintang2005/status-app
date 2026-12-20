@@ -15,7 +15,7 @@ enum DateTurnBanner {
         let state = snapshot.dateTurnState(me: me, now: now, calendar: calendar)
         var chosen: (PushBannerPolicy.Row, PushBannerPolicy.Plan)?
         let plan = { (body: String) in
-            PushBannerPolicy.Plan(title: name, body: body, thread: thread, volume: .active,
+            PushBannerPolicy.Plan(title: name, body: body, thread: thread, volume: .active, sound: true,
                                   category: NotificationCategory.dateTurnNews)
         }
 

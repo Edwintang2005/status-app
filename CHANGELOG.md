@@ -23,7 +23,7 @@ Version 1.9 ([RELEASE-1.9.md](Documentation/RELEASE-1.9.md)).
   the notification service alike, with a once-only catch-up when none rang.
   The partner hears "Sam started date turns 🗓️", "Sam turned off date turns",
   a settings change, or "It's your turn this week", at their own "Date turns"
-  level (silent by default). Planning and handing over work from the banner.
+  level (with sound by default). Planning and handing over work from the banner.
 - **A run of hearts says so.** Three or more in a row read "is really thinking
   of you ❤️‍🔥", replace the run's earlier banners, and break through a Focus
   once per run. A 1.8 sender's hearts read as before.
@@ -49,6 +49,9 @@ Version 1.9 ([RELEASE-1.9.md](Documentation/RELEASE-1.9.md)).
   turns date turns off for both of you, confirmed like the Turn off row and
   told to Sam the same way; there's no paused state. Fancy dates on their own
   still run.
+- **Date-turn confirmations point at what opened them.** Start, Turn off and
+  the hand-over asked from the middle of the screen on iOS 26; each now comes
+  from its own row.
 - Version 1.9, build 156.
 
 ### 19 December 2026

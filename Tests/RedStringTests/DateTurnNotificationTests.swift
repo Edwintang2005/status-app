@@ -75,6 +75,8 @@ final class DateTurnNotificationTests: XCTestCase {
         let decided = decide(&snapshot, at: noon("2027-01-04"))
         XCTAssertEqual(decided.row, .dateTurnSettings)
         XCTAssertEqual(decided.plan.body, "changed date turns to \(DateTurnBanner.summary(.fortnightly))")
+        XCTAssertTrue(decided.plan.sound, "the subscription is silent: the partner's news adds the sound")
+        XCTAssertFalse(decided.plan.limited(to: .silent).sound, "unless the receiver chose silent")
         snapshot.datePlanTheirs?.settings = .notUnderstood(rev: 3)
         XCTAssertEqual(decide(&snapshot, at: noon("2027-01-04")).plan.body,
                        "changed date turns in a newer version — update Red String to see the change")
@@ -121,12 +123,12 @@ final class DateTurnNotificationTests: XCTestCase {
         XCTAssertEqual(decided.row, .otherDevice)
     }
 
-    func testTheDateTurnsLevelIsSilentByDefault() {
-        XCTAssertEqual(NotificationPreferences().level(for: .dateTurns), .silent)
+    func testTheDateTurnsLevelSoundsByDefault() {
+        XCTAssertEqual(NotificationPreferences().level(for: .dateTurns), .sound)
         XCTAssertEqual(PushBannerPolicy.Push(subscriptionID: CloudSync.SubscriptionID.dateTurns), .dateTurns)
         XCTAssertTrue(CloudSync.SubscriptionID.all.contains(CloudSync.SubscriptionID.dateTurns))
         let legacy = try? JSONDecoder.shared.decode(NotificationPreferences.self, from: Data(#"{"hearts":"list"}"#.utf8))
-        XCTAssertEqual(legacy?.dateTurns, .silent)
+        XCTAssertEqual(legacy?.dateTurns, .sound)
     }
 
     // MARK: Reminders

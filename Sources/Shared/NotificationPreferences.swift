@@ -25,8 +25,8 @@ struct NotificationPreferences: Codable, Equatable, Sendable {
     var hearts: Level = .sound
     var pictures: Level = .sound
     var voiceMemos: Level = .sound
-    /// The `dateplan-alerts` push and the "your week" reminders: a banner, no sound, by default.
-    var dateTurns: Level = .silent
+    /// The `dateplan-alerts` push and the "your week" reminders.
+    var dateTurns: Level = .sound
 
     init() {}
 
@@ -39,7 +39,7 @@ struct NotificationPreferences: Codable, Equatable, Sendable {
         hearts = level(.hearts)
         pictures = level(.pictures)
         voiceMemos = level(.voiceMemos)
-        dateTurns = (try? container.decodeIfPresent(Level.self, forKey: .dateTurns)) ?? .silent
+        dateTurns = level(.dateTurns)
     }
 
     func level(forMoment kind: Moment.Kind) -> Level {
