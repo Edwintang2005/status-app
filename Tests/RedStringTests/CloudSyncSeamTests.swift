@@ -42,6 +42,54 @@ final class CloudSyncSeamTests: XCTestCase {
 
     private var storedToken: Data? { store.changeToken(for: tokenKey) }
 
+    // MARK: Hearts
+
+    private var nudgeID: CKRecord.ID { CKRecord.ID(recordName: PairRole.owner.nudgeRecordName, zoneID: Fixtures.zone) }
+
+    private func heart(count: Int, burst: Int?, at sentAt: Date) -> CKRecord {
+        let record = CKRecord(recordType: CloudSync.RecordType.nudge, recordID: nudgeID)
+        record[CloudSync.Field.count] = count as CKRecordValue
+        record[CloudSync.Field.sentAt] = sentAt as CKRecordValue
+        record[CloudSync.Field.burst] = burst.map { $0 as CKRecordValue }
+        record[CloudSync.Field.burstAt] = burst.map { _ in sentAt as CKRecordValue }
+        return record
+    }
+
+    /// Written, then read back as a receiver would.
+    func testHeartsWithinTheGapCarryTheirPlaceInOneRun() {
+        let record = CKRecord(recordType: CloudSync.RecordType.nudge, recordID: nudgeID)
+        for (offset, count, place) in [(0.0, 1, 1), (4, 2, 2), (19, 3, 3), (35, 4, 1)] {
+            let sent = CloudSync.writeHeart(on: record, after: CloudSync.lastHeart(on: record), at: Fixtures.date(offset))
+            XCTAssertEqual(sent.count, count)
+            XCTAssertEqual(sent.burst, place, "at \(offset)")
+            XCTAssertEqual(CloudSync.heartBurst(of: record), place, "burstAt is this save's")
+        }
+    }
+
+    /// The cached copy holds no fields, so the run comes from the cache; our
+    /// other device's heart, read in a delta, is part of it.
+    func testTheCachedCopyCarriesTheRunOn() async throws {
+        await sync.cacheNudgeRecord(heart(count: 5, burst: 2, at: Fixtures.t0))
+        let cached = try XCTUnwrap(store.nudgeRecordCache)
+        XCTAssertEqual(cached.count, 5)
+        let copy = CKRecord(recordType: CloudSync.RecordType.nudge, recordID: nudgeID)
+        copy[CloudSync.Field.count] = cached.count as CKRecordValue
+        let sent = CloudSync.writeHeart(on: copy, after: (cached.burst, cached.sentAt), at: Fixtures.date(5))
+        XCTAssertEqual(sent.count, 6)
+        XCTAssertEqual(sent.burst, 3)
+    }
+
+    /// A 1.8 save leaves an old place behind; a 1.9 one writes 0. Either starts afresh.
+    func testAnOlderBuildsHeartStartsTheRunAgain() {
+        let stale = heart(count: 5, burst: 4, at: Fixtures.t0)
+        stale[CloudSync.Field.sentAt] = Fixtures.date(5) as CKRecordValue
+        for record in [stale, heart(count: 5, burst: 0, at: Fixtures.date(5))] {
+            let sent = CloudSync.writeHeart(on: record, after: CloudSync.lastHeart(on: record), at: Fixtures.date(9))
+            XCTAssertEqual(sent.count, 6)
+            XCTAssertEqual(sent.burst, 1)
+        }
+    }
+
     // MARK: Refresh
 
     /// The delta is filed, its news owed a banner, and only then the token kept.

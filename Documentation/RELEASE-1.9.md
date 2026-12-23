@@ -398,9 +398,14 @@ fixed now:
   run may break through Focus once (watermark: its identity), outside the
   10-minute `nudgeBreakthroughInterval`, still capped by the receiver's
   preference.
-- **2.0 sends**: inside `claimNudgeCooldown`'s `mutate`, the last send time and
-  the current run's length (`Snapshot.nudgeRun`) give the next `burst`; in-app
-  a bigger haptic and `HeartBurst`.
+- **2.0 sends** (built): the next `burst` comes from the heart being saved over,
+  its place and time kept in `nudgeRecordCache` (invariant 7), not from a run
+  kept beside the cooldown; in-app a bigger haptic and `HeartBurst(strong:)`.
+- **2.0's run gap is 15 s**, not 60 (`heartRunGap`, sender and receiver): the
+  sender decides the place, so 1.9 reads it unchanged, but it takes a run
+  starting within 60 s of the last as the same one: no second breakthrough.
+- **2.0 receivers** make only a strong run time-sensitive; an ordinary heart is
+  a normal alert with sound, and `nudgeBreakthroughInterval` is gone.
 - Older receivers ignore both: ordinary hearts. Tests: `PushBannerPolicyTests`
   (a stale `burst` with a mismatched `burstAt` ignored), `IngestTests`
   (clamp), `AnnouncementPolicyTests` (one breakthrough per run, a run's

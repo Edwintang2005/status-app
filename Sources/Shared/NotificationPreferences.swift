@@ -13,7 +13,7 @@ struct NotificationPreferences: Codable, Equatable, Sendable {
         case list
         /// A banner with no sound, never breaking through Focus.
         case silent
-        /// As sent: a banner and a sound (a fresh heart may break through Focus).
+        /// As sent: a banner and a sound (a fresh run of hearts may break through Focus).
         case sound
 
         static func < (lhs: Level, rhs: Level) -> Bool {

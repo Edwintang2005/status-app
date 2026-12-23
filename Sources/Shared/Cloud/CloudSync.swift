@@ -542,7 +542,7 @@ actor CloudSync: AppBackend {
         return payload
     }
 
-    /// A run of hearts ends at this place; the 2.0 sender stops there too.
+    /// The highest place in a run of hearts, sent or read.
     static let heartBurstCap = 50
 
     /// The record's `burst`, clamped, only when it was written by the save that

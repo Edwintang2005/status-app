@@ -249,7 +249,6 @@ final class SnapshotCodableTests: XCTestCase {
         snapshot.lastNudgeIssuedAt = Fixtures.date(2)
         snapshot.myStatusPublished = false
         snapshot.myStatusLoggedAt = Fixtures.date(4)
-        snapshot.lastBreakthroughNudgeAt = Fixtures.date(5)
         snapshot.latestPartnerMoment = moment
         snapshot.latestOwnMoment = own
         snapshot.lastNotifiedMomentID = moment.id

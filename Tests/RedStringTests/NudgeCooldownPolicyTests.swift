@@ -77,4 +77,19 @@ final class NudgeCooldownPolicyTests: XCTestCase {
         XCTAssertFalse(NudgeCooldownPolicy.releaseAbandoned(startedAt: started, in: &snapshot, now: now))
         XCTAssertNil(snapshot.lastNudgeFailedAt)
     }
+
+    // MARK: Runs
+
+    func testAHeartsPlaceFollowsTheOneBefore() {
+        func place(_ burst: Int?, _ sentAt: Date?, _ now: Date) -> Int {
+            AnnouncementPolicy.nextHeartPlace(after: burst, sentAt: sentAt, now: now)
+        }
+        let gap = AnnouncementPolicy.heartRunGap
+        XCTAssertEqual(place(nil, nil, Fixtures.t0), 1, "the first ever")
+        XCTAssertEqual(place(2, Fixtures.t0, Fixtures.date(gap)), 3)
+        XCTAssertEqual(place(2, Fixtures.t0, Fixtures.date(gap + 1)), 1)
+        XCTAssertEqual(place(0, Fixtures.t0, Fixtures.date(5)), 1, "1.9 counted no runs")
+        XCTAssertEqual(place(CloudSync.heartBurstCap, Fixtures.t0, Fixtures.date(5)), CloudSync.heartBurstCap)
+        XCTAssertEqual(place(4, Fixtures.date(3600), Fixtures.t0), 1, "a time far ahead is no run")
+    }
 }

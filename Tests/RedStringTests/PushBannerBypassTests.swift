@@ -68,6 +68,7 @@ final class PushBannerBypassTests: XCTestCase {
         XCTAssertEqual(outcome, .worded)
         XCTAssertEqual(banner.title, AppConfig.appName)
         XCTAssertEqual(banner.categoryIdentifier, "", "no heart to send back")
+        XCTAssertNotEqual(banner.body, CloudSync.GenericAlert.nudge, "an ex's heart must not read as one")
         XCTAssertNil(banner.sound)
         XCTAssertEqual(banner.interruptionLevel, .passive)
         XCTAssertFalse(PushBannerPolicy.Bypass.unpaired.widgetNeedsFetch, "nothing to fetch")

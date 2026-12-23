@@ -428,6 +428,7 @@ struct DemoBackend: AppBackend {
             snapshot.lastNudgeIssuedAt = now
             var mine = snapshot.mine ?? .initial(displayName: "")
             mine.nudgeCount += 1
+            mine.nudgeBurst = AnnouncementPolicy.nextHeartPlace(after: mine.nudgeBurst, sentAt: mine.lastNudgeAt, now: now)
             mine.lastNudgeAt = now
             snapshot.mine = mine
             claimed = true

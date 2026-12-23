@@ -84,7 +84,13 @@ class FakeBackend: SyncBackend, @unchecked Sendable {
             return refreshQueue.isEmpty ? refreshResult : refreshQueue.removeFirst()
         }
     }
-    @discardableResult func sendNudge() async throws -> Bool { true }
+    /// What the store holds once a heart is sent (`mine.nudgeBurst`, say).
+    var duringNudge: (@Sendable () async -> Void)?
+    @discardableResult func sendNudge() async throws -> Bool {
+        await duringNudge?()
+        try check("sendNudge")
+        return true
+    }
     func send(_ moment: Moment, progress: @escaping @Sendable (Double) -> Void) async throws {
         await duringSend?(moment.id)
         try check("send")

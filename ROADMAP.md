@@ -58,7 +58,7 @@ it, field by field: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
 - **`DatePlan` record** (new type, visible subscription `dateplan-alerts`,
   quiet by default, one per side; whose turn to plan a date — built in 1.9):
   encrypted `settings` (JSON), `events` (JSON), `joinedAt`.
-- `Nudge`: plaintext `burst`, `burstAt` (super nudge; 1.9 receives it).
+- `Nudge`: plaintext `burst`, `burstAt` (super nudge; received in 1.9, sending built for 2.0).
 - **A7** more than one date, with **A8** birthdays inside it (More for your
   date): `Dates`, one per side, one encrypted JSON `entries` field. Entry
   shape and who may edit still to design in 2.0; its deletes should carry the
@@ -227,20 +227,6 @@ push and screens: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
 
 **Later:** "pause date turns until…" for holidays (pushes cover it meanwhile);
 a short history in Settings — who planned when, which were fancy.
-
-### Super nudge — escalate when they spam the heart (S–M) ★★ — 2.0 (fields and receiving in 1.9)
-When one side taps the heart repeatedly in a short window, the other side gets
-one *stronger* notification instead of a stack of identical ones.
-- **Detect on the sender**: in `CloudSync.sendNudge`, track the current run in
-  `Snapshot` (each heart within 60 s of the one before) and write the heart's
-  place in it as `burst`, with `burstAt`; a run of 3 or more is a burst.
-- **Render on the receiver**: `PushBannerPolicy.decide` (the NSE's nudge row) and
-  `NotificationManager.postNudge` read `burst` and swap wording ("is REALLY
-  thinking of you ❤️‍🔥"), keep `.timeSensitive`, optionally a distinct sound.
-  In-app: bigger haptic + a heart-burst animation (reuse `CelebrationOverlay`
-  machinery at lower intensity).
-- Watermark logic is unchanged — a burst is still just a count increase.
-- Schema: plaintext `burst` and `burstAt` on `Nudge`, deployed and received in 1.9; exact meaning in [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md) §3.
 
 ### "Me too" (S) ★★
 One tap on the partner card to take their status as your own ("😴 too").

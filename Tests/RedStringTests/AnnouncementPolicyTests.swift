@@ -232,24 +232,18 @@ final class AnnouncementPolicyTests: XCTestCase {
 
     // MARK: Nudge interruption
 
-    func testNudgeBreaksThroughFocusOncePerInterval() {
+    func testAnOrdinaryHeartNeverBreaksThroughFocus() {
         var snapshot = Snapshot.empty
-        let now = Fixtures.t0
-        let first = AnnouncementPolicy.nudgeInterruption(sentAt: now, in: &snapshot, now: now)
-        XCTAssertEqual(first, .init(stale: false, breaksThroughFocus: true))
-        let repeatTap = AnnouncementPolicy.nudgeInterruption(sentAt: now.addingTimeInterval(20), in: &snapshot,
-                                                             now: now.addingTimeInterval(20))
-        XCTAssertEqual(repeatTap, .init(stale: false, breaksThroughFocus: false), "a burst can't keep piercing Focus")
-        let later = now.addingTimeInterval(AppConfig.nudgeBreakthroughInterval + 1)
-        XCTAssertTrue(AnnouncementPolicy.nudgeInterruption(sentAt: later, in: &snapshot, now: later).breaksThroughFocus)
+        XCTAssertEqual(AnnouncementPolicy.nudgeInterruption(sentAt: Fixtures.t0, in: &snapshot, now: Fixtures.t0),
+                       .init(stale: false, breaksThroughFocus: false))
     }
 
-    func testLateNudgeIsStaleAndQuiet() {
+    func testALateStrongHeartIsStaleAndKeepsItsRunsBreakthrough() {
         var snapshot = Snapshot.empty
         let now = Fixtures.t0
-        let late = AnnouncementPolicy.nudgeInterruption(sentAt: now.addingTimeInterval(-3600), in: &snapshot, now: now)
+        let late = AnnouncementPolicy.nudgeInterruption(sentAt: now.addingTimeInterval(-3600), run: 7, in: &snapshot, now: now)
         XCTAssertEqual(late, .init(stale: true, breaksThroughFocus: false))
-        XCTAssertNil(snapshot.lastBreakthroughNudgeAt, "a stale one doesn't use up the breakthrough")
+        XCTAssertNil(snapshot.lastBreakthroughHeartRun)
     }
 
     func testFutureWatermarkDoesNotSilenceStatuses() {

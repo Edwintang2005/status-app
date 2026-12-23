@@ -8,7 +8,7 @@ enum NotificationsNotice: String, Equatable, Sendable {
     /// Allowed, but every way of showing one is off — no banner, Lock Screen or
     /// Notification Center: hearts arrive and nobody sees them.
     case bannersOff
-    /// Time Sensitive is off, so a heart waits out a Focus.
+    /// Time Sensitive is off, so a run of hearts waits out a Focus.
     case focusBlocked
 
     /// `notDetermined` shows nothing: the prompt is still to come (pairing asks).

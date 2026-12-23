@@ -146,7 +146,7 @@ final class FreshStartOutboxTests: XCTestCase {
         index.insert([Fixtures.moment("landedEarly", at: Fixtures.date(100), fromMe: true, uploaded: false)])
         backend.clearZone = FreshStartPolicy.Zone(momentsBefore: ["landedEarly"])
         let outbox = outbox!
-        let retried = Box()
+        let retried = Box<Bool?>(nil)
         backend.duringClear = {
             Task { @MainActor in retried.value = await outbox.retryPendingUploads(automatic: false) }
         }
@@ -172,16 +172,5 @@ final class FreshStartOutboxTests: XCTestCase {
         XCTAssertFalse(asked)
         await outbox.advanceFreshStart()
         XCTAssertTrue(backend.freshStartIntents.isEmpty)
-    }
-}
-
-/// What a retry started from inside the fake backend answered.
-private final class Box: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: Bool?
-
-    var value: Bool? {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
     }
 }

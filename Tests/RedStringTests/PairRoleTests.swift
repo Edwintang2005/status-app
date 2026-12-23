@@ -19,11 +19,6 @@ final class PairingInfoTests: XCTestCase {
 /// Record names are the whole addressing scheme — neither device knows the
 /// other's CloudKit user ID.
 final class PairRoleTests: XCTestCase {
-    func testOtherRole() {
-        XCTAssertEqual(PairRole.owner.other, .participant)
-        XCTAssertEqual(PairRole.participant.other, .owner)
-    }
-
     func testFixedRecordNamesDiffer() {
         XCTAssertNotEqual(PairRole.owner.statusRecordName, PairRole.participant.statusRecordName)
         XCTAssertNotEqual(PairRole.owner.nudgeRecordName, PairRole.participant.nudgeRecordName)

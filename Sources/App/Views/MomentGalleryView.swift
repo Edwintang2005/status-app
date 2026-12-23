@@ -900,12 +900,16 @@ struct HeartBackButton: View {
     @Environment(AppModel.self) private var model
     @State private var remaining: TimeInterval = 0
     @State private var burstCount = 0
+    @State private var strongCount = 0
 
     var body: some View {
         Button {
             Task {
                 // Only a heart that went: a refused tap (the cooldown) sends nothing.
-                if await model.sendNudge() == true, bursts { burstCount += 1 }
+                let strongBefore = model.strongHeartsSent
+                if await model.sendNudge() == true, bursts {
+                    if model.strongHeartsSent > strongBefore { strongCount += 1 } else { burstCount += 1 }
+                }
                 afterSending()
             }
         } label: {
@@ -919,6 +923,7 @@ struct HeartBackButton: View {
         .disabled(remaining > 0 || !model.canNudge || model.isSendingNudge)
         .nudgeCooldown(after: model.snapshot.lastNudgeSentAt, remaining: $remaining)
         .overlay(alignment: .top) { HeartBurst(trigger: burstCount) }
+        .overlay(alignment: .top) { HeartBurst(trigger: strongCount, strong: true) }
     }
 
     private var styled: AnyButtonStyle {

@@ -253,12 +253,11 @@ final class DateTurnNotificationTests: XCTestCase {
     func testAStrongRunBreaksThroughFocusOnce() {
         var snapshot = Snapshot.empty
         let now = Fixtures.t0
-        XCTAssertTrue(AnnouncementPolicy.nudgeInterruption(sentAt: now, in: &snapshot, now: now).breaksThroughFocus)
-        XCTAssertFalse(AnnouncementPolicy.nudgeInterruption(sentAt: now, in: &snapshot, now: now).breaksThroughFocus,
-                       "inside the interval")
         XCTAssertTrue(AnnouncementPolicy.nudgeInterruption(sentAt: now, run: 7, in: &snapshot, now: now).breaksThroughFocus,
                       "a strong run, once")
         XCTAssertFalse(AnnouncementPolicy.nudgeInterruption(sentAt: now, run: 7, in: &snapshot, now: now).breaksThroughFocus)
+        XCTAssertTrue(AnnouncementPolicy.nudgeInterruption(sentAt: now, run: 12, in: &snapshot, now: now).breaksThroughFocus,
+                      "the next run may again")
     }
 
     func testTheHeartRowSaysAStrongRunAndReplacesItsBanners() {
@@ -274,6 +273,7 @@ final class DateTurnNotificationTests: XCTestCase {
         XCTAssertEqual(decided.row, .strongHeart)
         XCTAssertEqual(decided.plan.body, "is really thinking of you ❤️‍🔥")
         XCTAssertEqual(decided.plan.replacesHeartRun, 7)
+        XCTAssertEqual(decided.plan.volume, .timeSensitive)
         // A stale place (`burstAt` didn't match, so not honoured): an ordinary heart.
         theirs.nudgeCount = 11
         theirs.nudgeBurst = nil
@@ -282,6 +282,7 @@ final class DateTurnNotificationTests: XCTestCase {
                                                now: Fixtures.t0, filterEnabled: false)
         XCTAssertEqual(plain.row, .heart)
         XCTAssertNil(plain.plan.replacesHeartRun)
+        XCTAssertEqual(plain.plan.volume, .active)
     }
 }
 

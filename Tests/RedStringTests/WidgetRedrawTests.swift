@@ -47,7 +47,6 @@ final class WidgetRedrawTests: XCTestCase {
             "lastNudgeIssuedAt": (true, { $0.lastNudgeIssuedAt = later }),
             "myStatusPublished": (true, { $0.myStatusPublished = false }),
             "myStatusLoggedAt": (false, { $0.myStatusLoggedAt = later }),
-            "lastBreakthroughNudgeAt": (false, { $0.lastBreakthroughNudgeAt = later }),
             "latestPartnerMoment": (false, { $0.latestPartnerMoment = other }),
             "latestOwnMoment": (false, { $0.latestOwnMoment = other }),
             "lastNotifiedMomentID": (false, { $0.lastNotifiedMomentID = "o1" }),

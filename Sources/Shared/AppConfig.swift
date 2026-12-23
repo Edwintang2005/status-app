@@ -55,10 +55,8 @@ enum AppConfig {
     /// and no key depends on it (unlike a status's `wordsAt`), so it's held tight.
     static let momentClockLeeway: TimeInterval = 2 * 60
     /// A nudge older than this on arrival is worded "earlier" and never breaks
-    /// through Focus; at most one nudge per interval does. Generous, because the
-    /// age is judged on the sender's clock against this phone's.
+    /// through Focus. Generous, because the age is judged on the sender's clock against this phone's.
     static let nudgeStaleAfter: TimeInterval = 15 * 60
-    static let nudgeBreakthroughInterval: TimeInterval = 10 * 60
 
     /// How long the lock-screen heart admits a failed nudge (a slashed heart)
     /// before quietly offering itself again. Long enough to still be there at

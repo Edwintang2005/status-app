@@ -213,9 +213,10 @@ targets:
         INFOPLIST_FILE: Sources/Share/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: Sources/Share/Resources/RedStringShare.entitlements
 
-  # Unit tests over Sources/Shared, compiled straight into the bundle — no host
-  # app, so no signing and no App Group: the stores under test take injected
-  # files or a throwaway UserDefaults suite. App-target logic isn't covered here.
+  # Unit tests over Sources/Shared and Sources/App (minus its `@main` entry),
+  # compiled straight into one bundle — no host app, so no signing and no App
+  # Group: the stores under test take injected files or a throwaway UserDefaults
+  # suite, never `.shared`. One bundle, so both folders compile for tests once.
   RedStringTests:
     type: bundle.unit-test
     platform: iOS
@@ -224,34 +225,16 @@ targets:
         # Only the accent colour's catalogue, which no test reads.
         excludes:
           - "Resources/**"
-      - path: Tests/RedStringTests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.edwintang.redstring.tests
-        TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: YES
-
-  # `AppModel` and its sub-models over fakes, with no host app: `Sources/App`
-  # minus its `@main` entry and resources. Unsigned like `RedStringTests`, so
-  # CI runs it too. Everything is injected — never a `.shared` store here.
-  RedStringAppTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: Sources/Shared
-        excludes:
-          - "Resources/**"
       - path: Sources/App
         excludes:
           - "Resources/**"
           - "RedStringApp.swift"
       - path: Sources/Widget/SendNudgeIntent.swift
+      - path: Tests/RedStringTests
       - path: Tests/RedStringAppTests
-      - path: Tests/RedStringTests/TestSupport.swift
-      - path: Tests/RedStringTests/FakeBackend.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.edwintang.redstring.apptests
+        PRODUCT_BUNDLE_IDENTIFIER: com.edwintang.redstring.tests
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
 
@@ -280,14 +263,12 @@ schemes:
         RedStringWidgetExtension: all
         RedStringNotificationService: all
         RedStringTests: [test]
-        RedStringAppTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - RedStringTests
-        - RedStringAppTests
     archive:
       config: Release
   RedStringUITests:

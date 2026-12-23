@@ -4,10 +4,26 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-Version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
+For 2.0 from 23 December; version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
 day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 23 December 2026
+
+For 2.0; no schema change, it was deployed with 1.9.
+
+- **Super nudges.** Tap the heart three times or more, each within 15 seconds
+  of the last, and Sam's phone says you're "really thinking of" them ❤️‍🔥 (1.9
+  can already read it). On both phones, with the app open, it's a heartbeat
+  haptic and a bigger rise of hearts. A heart that didn't send doesn't count;
+  one from your iPad does.
+- **Only a super nudge goes through Focus**, once per run. A single heart is now
+  an ordinary notification with its sound; it used to break through once every
+  ten minutes. Home's note about Time Sensitive being off says so.
+- **One unit-test bundle.** The app's sources compile for tests once, not twice
+  over for the shared half: about an eighth less build work. Seven tests that
+  only repeated others are gone.
 
 ### 20 December 2026
 

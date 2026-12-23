@@ -187,6 +187,8 @@ final class AppModel {
     /// A heart is on its way. The app's nudge has no deadline (its cooldown
     /// release lives in `CloudSync.sendNudge`), so the button holds still meanwhile.
     private(set) var isSendingNudge = false
+    /// Hearts sent from the third of a run on: the screens' cue for the bigger burst.
+    private(set) var strongHeartsSent = 0
     /// `wordsAt` of the partner status whose filter-hidden words were revealed
     /// here — until they change it.
     var revealedPartnerWordsAt: Date?
@@ -822,11 +824,16 @@ final class AppModel {
         defer { isSendingNudge = false }
         do {
             let sent = try await backend.sendNudge()
+            reload()
             if sent {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                if AnnouncementPolicy.isStrongHeart(snapshot.mine?.nudgeBurst) {
+                    strongHeartsSent += 1
+                    HeartBurst.beat()
+                } else {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                }
                 AccessibilityNotification.Announcement(String(localized: "Heart sent")).post()
             }
-            reload()
             return sent ? true : nil
         } catch {
             // `CloudSync.sendNudge` stamped `lastNudgeFailedAt`: the heart itself

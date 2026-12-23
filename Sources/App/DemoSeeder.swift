@@ -12,10 +12,11 @@ enum DemoSeeder {
 
     /// `REDSTRING_DEMO_ARRIVALS=1`: Sam's status lands 4 s after launch and a heart
     /// 4 s after that; `=2` goes on, 4 s apart, to a photo and Sam's "Seen" on your
-    /// beach photo — so the arrival animations can be watched and recorded.
+    /// beach photo — so the arrival animations can be watched and recorded. `=3` is
+    /// `=1` with the heart the third of a run.
     @MainActor static func scheduleArrivalsIfRequested() {
         let staged = ProcessInfo.processInfo.environment["REDSTRING_DEMO_ARRIVALS"]
-        guard DemoMode.isActive, staged == "1" || staged == "2" else { return }
+        guard DemoMode.isActive, let staged, ["1", "2", "3"].contains(staged) else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(4))
             arrive { theirs, now in
@@ -28,6 +29,8 @@ enum DemoSeeder {
             arrive { theirs, now in
                 theirs.nudgeCount += 1
                 theirs.lastNudgeAt = now
+                // "3": the third of a run, so the strong heart's burst shows.
+                if staged == "3" { theirs.nudgeBurst = AnnouncementPolicy.strongHeartRun }
             }
             guard staged == "2" else { return }
             try? await Task.sleep(for: .seconds(4))

@@ -78,8 +78,10 @@ private struct MomentArrival: ViewModifier {
 }
 
 /// Hearts rising from a button that just sent one: something left your hands.
+/// `strong` is a run's (three hearts or more, sent or received): more, bigger, higher.
 struct HeartBurst: View {
     let trigger: Int
+    var strong = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Rise {
@@ -90,11 +92,26 @@ struct HeartBurst: View {
 
     /// Each heart's sideways drift and size; they leave one after another.
     private static let hearts: [(drift: CGFloat, size: CGFloat)] = [(-26, 16), (0, 24), (24, 18)]
+    private static let strongHearts: [(drift: CGFloat, size: CGFloat)] =
+        [(0, 40), (-52, 24), (46, 28), (-96, 18), (92, 20), (-24, 30), (28, 22)]
+
+    private var hearts: [(drift: CGFloat, size: CGFloat)] { strong ? Self.strongHearts : Self.hearts }
+    private var rise: CGFloat { strong ? -120 : -60 }
+
+    /// A strong heart's haptic: two heavy taps, a heartbeat.
+    @MainActor static func beat() {
+        let generator = UIImpactFeedbackGenerator(style: .heavy)
+        generator.impactOccurred()
+        Task {
+            try? await Task.sleep(for: .milliseconds(160))
+            generator.impactOccurred(intensity: 0.8)
+        }
+    }
 
     var body: some View {
         if !reduceMotion {
             ZStack {
-                ForEach(Self.hearts.indices, id: \.self) { index in
+                ForEach(hearts.indices, id: \.self) { index in
                     heart(index)
                 }
             }
@@ -104,14 +121,15 @@ struct HeartBurst: View {
     }
 
     private func heart(_ index: Int) -> some View {
-        let heart = Self.hearts[index]
+        let heart = hearts[index]
+        let rise = rise
         let delay = Double(index) * Theme.Motion.stagger
         return Image(systemName: "heart.fill")
             .font(.system(size: heart.size))
             .foregroundStyle(Theme.accent)
             .keyframeAnimator(initialValue: Rise(), trigger: trigger) { view, value in
                 view.opacity(value.opacity)
-                    .offset(x: heart.drift * value.lift / -60, y: value.lift)
+                    .offset(x: heart.drift * value.lift / rise, y: value.lift)
                     .scaleEffect(value.scale)
             } keyframes: { _ in
                 KeyframeTrack(\.opacity) {
@@ -122,7 +140,7 @@ struct HeartBurst: View {
                 }
                 KeyframeTrack(\.lift) {
                     LinearKeyframe(0, duration: delay)
-                    CubicKeyframe(-60, duration: 0.95)
+                    CubicKeyframe(rise, duration: 0.95)
                 }
                 KeyframeTrack(\.scale) {
                     LinearKeyframe(0.6, duration: delay)

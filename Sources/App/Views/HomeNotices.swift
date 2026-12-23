@@ -146,7 +146,7 @@ struct HomeNoticeView: View, Equatable {
         switch problem {
         case .off: "Notifications are off"
         case .bannersOff: "Banners are off"
-        case .focusBlocked: "Hearts wait out your Focus"
+        case .focusBlocked: "Runs of hearts wait out your Focus"
         }
     }
 
@@ -154,7 +154,7 @@ struct HomeNoticeView: View, Equatable {
         switch problem {
         case .off: "You won't know when \(partnerName) sends a heart, a status or a moment until you open the app. Turn notifications on for \(AppConfig.appName) in Settings."
         case .bannersOff: "\(partnerName)'s hearts and moments arrive silently in Notification Center. Turn on banners for \(AppConfig.appName) in Settings."
-        case .focusBlocked: "Time Sensitive notifications are off for \(AppConfig.appName), so a heart from \(partnerName) waits until a Focus ends."
+        case .focusBlocked: "Time Sensitive notifications are off for \(AppConfig.appName), so even three hearts in a row from \(partnerName) wait until a Focus ends."
         }
     }
 }

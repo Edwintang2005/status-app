@@ -90,6 +90,30 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.history.isEmpty)
         XCTAssertNil(model.invite.url)
     }
+
+    // MARK: Hearts
+
+    func testOnlyARunsThirdHeartOnCuesTheBiggerBurst() async {
+        let (model, backend, stores) = makeModel()
+        for place in 1...4 {
+            backend.duringNudge = {
+                await MainActor.run {
+                    _ = stores.shared.mutate {
+                        var mine = Fixtures.status()
+                        mine.nudgeBurst = place
+                        $0.mine = mine
+                    }
+                }
+            }
+            let sent = await model.sendNudge()
+            XCTAssertEqual(sent, true)
+            XCTAssertEqual(model.strongHeartsSent, max(0, place - 2))
+        }
+        backend.fail("sendNudge", with: CKError(.networkUnavailable), times: 1)
+        let failed = await model.sendNudge()
+        XCTAssertEqual(failed, false)
+        XCTAssertEqual(model.strongHeartsSent, 2, "a heart that didn't go celebrates nothing")
+    }
 }
 
 /// The milestone day on Home (A1).

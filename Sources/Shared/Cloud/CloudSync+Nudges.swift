@@ -31,10 +31,11 @@ extension CloudSync {
                                        zoneID: zoneID(for: pairing))
 
             return try await withZoneRecovery(pairing) {
-                let next = try await saveNudge(to: recordID, in: database, at: now)
+                let sent = try await saveNudge(to: recordID, in: database, at: now)
                 await MainActor.run {
                     _ = store.mutate { snapshot in
-                        snapshot.mine?.nudgeCount = next
+                        snapshot.mine?.nudgeCount = sent.count
+                        snapshot.mine?.nudgeBurst = sent.burst
                         snapshot.mine?.lastNudgeAt = now
                         snapshot.lastNudgeFailedAt = nil
                     }
@@ -60,38 +61,33 @@ extension CloudSync {
         }
     }
 
-    /// Increments and saves the nudge record; returns the new count. Built on
+    /// Increments and saves the nudge record; returns what it wrote. Built on
     /// the cached copy (`SharedStore.nudgeRecordCache`), so the lock-screen
     /// heart's whole send is one round trip inside its budget; a conflict hands
     /// back the server's copy to count on (invariant 16, three attempts in all),
     /// and a cached record that's gone is fetched, not read as the zone gone.
     func saveNudge(to recordID: CKRecord.ID,
                    in database: CKDatabase,
-                   at now: Date) async throws -> Int {
+                   at now: Date) async throws -> (count: Int, burst: Int) {
         var record: CKRecord
+        var last: (burst: Int?, sentAt: Date?)
         var fromCache = false
         if let cached = await MainActor.run(body: { self.stores.shared.nudgeRecordCache }),
            let copy = Self.record(fromSystemFields: cached.systemFields), copy.recordID == recordID {
             copy[Field.count] = cached.count as CKRecordValue
             record = copy
+            last = (cached.burst, cached.sentAt)
             fromCache = true
         } else {
             record = try await fetchRecord(recordID, in: database)
                 ?? CKRecord(recordType: RecordType.nudge, recordID: recordID)
+            last = Self.lastHeart(on: record)
         }
         for attempt in 1...3 {
             // The intent's deadline cancels rather than waits; the failure path
             // must get to release the cooldown before WidgetKit suspends us.
             try Task.checkCancellation()
-            // Clamped: the share lets the partner write this record too, and a
-            // planted `Int.max` would trap the increment on every tap.
-            let next = min(max(record[Field.count] as? Int ?? 0, 0), AppConfig.nudgeCountCeiling) + 1
-            record[Field.count] = next as CKRecordValue
-            record[Field.sentAt] = now as CKRecordValue
-            // 1.9 sends no runs; written on every save, the cached one too, so the
-            // place a receiver reads is always this save's (`heartBurst(of:)`).
-            record[Field.burst] = 0 as CKRecordValue
-            record[Field.burstAt] = now as CKRecordValue
+            let next = Self.writeHeart(on: record, after: last, at: now)
             do {
                 // Stamped before the hand-off, so a deadline after it never reads as a failure.
                 await MainActor.run {
@@ -99,7 +95,8 @@ extension CloudSync {
                 }
                 let saved = try await Self.saveNudgeRecord(record, in: database)
                 await MainActor.run {
-                    self.stores.shared.nudgeRecordCache = .init(systemFields: Self.systemFields(of: saved), count: next)
+                    self.stores.shared.nudgeRecordCache = .init(systemFields: Self.systemFields(of: saved), count: next.count,
+                                                                burst: next.burst, sentAt: now)
                 }
                 return next
             } catch let error as CKError where attempt < 3 && Self.isServerRecordChanged(error) {
@@ -111,13 +108,35 @@ extension CloudSync {
                 } else {
                     throw error
                 }
+                last = Self.lastHeart(on: record)
             } catch let error as CKError where fromCache && Self.isUnknownItem(error) {
                 fromCache = false
                 record = try await fetchRecord(recordID, in: database)
                     ?? CKRecord(recordType: RecordType.nudge, recordID: recordID)
+                last = Self.lastHeart(on: record)
             }
         }
         throw SyncError.saveUnconfirmed
+    }
+
+    /// The heart a record holds, for the next one's place. Read before `writeHeart` overwrites it.
+    static func lastHeart(on record: CKRecord) -> (burst: Int?, sentAt: Date?) {
+        (heartBurst(of: record), record[Field.sentAt] as? Date)
+    }
+
+    /// One more heart. All four fields on every save, the cached copy's too, so
+    /// the place a receiver reads is always this save's (`heartBurst(of:)`).
+    static func writeHeart(on record: CKRecord, after last: (burst: Int?, sentAt: Date?),
+                           at now: Date) -> (count: Int, burst: Int) {
+        // Clamped: the share lets the partner write this record too, and a
+        // planted `Int.max` would trap the increment on every tap.
+        let count = min(max(record[Field.count] as? Int ?? 0, 0), AppConfig.nudgeCountCeiling) + 1
+        let burst = AnnouncementPolicy.nextHeartPlace(after: last.burst, sentAt: last.sentAt, now: now)
+        record[Field.count] = count as CKRecordValue
+        record[Field.sentAt] = now as CKRecordValue
+        record[Field.burst] = burst as CKRecordValue
+        record[Field.burstAt] = now as CKRecordValue
+        return (count, burst)
     }
 
     /// Long-lived and never cancelled once handed over: iCloud finishes it even
@@ -175,8 +194,10 @@ extension CloudSync {
     /// the cache follows, so the next tap's save doesn't start with a conflict.
     func cacheNudgeRecord(_ record: CKRecord) async {
         let count = min(max(record[Field.count] as? Int ?? 0, 0), AppConfig.nudgeCountCeiling)
+        let last = Self.lastHeart(on: record)
         await MainActor.run {
-            self.stores.shared.nudgeRecordCache = .init(systemFields: Self.systemFields(of: record), count: count)
+            self.stores.shared.nudgeRecordCache = .init(systemFields: Self.systemFields(of: record), count: count,
+                                                        burst: last.burst, sentAt: last.sentAt)
         }
     }
 

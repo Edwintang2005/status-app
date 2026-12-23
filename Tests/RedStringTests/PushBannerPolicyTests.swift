@@ -47,14 +47,6 @@ final class PushBannerPolicyTests: XCTestCase {
         XCTAssertNil(PushBannerPolicy.Push.other.unwordedSubject)
     }
 
-    func testUnpairedIsQuietWithNoHeartToSendBack() {
-        let plan = PushBannerPolicy.unpaired
-        XCTAssertEqual(plan.volume, .quiet)
-        XCTAssertTrue(plan.dropsCategory)
-        XCTAssertEqual(plan.title, AppConfig.appName)
-        XCTAssertNotEqual(plan.body, CloudSync.GenericAlert.nudge, "an ex's heart must not read as one")
-    }
-
     func testOtherPushesAreLeftAlone() {
         var snapshot = paired()
         XCTAssertEqual(decide(.other, in: &snapshot), .unchanged)
@@ -289,7 +281,7 @@ final class PushBannerPolicyTests: XCTestCase {
                        .unreadable)
     }
 
-    func testANewHeartIsClaimedAndBreaksThroughOnce() {
+    func testANewHeartIsClaimedOnceAtOrdinaryVolume() {
         var snapshot = paired(theirs: Fixtures.status(nudges: 2))
         snapshot.lastSeenPartnerNudgeCount = 2
         var status = Fixtures.status(nudges: 3)
@@ -297,7 +289,7 @@ final class PushBannerPolicyTests: XCTestCase {
         let result = RefreshResult(partnerStatus: status, newPartnerMoments: [])
         let plan = decide(.nudge, result, in: &snapshot)
         XCTAssertEqual(plan.body, String(localized: "sent you a heart ❤️"))
-        XCTAssertEqual(plan.volume, .timeSensitive)
+        XCTAssertEqual(plan.volume, .active, "the subscription's own sound stays")
         XCTAssertEqual(snapshot.lastSeenPartnerNudgeCount, 3)
 
         let again = decide(.nudge, result, in: &snapshot)

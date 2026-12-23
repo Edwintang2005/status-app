@@ -133,11 +133,14 @@ reported or that was deleted leaves it. A full resync owes only what the server
 created since the last complete fetch, so re-fetched history is never announced. A heart found that way can be hours old, and announcing it as *"sent you a
 heart"* during, say, a status update reads as a mislabelled notification. So
 the catch-up checks `lastNudgeAt`: a nudge more than fifteen minutes old is worded
-*"sent you a heart earlier ❤️"* and loses its time-sensitive priority. The
-same rule runs in the service extension, and on both paths at most one nudge
-per ten minutes breaks through Focus (`AnnouncementPolicy.nudgeInterruption`):
-the rest still alert, just not through Focus, so repeated taps can't keep
-piercing it.
+*"sent you a heart earlier ❤️"*. The same rule runs in the service extension.
+
+A heart is an ordinary notification with its sound. Only a **super nudge** — the
+third heart of a run on, each within 15 seconds of the last — is time-sensitive,
+and only once per run (`AnnouncementPolicy.nudgeInterruption`), never when it
+arrives late: going on tapping replaces the banner and rings, but can't keep
+piercing a Focus. In the app, on both phones, it's a heartbeat haptic and a
+bigger rise of hearts (`HeartBurst(strong:)`).
 
 Every branch of that decision is one pure function, `PushBannerPolicy.decide`,
 which makes the claims and words the banner under one lock, so the whole table

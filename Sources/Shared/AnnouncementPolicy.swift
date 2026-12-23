@@ -133,11 +133,10 @@ enum AnnouncementPolicy {
         return true
     }
 
-    /// How loudly a nudge may interrupt. Fresh (sent within
-    /// `AppConfig.nudgeStaleAfter`) and the first in `nudgeBreakthroughInterval`:
-    /// time-sensitive, through Focus. Otherwise an ordinary alert — a partner
-    /// tapping repeatedly, or a push delivered hours late, can't keep piercing
-    /// Focus. Claims the breakthrough inside the caller's `mutate`.
+    /// How loudly a heart may interrupt. Only a strong run (`run`, its identity)
+    /// goes through Focus: fresh (within `AppConfig.nudgeStaleAfter`) and once per
+    /// run. Any other heart is an ordinary alert with its sound. Claims the
+    /// breakthrough inside the caller's `mutate`.
     struct NudgeInterruption: Equatable, Sendable {
         var stale: Bool
         var breaksThroughFocus: Bool
@@ -149,27 +148,31 @@ enum AnnouncementPolicy {
                                   now: Date = Date()) -> NudgeInterruption {
         let stale = sentAt.map { now.timeIntervalSince($0) > AppConfig.nudgeStaleAfter } ?? false
         guard !stale else { return NudgeInterruption(stale: true, breaksThroughFocus: false) }
-        // A strong run may break through once, inside the interval too.
-        if let run, snapshot.lastBreakthroughHeartRun != run {
-            snapshot.lastBreakthroughHeartRun = run
-            snapshot.lastBreakthroughNudgeAt = now.wholeSeconds
-            return NudgeInterruption(stale: false, breaksThroughFocus: true)
-        }
-        if let last = snapshot.lastBreakthroughNudgeAt,
-           !TrustedTime.isFuture(last, now: now),
-           now.timeIntervalSince(last) < AppConfig.nudgeBreakthroughInterval {
+        guard let run, snapshot.lastBreakthroughHeartRun != run else {
             return NudgeInterruption(stale: false, breaksThroughFocus: false)
         }
-        snapshot.lastBreakthroughNudgeAt = now.wholeSeconds
+        snapshot.lastBreakthroughHeartRun = run
         return NudgeInterruption(stale: false, breaksThroughFocus: true)
     }
 
     // MARK: Runs of hearts (`Nudge.burst`)
 
-    /// A run continues while each heart comes within this of the one before.
-    static let heartRunGap: TimeInterval = 60
+    /// A run continues while each heart comes within this of the one before:
+    /// a few cooldowns, so three take intent. 1.9 receivers join runs up to 60 s apart.
+    static let heartRunGap: TimeInterval = 15
     /// The place in a run from which a heart is a strong one.
     static let strongHeartRun = 3
+
+    static func isStrongHeart(_ burst: Int?) -> Bool { (burst ?? 0) >= strongHeartRun }
+
+    /// The place to write on a heart sent at `now`, from the one saved before it.
+    /// Read off the record, so a heart that failed never counts and a second
+    /// device of ours carries the run on; `count − burst` then holds still.
+    static func nextHeartPlace(after burst: Int?, sentAt: Date?, now: Date) -> Int {
+        guard let burst, burst > 0, let sentAt,
+              abs(now.timeIntervalSince(sentAt)) <= heartRunGap else { return 1 }
+        return min(burst + 1, CloudSync.heartBurstCap)
+    }
 
     /// What a heart's honoured `burst` makes it: the run it belongs to (its
     /// identity, `count − burst`, stable while the run grows) and whether it's
@@ -189,7 +192,7 @@ enum AnnouncementPolicy {
             if burst >= CloudSync.heartBurstCap || (gap >= 0 && gap <= heartRunGap) { identity = held.identity }
         }
         if let sentAt { snapshot.lastHonouredHeartRun = HeartRun(identity: identity, at: sentAt.wholeSeconds) }
-        return HeartRunVerdict(identity: identity, strong: burst >= strongHeartRun)
+        return HeartRunVerdict(identity: identity, strong: isStrongHeart(burst))
     }
 
     /// A locked phone's moment banner body, from what travels unencrypted: the

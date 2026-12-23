@@ -396,12 +396,15 @@ final class SharedStore: @unchecked Sendable {
         set { self[Key.verifiedAccount] = newValue }
     }
 
-    /// Our nudge record's system fields and count as last saved or fetched, so
-    /// the lock-screen heart saves without a fetch first (`CloudSync.saveNudge`).
+    /// Our nudge record's system fields, count and place in its run as last saved
+    /// or fetched, so the lock-screen heart saves without a fetch first (`CloudSync.saveNudge`).
     /// A stale copy only costs a conflict, which hands back the server's.
     struct NudgeRecordCache: Codable, Equatable, Sendable {
         var systemFields: Data
         var count: Int
+        /// Absent in a cache 1.9 wrote: the next heart starts a run.
+        var burst: Int?
+        var sentAt: Date?
     }
 
     var nudgeRecordCache: NudgeRecordCache? {

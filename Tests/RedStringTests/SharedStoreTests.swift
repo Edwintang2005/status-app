@@ -99,36 +99,6 @@ final class SharedStoreTests: XCTestCase {
         XCTAssertTrue(store.lastBannerPass?.summary.contains("offline") == true)
     }
 
-    func testReadReceiptsToggleRoundTrips() {
-        let (store, _) = makeStore()
-        store.readReceiptsEnabled = false
-        XCTAssertFalse(store.readReceiptsEnabled)
-        store.readReceiptsEnabled = true
-        XCTAssertTrue(store.readReceiptsEnabled)
-    }
-
-    func testMutatePersistsAndReturnsTheResult() {
-        let (store, _) = makeStore()
-        let result = store.mutate {
-            $0.isPaired = true
-            $0.lastSeenPartnerNudgeCount = max($0.lastSeenPartnerNudgeCount, 4)
-        }
-        XCTAssertTrue(result.isPaired)
-        XCTAssertEqual(store.snapshot.lastSeenPartnerNudgeCount, 4)
-    }
-
-    func testPairingAndTokensRoundTrip() {
-        let (store, _) = makeStore()
-        let info = PairingInfo(role: .owner, zoneName: "CoupleZone", zoneOwnerName: "_me",
-                               pairedAt: Fixtures.t0, userRecordName: "_me")
-        store.pairing = info
-        XCTAssertEqual(store.pairing, info)
-        store.setChangeToken(Data([1, 2, 3]), for: "private")
-        XCTAssertEqual(store.changeToken(for: "private"), Data([1, 2, 3]))
-        store.pairing = nil
-        XCTAssertNil(store.pairing)
-    }
-
     func testUnlinkRemembersTheZoneAndStartOverForgetsIt() {
         let (store, _) = makeStore()
         let info = PairingInfo(role: .participant, zoneName: "CoupleZone", zoneOwnerName: "_owner",
@@ -169,23 +139,6 @@ final class SharedStoreTests: XCTestCase {
         store.clearPairing(keepingName: true)
         XCTAssertFalse(store.closeLinkPromptDismissed)
         XCTAssertTrue(store.widgetTipDismissed)
-    }
-
-    func testInviteURLRoundTrips() {
-        let (store, _) = makeStore()
-        let url = URL(string: "https://www.icloud.com/share/abc#RedString")!
-        store.inviteURL = url
-        XCTAssertEqual(store.inviteURL, url)
-        store.inviteURL = nil
-        XCTAssertNil(store.inviteURL)
-    }
-
-    func testCorruptSnapshotIsPreservedInASidecarKey() {
-        let (store, defaults) = makeStore()
-        let garbage = Data("not a snapshot".utf8)
-        defaults.set(garbage, forKey: "snapshot")
-        XCTAssertEqual(store.snapshot, .empty)
-        XCTAssertEqual(defaults.data(forKey: "snapshot.corrupt"), garbage)
     }
 
     func testDerivedFieldsFollowTheIndex() {

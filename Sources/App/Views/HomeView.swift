@@ -37,6 +37,7 @@ struct HomeView: View {
     /// Bumped when their heart, status or a picture lands while Home is in
     /// front: a soft haptic and an in-place flourish, under the system banner.
     @State private var heartArrivals = 0
+    @State private var strongHeartArrivals = 0
     @State private var statusArrivals = 0
     @State private var momentArrivals = 0
     @State private var milestoneBursts = 0
@@ -143,6 +144,7 @@ struct HomeView: View {
                         onReport: { model.reportPartnerStatus() },
                         onReveal: { model.revealPartnerStatus() })
                 .equatable()
+                .overlay { HeartBurst(trigger: strongHeartArrivals, strong: true) }
             MyStatusRow(mine: model.snapshot.mine,
                         unsent: model.myStatusWaitingToSend,
                         seenAt: model.myStatusSeenAt,
@@ -162,6 +164,7 @@ struct HomeView: View {
                         sending: model.isSendingNudge) {
                 await model.sendNudge()
             }
+            .overlay(alignment: .top) { HeartBurst(trigger: model.strongHeartsSent, strong: true) }
             sendRow
             dateTurnRow
             if let notice, !notice.urgent {
@@ -280,6 +283,7 @@ struct HomeView: View {
                       unseenCount: unseenCount,
                       voicePlayer: voicePlayer,
                       heartArrivals: $heartArrivals,
+                      strongHeartArrivals: $strongHeartArrivals,
                       statusArrivals: $statusArrivals,
                       momentArrivals: $momentArrivals,
                       showsSent: $showsSent,
@@ -674,6 +678,7 @@ private struct HomeLifecycle: ViewModifier {
     let unseenCount: Int
     let voicePlayer: VoicePlayer
     @Binding var heartArrivals: Int
+    @Binding var strongHeartArrivals: Int
     @Binding var statusArrivals: Int
     @Binding var momentArrivals: Int
     @Binding var showsSent: Bool
@@ -720,7 +725,12 @@ private struct HomeLifecycle: ViewModifier {
             // Arrivals while Home is in front: the card updates in place under the
             // system banner, with a soft haptic.
             .onChange(of: model.snapshot.theirs?.lastNudgeAt) { old, new in
-                if let new, new > old ?? .distantPast, homeInFront { heartArrivals += 1 }
+                guard let new, new > old ?? .distantPast, homeInFront else { return }
+                heartArrivals += 1
+                if AnnouncementPolicy.isStrongHeart(model.snapshot.theirs?.nudgeBurst) {
+                    strongHeartArrivals += 1
+                    HeartBurst.beat()
+                }
             }
             // Their status, new since it was last on this screen — landing now or
             // waiting since you were away: the glow once, then it counts as shown.
@@ -734,7 +744,10 @@ private struct HomeLifecycle: ViewModifier {
             .onChange(of: unseenCount) { old, new in
                 if new > old, homeInFront { momentArrivals += 1 }
             }
-            .sensoryFeedback(.impact(flexibility: .soft), trigger: heartArrivals)
+            // A strong heart has its own beat.
+            .sensoryFeedback(trigger: heartArrivals) { _, _ in
+                AnnouncementPolicy.isStrongHeart(model.snapshot.theirs?.nudgeBurst) ? nil : .impact(flexibility: .soft)
+            }
             .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: statusArrivals)
             .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: momentArrivals)
             .task(id: model.sendConfirmedAt) {

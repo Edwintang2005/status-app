@@ -312,8 +312,6 @@ struct Snapshot: Codable, Hashable {
     /// `wordsAt` of the own status whose `StatusLog` record is confirmed saved,
     /// so a republish logs exactly when that record is missing (invariant 16).
     var myStatusLoggedAt: Date?
-    /// The last nudge allowed to break through Focus — see `AnnouncementPolicy.nudgeInterruption`.
-    var lastBreakthroughNudgeAt: Date?
 
     /// Only the newest in each direction; the full history lives in `MomentIndex`
     /// so widget renders stay small.
@@ -479,7 +477,7 @@ struct Snapshot: Codable, Hashable {
         case lastAnnouncedPartnerStatus
         case anniversaryRequestedAt, anniversaryRequestPublished, anniversaryRequestDismissedAt
         case newsAfter
-        case myStatusLoggedAt, lastBreakthroughNudgeAt
+        case myStatusLoggedAt
         case freshStart
         case partnerNudgeCreatedAt
         case partnerLeftAt, partnerLeftName, partnerLeftAnnounced
@@ -546,7 +544,6 @@ struct Snapshot: Codable, Hashable {
         myStatusLoggedAt = container.contains(.myStatusLoggedAt)
             ? value(Date.self, .myStatusLoggedAt)
             : (myStatusPublished ? mine?.wordsAt : nil)
-        lastBreakthroughNudgeAt = value(Date.self, .lastBreakthroughNudgeAt)
         anniversaryRequestedAt = value(Date.self, .anniversaryRequestedAt)
         anniversaryRequestPublished = value(Bool.self, .anniversaryRequestPublished) ?? true
         anniversaryRequestDismissedAt = value(Date.self, .anniversaryRequestDismissedAt)
@@ -628,7 +625,6 @@ struct Snapshot: Codable, Hashable {
         } else {
             try container.encodeNil(forKey: .myStatusLoggedAt)
         }
-        try container.encodeIfPresent(lastBreakthroughNudgeAt, forKey: .lastBreakthroughNudgeAt)
         try container.encode(freshStart, forKey: .freshStart)
         try container.encodeIfPresent(partnerNudgeCreatedAt, forKey: .partnerNudgeCreatedAt)
         try container.encodeIfPresent(partnerLeftAt, forKey: .partnerLeftAt)

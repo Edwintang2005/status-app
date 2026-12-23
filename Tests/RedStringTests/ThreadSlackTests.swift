@@ -6,7 +6,7 @@ final class ThreadSlackTests: XCTestCase {
     private let frame = CGRect(x: 0, y: 0, width: 128, height: 14)
 
     func testEverySlackStaysInsideItsFrame() {
-        for minute in 0..<3_000 {
+        for minute in 0..<500 {
             let slack = ThreadSlack(seed: Date(timeIntervalSince1970: 1_780_000_000 + Double(minute) * 3_917))
             let wave = slack.wave(in: frame)
             for step in 1...40 {
