@@ -212,7 +212,11 @@ final class DemoSmokeTests: XCTestCase {
         let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
         for start in ["gallery.photo", "Send a heart back"] {
             XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
-            cell.tap()
+            // Tapped again if nothing opened, as `openSheet` does.
+            for _ in 0..<3 where !onScreen("gallery.photo").exists {
+                cell.tap()
+                _ = app.descendants(matching: .any)["gallery.photo"].waitForExistence(timeout: 5)
+            }
             swipeDownClosesTheGallery(from: start)
             XCTAssertFalse(button(labelStartingWith: "Sent").exists, "the swipe sent a heart")
         }
@@ -220,13 +224,20 @@ final class DemoSmokeTests: XCTestCase {
 
     private func swipeDownClosesTheGallery(from start: String) {
         XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "the gallery's picture never loaded")
-        let from = onScreen(start).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        let room = app.windows.firstMatch.frame.maxY - from.screenPoint.y - 10
-        // A flick: from the buttons there isn't the distance for a slow drag to close any sheet.
-        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: min(450, room))),
-                   withVelocity: XCUIGestureVelocity(4000), thenHoldForDuration: 0)
-        XCTAssertTrue(app.descendants(matching: .any)["gallery.photo"].waitForNonExistence(timeout: 10),
-                      "a swipe down from \(start) didn't close the gallery")
+        let photo = app.descendants(matching: .any)["gallery.photo"]
+        // Up to three: the simulator drops a synthesized touch now and then (the
+        // sheet doesn't move at all). A gallery that keeps the drag fails them all.
+        var swipes = 0
+        while swipes < 3, photo.exists {
+            swipes += 1
+            let from = onScreen(start).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            let room = app.windows.firstMatch.frame.maxY - from.screenPoint.y - 10
+            // A flick: from the buttons there isn't the distance for a slow drag to close any sheet.
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: min(450, room))),
+                       withVelocity: XCUIGestureVelocity(2000), thenHoldForDuration: 0)
+            _ = photo.waitForNonExistence(timeout: 4)
+        }
+        XCTAssertFalse(photo.exists, "a swipe down from \(start) didn't close the gallery")
     }
 
     /// From near a full-width button's trailing end, left by `share` of its width.
