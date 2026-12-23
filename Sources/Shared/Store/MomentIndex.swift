@@ -490,16 +490,18 @@ enum HistoryCoverage {
 
 /// Which record types this phone has made sure it holds (`SharedStore.schemaCoverage`).
 /// A build that drops a type moves its change token past it for good, so a
-/// build that reads one fetches it once: 1.9 owes the two `DatePlan` records by
-/// ID (a missing one settles as gone); 2.0, level 2, sweeps the zone.
+/// build that reads one fetches it once by ID (a missing one settles as gone):
+/// 1.9, level 1, the two `DatePlan` records; 2.0, level 2, the two `Dates`.
 enum SchemaCoverage {
-    static let required = 1
+    static let required = 2
 
     /// The records to owe at launch, or `nil` when coverage is current. Unpaired: none, but stored.
     static func owed(stored: Int?, pairedAs role: PairRole?, required: Int = required) -> [String]? {
-        guard (stored ?? 0) < required else { return nil }
+        let stored = stored ?? 0
+        guard stored < required else { return nil }
         guard role != nil else { return [] }
-        return [PairRole.owner.datePlanRecordName, PairRole.participant.datePlanRecordName]
+        let sides = [PairRole.owner, .participant]
+        return (stored < 1 ? sides.map(\.datePlanRecordName) : []) + (stored < 2 ? sides.map(\.datesRecordName) : [])
     }
 }
 

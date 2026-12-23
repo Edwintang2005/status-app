@@ -18,6 +18,8 @@ struct ArchiveContents: Sendable {
     /// Oldest first.
     var statuses: [StatusHistoryEntry]
     var anniversary: Anniversary?
+    /// The special days as lines of text, own birthday included: "First date: 3 February 2023".
+    var specialDays: [String] = []
     var unreadable: Int
     /// `false` when the zone couldn't be read: this phone's copy only.
     var includesZone: Bool

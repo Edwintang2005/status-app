@@ -81,6 +81,9 @@ final class WidgetRedrawTests: XCTestCase {
             // Date turns aren't on a widget.
             "datePlanMine": (false, { $0.datePlanMine = DatePlanSide(joinedAt: later) }),
             "datePlanTheirs": (false, { $0.datePlanTheirs = DatePlanSide(joinedAt: later) }),
+            "specialDaysMine": (false, { $0.specialDaysMine = SpecialDaysSide(savedAt: later) }),
+            "specialDaysTheirs": (false, { $0.specialDaysTheirs = SpecialDaysSide(savedAt: later) }),
+            "specialDaysPending": (false, { $0.specialDaysPending = [SpecialDayOperation(dayID: "a", day: nil, seenRev: 1)] }),
             "datePlanPending": (false, { $0.datePlanPending = [DatePlanOperation(.joined(later))] }),
             "datePlanUnderstood": (false, { $0.datePlanUnderstood = DateTurnSettings(dates: .weekly, fancy: nil, firstTurn: .owner,
                                                                                      startsWeek: Week(string: "2027-01-04")!) }),

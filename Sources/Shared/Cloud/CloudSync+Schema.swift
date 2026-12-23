@@ -4,7 +4,7 @@ import Foundation
 // The 2.0 record types 1.9 deploys: their builders and parsers, fixed now
 // because a Production field can't change its type or encryption later.
 extension CloudSync {
-    /// A `Dates` record: 2.0's entries as JSON, always written (`[]` empty), the probe.
+    /// A `Dates` record: its entries as JSON, always written (`[]` empty), the probe.
     static func datesRecord(entries: Data, id: CKRecord.ID) -> CKRecord {
         let record = CKRecord(recordType: RecordType.dates, recordID: id)
         record.encryptedValues[Field.entries] = entries

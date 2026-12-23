@@ -754,6 +754,8 @@ extension CloudSync {
             return record.encryptedValues[Field.stage] != nil
         case RecordType.datePlan:
             return record.encryptedValues[Field.events] != nil
+        case RecordType.dates:
+            return record.encryptedValues[Field.entries] != nil
         default:
             return true
         }

@@ -16,6 +16,8 @@ enum CandleState: Equatable {
 /// A two-tier cake whose candles go out one tap at a time.
 struct BirthdayCake: View {
     let candles: [CandleState]
+    /// Stood on the cake as number candles, one to each of `candles`.
+    var age: Int?
     /// Off under Reduce Motion: the flames hold still and nothing flares.
     let flickers: Bool
     /// The candle, and which way its flame should lean.
@@ -24,11 +26,14 @@ struct BirthdayCake: View {
     private let sponge = Color(red: 1.0, green: 0.93, blue: 0.82)
     private let icing = Color(red: 1.0, green: 0.76, blue: 0.84)
 
+    static func digits(of age: Int) -> [Int] { String(age).compactMap(\.wholeNumberValue) }
+
     var body: some View {
+        let digits = age.map(Self.digits)
         VStack(spacing: 0) {
-            HStack(spacing: 18) {
+            HStack(spacing: digits == nil ? 18 : 2) {
                 ForEach(candles.indices, id: \.self) { index in
-                    Candle(state: candles[index], flickers: flickers, seed: Double(index))
+                    Candle(state: candles[index], digit: digits?[index], flickers: flickers, seed: Double(index))
                         // Leans away from the side the tap came from.
                         .onTapGesture(coordinateSpace: .local) { location in
                             onBlow(index, location.x < Candle.width / 2 ? 1 : -1)
@@ -45,7 +50,7 @@ struct BirthdayCake: View {
                 .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
         }
         .accessibilityElement()
-        .accessibilityLabel("A birthday cake")
+        .accessibilityLabel(age.map { Text("A birthday cake with candles for \($0)") } ?? Text("A birthday cake"))
     }
 
     private func tier(width: CGFloat, height: CGFloat, fill: Color, band: Color) -> some View {
@@ -72,6 +77,8 @@ struct BirthdayCake: View {
 
 private struct Candle: View {
     let state: CandleState
+    /// A number candle; `nil` for a striped one.
+    let digit: Int?
     let flickers: Bool
     let seed: Double
 
@@ -95,18 +102,7 @@ private struct Candle: View {
             }
             .frame(width: 24, height: 30)
             Rectangle().fill(Color(white: 0.25)).frame(width: 2, height: 5)
-            Capsule()
-                .fill(LinearGradient(colors: [Theme.accentBright, Theme.accent],
-                                     startPoint: .leading, endPoint: .trailing))
-                .frame(width: 11, height: 46)
-                .overlay {
-                    VStack(spacing: 7) {
-                        ForEach(0..<4, id: \.self) { _ in
-                            Rectangle().fill(.white.opacity(0.85)).frame(height: 3).rotationEffect(.degrees(-25))
-                        }
-                    }
-                    .clipShape(Capsule())
-                }
+            if let digit { number(digit) } else { stick }
         }
         // Wide enough to hit with a thumb.
         .frame(width: Self.width, height: 90)
@@ -116,6 +112,35 @@ private struct Candle: View {
             flare = 1
             withAnimation(.easeOut(duration: 0.5)) { flare = 0 }
         }
+    }
+
+    private var wax: LinearGradient {
+        LinearGradient(colors: [Theme.accentBright, Theme.accent], startPoint: .leading, endPoint: .trailing)
+    }
+
+    private var stick: some View {
+        Capsule()
+            .fill(wax)
+            .frame(width: 11, height: 46)
+            .overlay {
+                VStack(spacing: 7) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        Rectangle().fill(.white.opacity(0.85)).frame(height: 3).rotationEffect(.degrees(-25))
+                    }
+                }
+                .clipShape(Capsule())
+            }
+    }
+
+    /// The digit in wax with an iced edge, standing on the cake by its foot.
+    private func number(_ digit: Int) -> some View {
+        Text(digit, format: .number)
+            .font(.system(size: 66, weight: .heavy, design: .rounded))
+            .foregroundStyle(wax)
+            .shadow(color: .white, radius: 0, x: 1.5, y: 1.5)
+            .shadow(color: .white, radius: 0, x: -1.5, y: -1.5)
+            .fixedSize()
+            .frame(height: 46)
     }
 
     /// Always in the tree, so lighting and blowing out animate its shape.

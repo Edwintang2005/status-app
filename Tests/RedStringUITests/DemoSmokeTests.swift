@@ -59,17 +59,28 @@ final class DemoSmokeTests: XCTestCase {
         try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings")
     }
 
-    /// The partner who joined can't set the date: Settings asks the owner for it.
+    func testSpecialDays() throws {
+        launchToHome(["REDSTRING_DEMO_DAYS": "1"])
+        try openFromSettings("Special days", screen: "Special days")
+    }
+
+    func testABirthdayOnHome() throws {
+        launchToHome(["REDSTRING_DEMO_DAYS": "birthday"])
+        XCTAssertTrue(app.buttons["Send a birthday cake"].waitForExistence(timeout: 30), "no birthday card")
+        try judge("Home, Sam's birthday")
+    }
+
+    /// The partner who joined can't set the date: Special days asks the owner for it.
     func testSettingsForTheJoinedPartner() throws {
         launchToHome(["REDSTRING_DEMO_JOINED": "nodate"])
-        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings, joined", closing: false)
+        try openFromSettings("Special days", screen: "Special days", closing: false)
         let ask = app.buttons["Ask Sam to set our date"]
         XCTAssertTrue(ask.exists, "no way to ask for the date")
         // A row's value can be folded into its label for VoiceOver.
         let asked = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Asked Sam", "Asked Sam")).firstMatch
-        tap(ask, untilShown: asked, name: "Settings, asked")
-        try audit("Settings, asked")
+        tap(ask, untilShown: asked, name: "Special days, asked")
+        try audit("Special days, asked")
     }
 
     func testMomentLibrary() throws {
@@ -522,6 +533,8 @@ final class DemoSmokeTests: XCTestCase {
     /// the run's own recording, over AA's 4.5. The recap's bordered Share…: 11:1;
     /// its "Make it again", 9.7:1 (flagged once its 44 pt tap area grew). The
     /// invite's white "Share link" on crimson: 4.9:1, as Home's heart button.
+    /// Home's notice buttons, on its card's material: 7.5:1 and 5.4:1. Special days'
+    /// last footer, 4.9:1, is cut by the screen's edge until scrolled to.
     /// Its link (selectable text: it keeps neither our identifier nor our label,
     /// checked in the run) is matched by prefix: muted grey on the white card, 5.9:1.
     /// Diagnostics' "None…" line: 6.2:1, flagged some runs with the screen's bottom
@@ -530,7 +543,9 @@ final class DemoSmokeTests: XCTestCase {
     private static let misreadText: Set<String> = ["home.notice.message", "status.tile.label",
                                                    "composer.source.Camera", "settings.section.header",
                                                    "gallery.attribution", "terms.tagline", "recap.share",
-                                                   "recap.remake", "invite.share", "diagnostics.list.empty"]
+                                                   "recap.remake", "invite.share", "diagnostics.list.empty",
+                                                   "home.notice.action", "home.notice.dismiss",
+                                                   "specialdays.reminders.footer"]
 
     private func accepts(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         let element = issue.element

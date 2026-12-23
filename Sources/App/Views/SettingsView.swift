@@ -39,7 +39,6 @@ struct SettingsView: View {
     private static let diagnosticsTaps = 7
     /// A dialog raised mid-presentation is dropped: wait out the sheet's own.
     private static let sheetSettleDelay: Duration = .milliseconds(400)
-    @State private var editingOurDate = false
     /// What "Clear downloaded media" would free; `nil` before it's measured or
     /// when the history can't be read (`mediaMeasured` tells which).
     @State private var downloadedBytes: Int?
@@ -75,13 +74,12 @@ struct SettingsView: View {
                     if model.isPaired {
                         Toggle("Read receipts", isOn: $model.readReceiptsEnabled)
                     }
-                    if model.canEditAnniversary {
-                        ourDateRow
-                    } else if model.isPaired {
-                        partnersDateRow
-                    }
                     if model.isPaired {
-                        Toggle("Milestone reminders", isOn: $model.milestoneRemindersEnabled)
+                        NavigationLink {
+                            SpecialDaysView()
+                        } label: {
+                            LabeledContent("Special days", value: model.specialDaysSettingsValue())
+                        }
                         NavigationLink {
                             DateTurnsSettingsView()
                         } label: {
@@ -97,15 +95,7 @@ struct SettingsView: View {
                 } footer: {
                     SettingsFooter {
                         if model.isPaired {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Read receipts show \(partnerName) when you've looked, and you theirs, while you both have them on. Milestone reminders send a note on the morning of each one — a month, a year — that only says there's something to celebrate.")
-                                if !model.canEditAnniversary {
-                                    Text("Only \(partnerName), who sent the invite, can set your date.")
-                                }
-                                if model.anniversary != nil {
-                                    Text("Hold \(AppConfig.appName) at the top of Home to see your count.")
-                                }
-                            }
+                            Text("Read receipts show \(partnerName) when you've looked, and you theirs, while you both have them on. Special days holds your date, birthdays and any others you want to remember.")
                         }
                     }
                 }
@@ -239,9 +229,6 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
-            }
-            .sheet(isPresented: $editingOurDate) {
-                AnniversaryEditorView(mode: .edit)
             }
             .task { notificationStatus = await NotificationManager.authorizationStatus() }
             // Re-check when the user returns from the Settings app.
@@ -566,42 +553,6 @@ struct SettingsView: View {
         #else
         versionTapCount >= Self.diagnosticsTaps
         #endif
-    }
-
-    /// The owner's date, in plain sight: the secret is the count, not the date.
-    private var ourDateRow: some View {
-        Button {
-            editingOurDate = true
-        } label: {
-            LabeledContent("Our date") {
-                if let anniversary = model.anniversary {
-                    Self.dateText(anniversary)
-                } else {
-                    Text("Not set")
-                }
-            }
-        }
-        .tint(.primary)
-    }
-
-    /// The partner who joined sees the date, or asks for it: only the owner sets it.
-    @ViewBuilder
-    private var partnersDateRow: some View {
-        if let anniversary = model.anniversary {
-            LabeledContent("Our date") { Self.dateText(anniversary) }
-        } else if model.anniversaryRequestedAt != nil {
-            LabeledContent("Our date") { Text("Asked \(model.partnerName)") }
-        } else {
-            Button("Ask \(model.partnerName) to set our date") {
-                Task { await model.requestAnniversary() }
-            }
-            .tint(.primary)
-        }
-    }
-
-    private static func dateText(_ anniversary: Anniversary) -> Text {
-        Text(anniversary.startsAt,
-             format: Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: anniversary.timeZone))
     }
 
     private var freshStartSummary: String {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Owner only: when the two of them began. Shown as a prompt once the invite
-/// link exists, from the "Our date" row in Settings, and from the count screen.
+/// link exists, from Special days in Settings, and from the count screen.
 /// A new date takes the owner's current time zone; an edit keeps the stored
 /// one, shown and picked in it, so editing while travelling doesn't move the
 /// monthly mark on both phones.

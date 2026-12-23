@@ -185,6 +185,9 @@ protocol SyncBackend: Sendable {
     /// partner's settings as held, so an edit goes one past both, onto the copy in force.
     func publishDatePlan(_ operations: [DatePlanOperation], theirs: DateTurnSettings.Copy?,
                          me: PairRole) async throws -> DatePlanSide
+    /// The same for this side's `Dates` record; `theirs`: the partner's days as held.
+    func publishSpecialDays(_ operations: [SpecialDayOperation], theirs: SpecialDaysSide?,
+                            me: PairRole) async throws -> SpecialDaysSide
     /// Once both sides committed: deletes this side's own history from before
     /// `epoch`, after re-checking the commit on the server. Returns the zone's
     /// classification for the local clear.
@@ -483,6 +486,13 @@ struct DemoBackend: AppBackend {
                          me: PairRole) async throws -> DatePlanSide {
         let held = await MainActor.run { SharedStore.shared.snapshot.datePlanMine }
         var side = (held ?? DatePlanSide()).applying(operations, theirs: theirs, me: me)
+        side.savedAt = Date().wholeSeconds
+        return side
+    }
+    func publishSpecialDays(_ operations: [SpecialDayOperation], theirs: SpecialDaysSide?,
+                            me: PairRole) async throws -> SpecialDaysSide {
+        let held = await MainActor.run { SharedStore.shared.snapshot.specialDaysMine }
+        var side = (held ?? SpecialDaysSide()).applying(operations, theirs: theirs, me: me)
         side.savedAt = Date().wholeSeconds
         return side
     }

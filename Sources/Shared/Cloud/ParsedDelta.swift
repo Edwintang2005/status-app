@@ -70,6 +70,11 @@ struct ParsedDelta {
     var theirDatePlan: DatePlanSide?
     var myDatePlanErased = false
     var theirDatePlanErased = false
+    /// Both sides' `Dates` records, likewise.
+    var myDates: SpecialDaysSide?
+    var theirDates: SpecialDaysSide?
+    var myDatesErased = false
+    var theirDatesErased = false
     /// The partner wrote a record type only a newer build reads (`RecordType.newer`).
     var partnerUsesNewer = false
 
@@ -178,9 +183,15 @@ struct ParsedDelta {
                 if name == theirsRole.datePlanRecordName {
                     delta.theirDatePlan = CloudSync.datePlanSide(from: record, serverTime: metadata.savedAt(record))
                 }
+            case CloudSync.RecordType.dates:
+                if name == mineRole.datesRecordName, !metadata.isForeign(record) {
+                    delta.myDates = CloudSync.specialDaysSide(from: record, serverTime: metadata.savedAt(record))
+                }
+                if name == theirsRole.datesRecordName {
+                    delta.theirDates = CloudSync.specialDaysSide(from: record, serverTime: metadata.savedAt(record))
+                }
             case let type where CloudSync.RecordType.newer.contains(type):
-                if name == theirsRole.datesRecordName || name == theirsRole.jarRecordName
-                    || name.hasPrefix(theirsRole.jarNoteRecordPrefix) {
+                if name == theirsRole.jarRecordName || name.hasPrefix(theirsRole.jarNoteRecordPrefix) {
                     delta.partnerUsesNewer = true
                 }
             default:
@@ -196,6 +207,8 @@ struct ParsedDelta {
             if name == CloudSync.anniversaryRequestRecordName { delta.requestErased = true }
             if name == mineRole.datePlanRecordName { delta.myDatePlanErased = true }
             if name == theirsRole.datePlanRecordName { delta.theirDatePlanErased = true }
+            if name == mineRole.datesRecordName { delta.myDatesErased = true }
+            if name == theirsRole.datesRecordName { delta.theirDatesErased = true }
             if let id = mineRole.momentID(fromRecordName: name) ?? theirsRole.momentID(fromRecordName: name),
                CloudSync.isSafeMomentID(id) {
                 delta.removedMomentIDs.append(id)
@@ -213,6 +226,8 @@ struct ParsedDelta {
         if delta.requestRecord != nil { delta.requestErased = false }
         if delta.myDatePlan != nil { delta.myDatePlanErased = false }
         if delta.theirDatePlan != nil { delta.theirDatePlanErased = false }
+        if delta.myDates != nil { delta.myDatesErased = false }
+        if delta.theirDates != nil { delta.theirDatesErased = false }
         return delta
     }
 
@@ -323,6 +338,10 @@ struct ParsedDelta {
         fold.theirDatePlan = theirDatePlan
         fold.myDatePlanErased = myDatePlanErased
         fold.theirDatePlanErased = theirDatePlanErased
+        fold.myDates = myDates
+        fold.theirDates = theirDates
+        fold.myDatesErased = myDatesErased
+        fold.theirDatesErased = theirDatesErased
         fold.partnerUsesNewer = partnerUsesNewer
 
         // Gated on the status *record* changing (not a nudge-only delta). A

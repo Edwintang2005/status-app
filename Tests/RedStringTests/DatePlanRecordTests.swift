@@ -296,9 +296,10 @@ final class DatePlanRecordTests: XCTestCase {
                                              id: CKRecord.ID(recordName: PairRole.participant.jarNoteRecordName(id: "n1"),
                                                              zoneID: Fixtures.zone))
         XCTAssertTrue(ParsedDelta.parse(records: [theirs], deletedIDs: [], mineRole: .owner, hidden: []).partnerUsesNewer)
-        let mine = CloudSync.datesRecord(entries: Data("[]".utf8),
-                                         id: CKRecord.ID(recordName: PairRole.owner.datesRecordName, zoneID: Fixtures.zone))
-        XCTAssertFalse(ParsedDelta.parse(records: [mine], deletedIDs: [], mineRole: .owner, hidden: []).partnerUsesNewer)
+        XCTAssertFalse(ParsedDelta.parse(records: [theirs], deletedIDs: [], mineRole: .participant, hidden: []).partnerUsesNewer)
+        let days = CloudSync.datesRecord(entries: Data("[]".utf8),
+                                         id: CKRecord.ID(recordName: PairRole.participant.datesRecordName, zoneID: Fixtures.zone))
+        XCTAssertFalse(ParsedDelta.parse(records: [days], deletedIDs: [], mineRole: .owner, hidden: []).partnerUsesNewer)
         var snapshot = Snapshot.empty
         var fold = RefreshDelta()
         fold.partnerUsesNewer = true
@@ -348,10 +349,12 @@ final class DatePlanRecordTests: XCTestCase {
 
     // MARK: Schema coverage
 
-    func testSchemaCoverageOwesBothPlansOnceAndOnlyWhenPaired() {
-        XCTAssertEqual(SchemaCoverage.owed(stored: nil, pairedAs: .owner), ["dateplan-owner", "dateplan-participant"])
+    func testSchemaCoverageOwesWhatEachBuildDroppedOnceAndOnlyWhenPaired() {
+        XCTAssertEqual(SchemaCoverage.owed(stored: nil, pairedAs: .owner),
+                       ["dateplan-owner", "dateplan-participant", "dates-owner", "dates-participant"])
+        XCTAssertEqual(SchemaCoverage.owed(stored: 1, pairedAs: .owner), ["dates-owner", "dates-participant"], "updating from 1.9")
         XCTAssertEqual(SchemaCoverage.owed(stored: nil, pairedAs: nil), [], "unpaired: stored, nothing owed")
-        XCTAssertNil(SchemaCoverage.owed(stored: 1, pairedAs: .owner))
+        XCTAssertNil(SchemaCoverage.owed(stored: 2, pairedAs: .owner))
     }
 
     func testQuietlyOwedRecordsAreFetchedButNeverSurface() {

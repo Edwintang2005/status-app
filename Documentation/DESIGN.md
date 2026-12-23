@@ -641,10 +641,10 @@ the screenshots. Settings' "Rate Red String" opens the App Store's review page
 The hidden count (hold the home title, then tie the string between the fox and
 the fish, either way — the logo they become rises into the count's header) runs from a date
 only the zone owner sets: the prompt after creating the invite link, or later
-from the "Our date" row in Settings. The partner's Settings shows the same row
+from "Together since" on Settings' Special days page. The partner's page shows the same row
 read-only, or "Ask … to set our date" while there's none, and the Together
 widget tells each side what to do (set it, or ask). Once a date exists, the
-Together footer in Settings names the door, as the owner's date editor does: a
+Special days page names the door, as the owner's date editor does: a
 couple who can't find the count isn't kept guessing.
 It travels as one `Anniversary` record (`anniversary`, encrypted `startsAt` +
 `timeZone`) that both sides pick up on any refresh; the owner's time zone
@@ -659,7 +659,7 @@ they open the app, once per ask ("Not now" dismisses that ask;
 standing ask. Offline edits and asks recover like statuses do
 (`Snapshot.anniversaryPublished`, `Snapshot.anniversaryRequestPublished`).
 
-**Milestone reminders** (Settings → Together, off by default, per phone) are
+**Reminders** (Settings → Special days, off by default, per phone; they cover the special days below too) are
 local notifications on the morning of each coming milestone — one, two, three,
 six and nine months, a year, then yearly — at 9 am on that phone's clock
 (`MilestoneReminderPlan`, the next 12 scheduled). The lock screen only says
@@ -668,6 +668,34 @@ the easter egg, and tying the string reaches the count — on purpose, the tie
 is the only way in. They're rescheduled whenever the app runs and the date or the
 setting changed, and removed on unlink — a date changed while the app hasn't
 run since is picked up on its next launch. No schema change.
+
+### Special days
+
+Settings → Special days holds the date above, each other's birthdays and up to
+20 days the two of you name. A day is a calendar day with no time zone
+(`CalendarDay`), marked once a year; a birthday's year is optional, and 29
+February is kept on the 28th in a common year. Either of you can add, change or
+remove any of them. Each phone writes only its own `Dates` record (`entries`,
+encrypted JSON): per day the higher `rev` wins, the owner's on a tie, and a
+removal stays as an entry, so a save that arrives late can't bring the day back.
+A birthday's id comes from whose it is, so both adding it makes one. The
+partner isn't alerted when a day is added.
+
+- **On the day** Home has a card. For the partner's birthday it opens the picker
+  with a birthday cake ready; sending one, or "Not now", puts it away.
+- **Under the count** the coming days are listed, soonest first.
+- **Reminders** ring at 9 am that morning, and a week before the partner's
+  birthday. The lock screen names a birthday but never a named day ("Something
+  to celebrate today 💛"), nor anyone's age.
+- **Your own birthday** is only listed on the page ([DECISIONS](DECISIONS.md)).
+- **The cake knows the age** when its receiver's birthday has a year: a number
+  candle per digit (`SpecialDaysPolicy.cakeAge`), if it was sent or opened on
+  the day. The receiver's phone works it out; nothing about it is sent.
+
+A `Dates` record is written only once someone changes a day, so a partner on 1.9
+sees "using something newer" only then. Fresh start keeps the days; unlink
+deletes them; "save memories" lists them. `REDSTRING_DEMO_DAYS=1|birthday|mine|day`
+seeds them; with `mine` and `REDSTRING_DEMO_CELEBRATION=birthday`, the cake says 30, or `REDSTRING_DEMO_AGE`.
 
 The Together widget and Siri's "How long have we been together?" show the count
 outside the tie, by choice (26 November 2026): you add the widget yourself, and

@@ -52,6 +52,11 @@ struct RefreshDelta: Sendable, Equatable {
     var theirDatePlan: DatePlanSide?
     var myDatePlanErased = false
     var theirDatePlanErased = false
+    /// Both `Dates` records, likewise.
+    var myDates: SpecialDaysSide?
+    var theirDates: SpecialDaysSide?
+    var myDatesErased = false
+    var theirDatesErased = false
     /// The partner wrote a record type only a newer build reads.
     var partnerUsesNewer = false
 
@@ -160,6 +165,7 @@ struct RefreshDelta: Sendable, Equatable {
         }
 
         foldDatePlan(into: &snapshot, now: now)
+        foldSpecialDays(into: &snapshot)
 
         let removals = removedPartnerMomentIDs.filter { !snapshot.removalNotices.contains($0) }
         if !removals.isEmpty {
@@ -183,6 +189,20 @@ struct RefreshDelta: Sendable, Equatable {
         if let datePlanRole { snapshot.noteDatePlanUnderstood(me: datePlanRole, now: now) }
         if partnerUsesNewer, snapshot.partnerUsesNewerSince == nil {
             snapshot.partnerUsesNewerSince = now.wholeSeconds
+        }
+    }
+
+    /// As `foldDatePlan`: ours with `specialDaysPending` still on top.
+    private func foldSpecialDays(into snapshot: inout Snapshot) {
+        if myDatesErased {
+            snapshot.specialDaysMine = nil
+        } else if let myDates, myDates.supersedes(snapshot.specialDaysMine) {
+            snapshot.specialDaysMine = myDates
+        }
+        if theirDatesErased {
+            snapshot.specialDaysTheirs = nil
+        } else if let theirDates, theirDates.supersedes(snapshot.specialDaysTheirs) {
+            snapshot.specialDaysTheirs = theirDates
         }
     }
 

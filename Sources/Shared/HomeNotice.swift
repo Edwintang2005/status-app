@@ -4,6 +4,7 @@ import Foundation
 enum HomeNotice: Equatable, Sendable {
     case partnerLeft, extraMembers(Int), iCloud(String), freshStartClearing, freshStartStuck, freshStartRequest
     case milestone(MilestoneDay), notificationsOff(NotificationsNotice), closeLink, widgetTip, recap(RecapPlan.Period)
+    case specialDay(SpecialDayToday)
     /// The partner started (`true`) or turned off date turns: told, nothing to accept.
     case dateTurns(on: Bool)
     /// The partner wrote something only a newer build shows.
@@ -13,7 +14,7 @@ enum HomeNotice: Equatable, Sendable {
     var urgent: Bool {
         switch self {
         case .partnerLeft, .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck: true
-        case .freshStartRequest, .milestone, .notificationsOff, .closeLink, .widgetTip, .recap, .dateTurns,
+        case .freshStartRequest, .milestone, .specialDay, .notificationsOff, .closeLink, .widgetTip, .recap, .dateTurns,
              .partnerNewer: false
         }
     }
@@ -23,6 +24,16 @@ enum HomeNotice: Equatable, Sendable {
     struct MilestoneDay: Equatable, Sendable {
         var title: String
         var key: String
+    }
+
+    /// The partner's birthday, or a day they named: never your own birthday.
+    struct SpecialDayToday: Equatable, Sendable {
+        /// The day and the year it came round: what "Not now" acts on.
+        var key: String
+        var isBirthday: Bool
+        /// Worded for a named day; a birthday's card has its own.
+        var title: String
+        var date: String
     }
 
     /// Everything that could put a notice on Home.
@@ -35,6 +46,7 @@ enum HomeNotice: Equatable, Sendable {
         var freshStartStuck = false
         var freshStartRequest = false
         var milestone: MilestoneDay?
+        var specialDay: SpecialDayToday?
         var notificationsProblem: NotificationsNotice?
         var closeLink = false
         var widgetTip = false
@@ -54,7 +66,10 @@ enum HomeNotice: Equatable, Sendable {
         if inputs.freshStartStuck { return .freshStartStuck }
         if inputs.freshStartRequest { return .freshStartRequest }
         // The day itself, ahead of tips: it only lasts the day.
+        // A birthday first: it has something to send.
+        if let day = inputs.specialDay, day.isBirthday { return .specialDay(day) }
         if let day = inputs.milestone { return .milestone(day) }
+        if let day = inputs.specialDay { return .specialDay(day) }
         if let on = inputs.dateTurns { return .dateTurns(on: on) }
         if let problem = inputs.notificationsProblem { return .notificationsOff(problem) }
         if inputs.closeLink { return .closeLink }

@@ -194,6 +194,14 @@ extension Moment {
     }
 }
 
+extension SpecialDaysPolicy.Shared {
+    /// A named day's words: the partner's, filtered; `fallback` when hidden or empty.
+    func displayTitle(filterEnabled: Bool) -> String {
+        let hidden = day.title.isEmpty || (!fromMe && ContentFilter.hides(day.title, enabled: filterEnabled))
+        return hidden ? String(localized: "A special day") : day.title
+    }
+}
+
 extension Snapshot {
     /// `moderatedPartnerName` with the filter switch passed in by a caller that holds it.
     func partnerName(filterEnabled: Bool) -> String {

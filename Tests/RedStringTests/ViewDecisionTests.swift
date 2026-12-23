@@ -76,12 +76,16 @@ final class ViewDecisionTests: XCTestCase {
     // MARK: Home's notice
 
     func testHomeShowsTheMostUrgentNotice() {
+        let birthday = HomeNotice.SpecialDayToday(key: "b:2027", isBirthday: true, title: "", date: "")
+        let firstDate = HomeNotice.SpecialDayToday(key: "d:2027", isBirthday: false, title: "First date", date: "")
         var all = HomeNotice.Inputs(partnerLeft: true, extraMembers: 1, iCloudProblem: "signed out",
                                     clearingHistory: true, freshStartStuck: true, freshStartRequest: true,
-                                    milestone: .init(title: "6 months", key: "0:6"), notificationsProblem: .off, closeLink: true,
+                                    milestone: .init(title: "6 months", key: "0:6"), specialDay: birthday,
+                                    notificationsProblem: .off, closeLink: true,
                                     widgetTip: true, recap: .year(2026), dateTurns: false, partnerNewer: true)
         let order: [HomeNotice] = [.partnerLeft, .extraMembers(1), .iCloud("signed out"), .freshStartClearing,
-                                   .freshStartStuck, .freshStartRequest, .milestone(.init(title: "6 months", key: "0:6")),
+                                   .freshStartStuck, .freshStartRequest, .specialDay(birthday),
+                                   .milestone(.init(title: "6 months", key: "0:6")), .specialDay(firstDate),
                                    .dateTurns(on: false), .notificationsOff(.off), .closeLink, .widgetTip,
                                    .recap(.year(2026)), .partnerNewer]
         for expected in order {
@@ -94,6 +98,7 @@ final class ViewDecisionTests: XCTestCase {
             case .freshStartStuck: all.freshStartStuck = false
             case .freshStartRequest: all.freshStartRequest = false
             case .milestone: all.milestone = nil
+            case .specialDay(let day): all.specialDay = day.isBirthday ? firstDate : nil
             case .notificationsOff: all.notificationsProblem = nil
             case .closeLink: all.closeLink = false
             case .widgetTip: all.widgetTip = false

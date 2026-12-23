@@ -38,7 +38,8 @@ struct RootView: View {
             // above this layer, so it would play out unseen beneath one.
             if let celebration = model.pendingCelebration, celebrationShowing {
                 CelebrationOverlay(payload: celebration,
-                                   partnerName: model.partnerName) {
+                                   partnerName: model.partnerName,
+                                   age: model.cakeAge(for: celebration)) {
                     model.celebrationPlayed()
                 }
                 .transition(.opacity)

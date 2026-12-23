@@ -15,6 +15,17 @@ struct CelebrationOverlay: View {
     let partnerName: String
     let onDismiss: () -> Void
 
+    /// Fixed as the cake arrives, a candle to each digit; `nil` for three plain ones.
+    @State private var age: Int?
+
+    init(payload: StatusPayload, partnerName: String, age: Int? = nil, onDismiss: @escaping () -> Void) {
+        self.payload = payload
+        self.partnerName = partnerName
+        self.onDismiss = onDismiss
+        _age = State(initialValue: age)
+        _candles = State(initialValue: Array(repeating: .unlit, count: age.map { BirthdayCake.digits(of: $0).count } ?? 3))
+    }
+
     @Environment(AppModel.self) private var model
     @Environment(CelebrationTarget.self) private var target: CelebrationTarget?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,7 +41,7 @@ struct CelebrationOverlay: View {
     @State private var breathing = false
     /// The candles are out, or the surprise scratched open.
     @State private var opened = false
-    @State private var candles: [CandleState] = [.unlit, .unlit, .unlit]
+    @State private var candles: [CandleState]
     @State private var squash = false
     @State private var shine = false
     @State private var heartbeat = 0
@@ -292,7 +303,7 @@ struct CelebrationOverlay: View {
     /// The prompt and the words share one slot, so the cake never moves.
     private var birthday: some View {
         VStack(spacing: 28) {
-            BirthdayCake(candles: candles, flickers: !reduceMotion, onBlow: blow)
+            BirthdayCake(candles: candles, age: age, flickers: !reduceMotion, onBlow: blow)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { heroFrame = $0 }
                 .scaleEffect(heroIn || reduceMotion ? 1 : 0.85)
                 .opacity(heroIn && !leaving ? 1 : 0)

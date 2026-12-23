@@ -242,6 +242,8 @@ extension AppModel {
         if case .unreadable = store.pairingState { return }
         guard let owed = SchemaCoverage.owed(stored: store.schemaCoverage, pairedAs: store.pairing?.role) else { return }
         store.oweQuietly(owed)
+        // What an older build called newer, this one may read: said again if not.
+        store.mutate { $0.partnerUsesNewerSince = nil }
         store.schemaCoverage = SchemaCoverage.required
     }
 }

@@ -193,7 +193,7 @@ actor CloudSync: AppBackend {
         static let freshStart = "FreshStart"
         /// One per side: date-turn settings, joining, and the turns this side closed.
         static let datePlan = "DatePlan"
-        /// One per side: 2.0's dates and birthdays. 1.9 fetches and drops it.
+        /// One per side: the special days it added, changed or removed (2.0). 1.9 fetches and drops it.
         static let dates = "Dates"
         /// One per note, written by its author: the jar (2.0). 1.9 fetches and drops it.
         static let jarNote = "JarNote"
@@ -201,7 +201,7 @@ actor CloudSync: AppBackend {
         static let jar = "Jar"
 
         /// Types a newer build writes that this one only acknowledges (`HomeNotice.partnerNewer`).
-        static let newer: Set<String> = [dates, jarNote, jar]
+        static let newer: Set<String> = [jarNote, jar]
     }
 
     /// The pair's one `Anniversary` record. Not role-derived: there is only
@@ -274,7 +274,7 @@ actor CloudSync: AppBackend {
         case events
         case joinedAt
 
-        // Dates: one encrypted JSON field (its shape is 2.0's), always written: the probe.
+        // Dates: one encrypted JSON field (`SpecialDayEntry`), always written: the probe.
         case entries
 
         // JarNote (with `kind`, plaintext: the type's own field). `body` is the probe.

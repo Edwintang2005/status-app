@@ -15,6 +15,8 @@ enum NotificationCategory {
     static let moment = "moment"
     /// A local milestone reminder (`MilestoneReminderPlan`); opens the count.
     static let milestone = "milestone"
+    /// A special day's reminder (`SpecialDayReminderPlan`); opens Home, whose card has the day.
+    static let specialDay = "specialDay"
     /// The local Christmas note (`RecapPlan.reminder`); opens that year's recap.
     static let recap = "recap"
     /// "Your week to plan a date", from a reminder or the partner's push.

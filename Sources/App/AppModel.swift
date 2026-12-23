@@ -177,6 +177,8 @@ final class AppModel {
     var homeSheetShowing = false
     var widgetTipDismissed: Bool
     var milestoneNoticeDismissed: String?
+    /// Likewise the special-day cards (`specialDayOnHome`).
+    var specialDayNoticesDismissed: [String]
     var partnerStatusShownAt: Date?
     /// The year whose Home recap card was waved away.
     var recapNoticeDismissed: Int?
@@ -199,7 +201,8 @@ final class AppModel {
     var confirmingReplacePairing = false
     /// Home's partner-left notice asked Settings to open on the unlink dialog.
     var unlinkRequested = false
-    /// Opt-in milestone reminders on this phone — see `MilestoneReminderPlan`.
+    /// Opt-in reminders on this phone, milestones and special days alike
+    /// (`MilestoneReminderPlan`, `SpecialDayReminderPlan`).
     var milestoneRemindersEnabled: Bool {
         didSet {
             guard oldValue != milestoneRemindersEnabled else { return }
@@ -222,6 +225,7 @@ final class AppModel {
     }
     /// What was last handed to the system, so `reload` reschedules only on change.
     @ObservationIgnored private var scheduledReminders: [MilestoneReminderPlan.Reminder]?
+    @ObservationIgnored private var scheduledDayReminders: [SpecialDayReminderPlan.Reminder]?
     @ObservationIgnored private var reminderSync: Task<Void, Never>?
     /// What `syncRecapReminder` last scheduled; outer `nil` until the first sync.
     @ObservationIgnored var scheduledRecapReminder: RecapPlan.Reminder??
@@ -317,6 +321,7 @@ final class AppModel {
         self.anniversaryPromptPending = store.anniversaryPromptPending
         self.widgetTipDismissed = store.widgetTipDismissed
         self.milestoneNoticeDismissed = store.milestoneNoticeDismissed
+        self.specialDayNoticesDismissed = store.specialDayNoticesDismissed
         self.partnerStatusShownAt = store.partnerStatusShownAt
         self.recapNoticeDismissed = store.recapNoticeDismissed
         self.partnerLeftNoticeDismissed = store.partnerLeftNoticeDismissed
@@ -1219,13 +1224,16 @@ extension AppModel {
         let plan = MilestoneReminderPlan.reminders(for: snapshot.anniversary,
                                                    enabled: milestoneRemindersEnabled,
                                                    paired: isPaired)
-        guard plan != scheduledReminders else { return }
+        let days = specialDayReminders(besides: plan)
+        guard plan != scheduledReminders || days != scheduledDayReminders else { return }
         scheduledReminders = plan
+        scheduledDayReminders = days
         // Chained: a remove-then-add overlapping another could leave stale ones behind.
         let previous = reminderSync
         reminderSync = Task {
             await previous?.value
             await environment.scheduleMilestoneReminders(plan)
+            await environment.scheduleSpecialDayReminders(days)
         }
     }
 

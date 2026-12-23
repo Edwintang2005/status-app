@@ -12,6 +12,7 @@ struct AppEnvironment: Sendable {
     var endBackgroundTask: @MainActor @Sendable (UIBackgroundTaskIdentifier) -> Void
     /// Pending local notifications (`NotificationManager`): the notification centre needs an app too.
     var scheduleMilestoneReminders: @Sendable ([MilestoneReminderPlan.Reminder]) async -> Void
+    var scheduleSpecialDayReminders: @Sendable ([SpecialDayReminderPlan.Reminder]) async -> Void
     var scheduleRecapReminder: @Sendable (RecapPlan.Reminder?) async -> Void
     /// The date-turn reminders re-planned from the store, and the catch-up's "your week" posted now.
     var syncDateTurnReminders: @Sendable () async -> Void
@@ -30,6 +31,7 @@ struct AppEnvironment: Sendable {
         },
         endBackgroundTask: { UIApplication.shared.endBackgroundTask($0) },
         scheduleMilestoneReminders: { await NotificationManager.scheduleMilestoneReminders($0) },
+        scheduleSpecialDayReminders: { await NotificationManager.scheduleSpecialDayReminders($0) },
         scheduleRecapReminder: { await NotificationManager.scheduleRecapReminder($0) },
         syncDateTurnReminders: { await DateTurnReminders.sync() },
         postDateTurnNow: { await DateTurnReminders.postNow($0, state: $1, level: $2) },
@@ -52,6 +54,7 @@ struct AppEnvironment: Sendable {
         beginBackgroundTask: { _, _ in .invalid },
         endBackgroundTask: { _ in },
         scheduleMilestoneReminders: { _ in },
+        scheduleSpecialDayReminders: { _ in },
         scheduleRecapReminder: { _ in },
         syncDateTurnReminders: {},
         postDateTurnNow: { _, _, _ in },

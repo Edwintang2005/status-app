@@ -91,6 +91,7 @@ extension AppModel: SyncHost {
         if await outbox.republishAnniversary(automatic: automatic) { changed = true }
         if await outbox.republishAnniversaryRequest(automatic: automatic) { changed = true }
         if await outbox.republishDatePlan(automatic: automatic) { changed = true }
+        if await outbox.republishSpecialDays(automatic: automatic) { changed = true }
         // Before the upload retry: the clear and a retry never overlap.
         if await outbox.advanceFreshStart(automatic: automatic) { changed = true }
         if changed { reload() }

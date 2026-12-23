@@ -9,6 +9,8 @@ struct MoodPickerView: View {
     var currentMessage: String = ""
     /// Your own recent statuses, newest first and distinct — the quick way back.
     var recent: [StatusHistoryEntry] = []
+    /// Already picked when it opens (`StatusDraft.pick`).
+    var preset: Mood?
     let onSelect: (String, String, CelebrationStyle?) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -104,6 +106,7 @@ struct MoodPickerView: View {
         // change, so one stray tap can't re-post the emoji over your words.
         .onAppear {
             draft.emoji = initialEmoji
+            if let preset { draft.pick(preset, isPresetLabel: { _ in false }) }
         }
         .task { await checkLayout() }
     }

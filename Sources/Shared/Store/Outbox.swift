@@ -62,6 +62,7 @@ final class Outbox {
     @ObservationIgnored private let receiptGate = RunGate()
     @ObservationIgnored private let freshStartGate = RunGate()
     @ObservationIgnored private let datePlanGate = RunGate()
+    @ObservationIgnored private let specialDaysGate = RunGate()
     /// Observed (`RunGate` is): the home footer shows "Sending…" while it runs.
     @ObservationIgnored private let uploadGate = RunGate()
     /// Deletes still owed to iCloud: the footer's "waiting to send" counts them.
@@ -264,6 +265,39 @@ final class Outbox {
         }
         noteSendSucceeded()
         log.info("Published date-turn changes")
+        return true
+    }
+
+    /// This side's special days, as `republishDatePlan`.
+    @discardableResult
+    func republishSpecialDays(automatic: Bool = false, now: Date = Date()) async -> Bool {
+        await specialDaysGate.run(.skipIfBusy) { await self.republishSpecialDaysPass(automatic: automatic, now: now) } ?? false
+    }
+
+    private func republishSpecialDaysPass(automatic: Bool, now: Date) async -> Bool {
+        guard let role = store.pairing?.role else { return false }
+        var current = store.snapshot
+        guard !current.specialDaysPending.isEmpty else { return false }
+        if automatic, !automaticRetryAllowed(now: now) { return false }
+        let backend = backend()
+        for _ in 0..<Self.supersededResendLimit where !current.specialDaysPending.isEmpty {
+            let carried = current.specialDaysPending
+            let theirs = current.specialDaysTheirs
+            let saved: SpecialDaysSide
+            do {
+                saved = try await withDeadline(AppConfig.publishDeadline) {
+                    try await backend.publishSpecialDays(carried, theirs: theirs, me: role)
+                }
+            } catch {
+                noteSendFailed(error, now: now)
+                log.error("Special days publish failed: \(error.localizedDescription, privacy: .public)")
+                return false
+            }
+            current = store.mutate { $0.settleSpecialDaysPublish(carried: Set(carried.map(\.id)), saved: saved) }
+            guard store.pairing?.role == role else { break }
+        }
+        noteSendSucceeded()
+        log.info("Published special days")
         return true
     }
 
@@ -869,6 +903,7 @@ extension Snapshot {
         if role == .participant, !anniversaryRequestPublished, anniversaryRequestedAt != nil { count += 1 }
         if freshStart.pendingIntent != nil { count += 1 }
         if !datePlanPending.isEmpty { count += 1 }
+        if !specialDaysPending.isEmpty { count += 1 }
         return count
     }
 

@@ -48,6 +48,8 @@ final class SharedStore: @unchecked Sendable {
         static let recapNoticeDismissed = StoreKey<Int>("recapNoticeDismissed")
         static let milestoneNoticeDismissed = StoreKey<String>("milestoneNoticeDismissed")
         static let partnerStatusShownAt = StoreKey<Date>("partnerStatusShownAt")
+        static let specialDayNoticesDismissed = StoreKey<[String]>("specialDayNoticesDismissed")
+        static let specialDayRemindersOffered = StoreKey<Bool>("specialDayRemindersOffered")
         static let milestoneCelebrated = StoreKey<String>("milestoneCelebrated")
         static let reviewAskedVersion = StoreKey<String>("reviewAskedVersion")
         static let partnerLeftNoticeDismissed = StoreKey<Date>("partnerLeftNoticeDismissed")
@@ -343,6 +345,18 @@ final class SharedStore: @unchecked Sendable {
         set { self[Key.milestoneNoticeDismissed] = newValue }
     }
 
+    /// Special-day cards waved away (`SpecialDaysPolicy.Occurrence.key`), newest last. Per device.
+    var specialDayNoticesDismissed: [String] {
+        get { self[Key.specialDayNoticesDismissed] ?? [] }
+        set { self[Key.specialDayNoticesDismissed] = newValue }
+    }
+
+    /// "Remind you on this iPhone?" was asked, whatever the answer.
+    var specialDayRemindersOffered: Bool {
+        get { self[Key.specialDayRemindersOffered] ?? false }
+        set { self[Key.specialDayRemindersOffered] = newValue }
+    }
+
     /// The milestone whose hearts already rose on this iPhone: once each.
     var milestoneCelebrated: String? {
         get { self[Key.milestoneCelebrated] }
@@ -361,7 +375,7 @@ final class SharedStore: @unchecked Sendable {
         set { self[Key.partnerLeftNoticeDismissed] = newValue }
     }
 
-    /// Opt-in local reminders on milestone mornings (`MilestoneReminderPlan`).
+    /// Opt-in local reminders on milestone and special-day mornings (`MilestoneReminderPlan`).
     /// Off by default, per device.
     var milestoneRemindersEnabled: Bool {
         get { store.data(forKey: Key.milestoneReminders).map { $0.first == 1 } ?? false }
@@ -485,6 +499,8 @@ final class SharedStore: @unchecked Sendable {
             // The next partner's statuses aren't judged against this one's.
             partnerStatusShownAt = nil
             anniversaryPromptPending = false
+            // A birthday's key is the same for the next partner.
+            specialDayNoticesDismissed = []
             zoneGoneSeenAt = nil
             shareCheckedAt = nil
             subscriptionsVerifiedAt = nil

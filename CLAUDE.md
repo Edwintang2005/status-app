@@ -25,7 +25,7 @@ MomentIndex / MomentStore / StatusHistoryLog   history metadata (cap 5,000) / me
 SyncCoordinator → SyncRunner (refresh → announce)        NotificationService (rewords pushes, reloads widgets)
 ```
 
-Records (`PairRole` derives every per-side name): `status-<role>`, `statuslog-<role>-<seconds>`, `nudge-<role>`, `moment-<role>-<uuid>`, `receipt-<role>`, `anniversary`, `anniversary-request`, `freshstart-<role>`; the last four have no subscription.
+Records (`PairRole` derives every per-side name): `status-<role>`, `statuslog-<role>-<seconds>`, `nudge-<role>`, `moment-<role>-<uuid>`, `receipt-<role>`, `anniversary`, `anniversary-request`, `freshstart-<role>`, `dates-<role>` (special days); the last five have no subscription.
 
 ## Invariants — do not break
 

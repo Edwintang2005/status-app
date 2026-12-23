@@ -300,6 +300,7 @@ enum MemoryArchive {
             let day = readableDay.string(from: anniversary.startsAt)
             notes.append(String(localized: "Your date: \(day)."))
         }
+        notes += contents.specialDays.map { $0 + "." }
         if !contents.includesZone {
             notes.append(String(localized: "iCloud couldn't be reached, so this holds only what was on this iPhone."))
         } else if contents.unreadable > 0 {

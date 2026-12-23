@@ -164,11 +164,14 @@ final class AppModelDateTurnTests: XCTestCase {
         XCTAssertEqual(stores.shared.snapshot.datePlanMine?.events.map(\.turn), [0])
     }
 
-    func testSchemaCoverageOwesThePlansOnce() {
+    func testUpdatingFromAnOlderBuildOwesWhatItDroppedOnce() {
         let (model, _, stores) = makeModel()
+        stores.shared.schemaCoverage = 1
+        stores.shared.mutate { $0.partnerUsesNewerSince = Fixtures.t0 }
         model.oweSchemaRecordsIfNeeded()
         XCTAssertEqual(Set(stores.shared.unreadableTally.owed.map(\.name)),
-                       [PairRole.owner.datePlanRecordName, PairRole.participant.datePlanRecordName])
+                       [PairRole.owner.datesRecordName, PairRole.participant.datesRecordName])
+        XCTAssertNil(stores.shared.snapshot.partnerUsesNewerSince, "this build reads it now")
         XCTAssertEqual(stores.shared.schemaCoverage, SchemaCoverage.required)
         model.oweSchemaRecordsIfNeeded()
         XCTAssertEqual(stores.shared.unreadableTally.owed.count, 2, "stored: not owed again")

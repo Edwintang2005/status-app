@@ -6,7 +6,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.requestReview) private var requestReview
-    @State private var showingPicker = false
+    @State private var picker: StatusPickerRequest?
     @State private var showingSettings = false
     @State private var composer: ComposerRequest?
     @State private var showingVoiceComposer = false
@@ -41,7 +41,7 @@ struct HomeView: View {
     @State private var statusArrivals = 0
     @State private var momentArrivals = 0
     @State private var milestoneBursts = 0
-    /// Bumped when a milestone day can begin or end, so Home looks again while open.
+    /// Bumped when a milestone or special day can begin or end, so Home looks again while open.
     @State private var milestoneCheck = 0
     /// The gallery opened from the moment card zooms out of it.
     @Namespace private var momentZoom
@@ -91,7 +91,7 @@ struct HomeView: View {
         // The day's card comes at the owner's midnight, or a round number's moment,
         // with Home already open. The continuous clock runs on through a suspension.
         .task(id: milestoneCheck) {
-            guard let change = model.snapshot.anniversary?.milestoneTodayChanges(after: Date()) else { return }
+            guard let change = model.homeDayChanges(after: Date()) else { return }
             try? await Task.sleep(until: .now + .seconds(max(1, change.timeIntervalSinceNow)), clock: .continuous)
             if !Task.isCancelled { milestoneCheck += 1 }
         }
@@ -149,7 +149,7 @@ struct HomeView: View {
                         unsent: model.myStatusWaitingToSend,
                         seenAt: model.myStatusSeenAt,
                         celebrationSent: freshCelebration,
-                        onOpen: { showingPicker = true })
+                        onOpen: { picker = StatusPickerRequest() })
                 .equatable()
                 // Its burst plays over the rows below; only then, or its
                 // shadow would fall over the heart's label.
@@ -258,7 +258,7 @@ struct HomeView: View {
     /// error raised while one is up can't present from the root. Sheets inherit
     /// the model from this view's environment.
     private var sheets: HomeSheets {
-        HomeSheets(showingPicker: $showingPicker,
+        HomeSheets(picker: $picker,
                    showingSettings: $showingSettings,
                    composer: $composer,
                    showingVoiceComposer: $showingVoiceComposer,
@@ -305,6 +305,7 @@ struct HomeView: View {
             freshStartStuck: model.freshStartNeedsAttention,
             freshStartRequest: model.showsFreshStartRequest,
             milestone: model.milestoneOnHome(),
+            specialDay: model.specialDayOnHome(),
             notificationsProblem: model.notificationsNotice,
             closeLink: model.invite.showsClosePrompt,
             widgetTip: model.showsWidgetTip,
@@ -358,6 +359,8 @@ struct HomeView: View {
             model.dismissWidgetTip()
         case .milestone:
             showingAnniversary = true
+        case .specialDay:
+            picker = StatusPickerRequest(preset: .birthday)
         case .recap(let period):
             recap = RecapRequest(period: period)
             model.dismissRecapNotice()
@@ -377,6 +380,7 @@ struct HomeView: View {
         case .closeLink: model.invite.dismissClosePrompt()
         case .recap: model.dismissRecapNotice()
         case .milestone(let day): model.dismissMilestoneNotice(day)
+        case .specialDay(let day): model.dismissSpecialDayNotice(day)
         case .dateTurns: model.dismissDateTurnSwitchNotice()
         case .partnerNewer: model.dismissPartnerNewerNotice()
         case .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck, .widgetTip: break
@@ -412,7 +416,7 @@ struct HomeView: View {
     /// SwiftUI drops a second concurrent presentation, so the composer deep link
     /// is only consumed when it can actually be shown.
     private var anySheetShowing: Bool {
-        showingPicker || showingSettings || composer != nil || showingVoiceComposer
+        picker != nil || showingSettings || composer != nil || showingVoiceComposer
             || showingLibrary || showingStatusHistory || showingPendingSends || showingAnniversary
             || showingFreshStart || showingDateTurn || !carouselQueue.isEmpty || recap != nil
     }
@@ -544,11 +548,17 @@ private struct ComposerRequest: Identifiable {
     var opensCamera = false
 }
 
+/// The status picker, opened on a preset already picked when a card asked for one.
+struct StatusPickerRequest: Identifiable {
+    let id = UUID()
+    var preset: Mood?
+}
+
 /// Home's sheets, apart from its body so neither is one long expression.
 private struct HomeSheets: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Binding var showingPicker: Bool
+    @Binding var picker: StatusPickerRequest?
     @Binding var showingSettings: Bool
     @Binding var composer: ComposerRequest?
     @Binding var showingVoiceComposer: Bool
@@ -577,15 +587,17 @@ private struct HomeSheets: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showingPicker) {
+            .sheet(item: $picker) { request in
                 MoodPickerView(initialEmoji: model.snapshot.mine?.emoji ?? "",
                                currentMessage: model.snapshot.mine?.message ?? "",
-                               recent: model.recentStatuses) { emoji, message, celebration in
+                               recent: model.recentStatuses,
+                               preset: request.preset) { emoji, message, celebration in
                     Task {
                         await model.setStatus(emoji: emoji,
                                               message: message,
                                               celebration: celebration)
                     }
+                    if celebration == .birthday { model.noteBirthdayCakeSent() }
                 }
                 .presentsModelErrors()
             }

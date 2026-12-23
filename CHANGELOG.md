@@ -13,6 +13,18 @@ widget" wording; build 89 (1.8.1) everything up to 5 December.
 
 For 2.0; no schema change, it was deployed with 1.9.
 
+- **Special days.** Settings → Special days keeps your date, each other's
+  birthdays and up to 20 days you name (first date, moved in…). Either of you
+  can add, change or remove any but your date, which stays with whoever sent
+  the invite. The coming ones are listed under the count, and a day has its card
+  on Home. A partner on 1.9 sees none of them, and "using something newer".
+- **Birthdays, with or without the year.** On Sam's, Home offers a birthday
+  cake ready to send. With the year, the list says the age coming up and the
+  cake carries it as number candles, a flame to each digit; without, it's the
+  usual three. Your own birthday is only listed: no card, reminder or countdown.
+- **One Reminders switch** for all of them, on the Special days page: what was
+  Milestone reminders, still off until you turn it on, and offered once when you
+  add a first day. The morning of each, and a week before Sam's birthday.
 - **Super nudges.** Tap the heart three times or more, each within 15 seconds
   of the last, and Sam's phone says you're "really thinking of" them ❤️‍🔥 (1.9
   can already read it). On both phones, with the app open, it's a heartbeat

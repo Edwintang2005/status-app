@@ -9,6 +9,9 @@ struct Mood: Identifiable, Hashable, Codable {
     /// choice survives editing the wording.
     var celebration: CelebrationStyle?
 
+    /// Also what Home's birthday card opens the picker on.
+    static let birthday = Mood(emoji: "🎂", label: "happy birthday", celebration: .birthday)
+
     var isCelebration: Bool { celebration != nil }
 
     var id: String { "\(emoji)-\(label)" }
@@ -64,7 +67,7 @@ enum MoodGroup: String, CaseIterable, Identifiable {
                 // Celebrations are mixed in with ordinary presets: one more
                 // thing you can say, not a feature — and so kept few.
                 Mood(emoji: "🎉", label: "happy anniversary", celebration: .confetti),
-                Mood(emoji: "🎂", label: "happy birthday", celebration: .birthday),
+                .birthday,
                 Mood(emoji: "💖", label: "love you lots", celebration: .hearts),
                 Mood(emoji: "🏆", label: "you did it!", celebration: .trophy),
                 Mood(emoji: "🛫", label: "see you soon"),

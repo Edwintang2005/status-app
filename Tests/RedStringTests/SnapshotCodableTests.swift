@@ -307,6 +307,11 @@ final class SnapshotCodableTests: XCTestCase {
         snapshot.partnerDateTurnsJoinSeen = Fixtures.date(22)
         snapshot.partnerUsesNewerSince = Fixtures.date(26)
         snapshot.partnerNewerNoticeDismissed = true
+        let day = SpecialDay(kind: .named, title: "First date", date: CalendarDay(year: 2023, month: 2, day: 3)!)
+        snapshot.specialDaysMine = SpecialDaysSide(entries: [SpecialDayEntry(id: "a", rev: 2, day: day)], savedAt: Fixtures.date(28))
+        snapshot.specialDaysTheirs = SpecialDaysSide(entries: [SpecialDayEntry(id: "b", rev: 1, day: nil)])
+        snapshot.specialDaysPending = [SpecialDayOperation(id: "op", dayID: "a", day: day, seenRev: 2),
+                                       SpecialDayOperation(id: "op2", dayID: "b", day: nil, seenRev: 1)]
         snapshot.lastHonouredHeartRun = HeartRun(identity: 7, at: Fixtures.date(27))
         snapshot.lastBreakthroughHeartRun = 7
         return snapshot

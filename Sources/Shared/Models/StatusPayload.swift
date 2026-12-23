@@ -192,7 +192,7 @@ enum PairRole: String, Codable {
     /// One `DatePlan` record per side: its date-turn settings, "I'm in" and closed turns.
     var datePlanRecordName: String { "dateplan-\(rawValue)" }
 
-    /// One `Dates` record per side (2.0's dates and birthdays; 1.9 only seeds the schema).
+    /// One `Dates` record per side (the special days it added, changed or removed).
     var datesRecordName: String { "dates-\(rawValue)" }
 
     /// One `Jar` record per side: which of the partner's notes this side opened.
@@ -454,6 +454,12 @@ struct Snapshot: Codable, Hashable {
     /// Home's "using something newer" notice was waved away; it doesn't come back.
     var partnerNewerNoticeDismissed = false
 
+    // Special days (`SpecialDaysPolicy`): the same shape as the date plan's.
+    /// Our `Dates` record as the server last had it; the local view adds `specialDaysPending`.
+    var specialDaysMine: SpecialDaysSide?
+    var specialDaysTheirs: SpecialDaysSide?
+    var specialDaysPending: [SpecialDayOperation] = []
+
     /// The last heart run honoured (`AnnouncementPolicy.heartRun`): its identity and the heart's time.
     var lastHonouredHeartRun: HeartRun?
     /// The run that last broke through Focus: each may, once.
@@ -477,6 +483,7 @@ struct Snapshot: Codable, Hashable {
         case lastAnnouncedPartnerStatus
         case anniversaryRequestedAt, anniversaryRequestPublished, anniversaryRequestDismissedAt
         case newsAfter
+        case specialDaysMine, specialDaysTheirs, specialDaysPending
         case myStatusLoggedAt
         case freshStart
         case partnerNudgeCreatedAt
@@ -573,6 +580,9 @@ struct Snapshot: Codable, Hashable {
         partnerDateTurnsJoinSeen = value(Date.self, .partnerDateTurnsJoinSeen)
         partnerUsesNewerSince = value(Date.self, .partnerUsesNewerSince)
         partnerNewerNoticeDismissed = value(Bool.self, .partnerNewerNoticeDismissed) ?? false
+        specialDaysMine = value(SpecialDaysSide.self, .specialDaysMine)
+        specialDaysTheirs = value(SpecialDaysSide.self, .specialDaysTheirs)
+        specialDaysPending = value(LossyArray<SpecialDayOperation>.self, .specialDaysPending)?.elements ?? []
         lastHonouredHeartRun = value(HeartRun.self, .lastHonouredHeartRun)
         lastBreakthroughHeartRun = value(Int.self, .lastBreakthroughHeartRun)
     }
@@ -648,6 +658,9 @@ struct Snapshot: Codable, Hashable {
         try container.encodeIfPresent(partnerDateTurnsJoinSeen, forKey: .partnerDateTurnsJoinSeen)
         try container.encodeIfPresent(partnerUsesNewerSince, forKey: .partnerUsesNewerSince)
         try container.encode(partnerNewerNoticeDismissed, forKey: .partnerNewerNoticeDismissed)
+        try container.encodeIfPresent(specialDaysMine, forKey: .specialDaysMine)
+        try container.encodeIfPresent(specialDaysTheirs, forKey: .specialDaysTheirs)
+        try container.encode(specialDaysPending, forKey: .specialDaysPending)
         try container.encodeIfPresent(lastHonouredHeartRun, forKey: .lastHonouredHeartRun)
         try container.encodeIfPresent(lastBreakthroughHeartRun, forKey: .lastBreakthroughHeartRun)
     }

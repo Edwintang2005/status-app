@@ -185,6 +185,25 @@ class FakeBackend: SyncBackend, @unchecked Sendable {
             return side
         }
     }
+    private var _specialDaysServer: SpecialDaysSide?
+    private var _specialDaysPublishes: [[SpecialDayOperation]] = []
+    /// Our `Dates` record as the fake server holds it.
+    var specialDaysServer: SpecialDaysSide? { lock.withLock { _specialDaysServer } }
+    var specialDaysPublishes: [[SpecialDayOperation]] { lock.withLock { _specialDaysPublishes } }
+    /// Runs inside `publishSpecialDays`, before it lands.
+    var duringSpecialDays: (@Sendable () -> Void)?
+
+    func publishSpecialDays(_ operations: [SpecialDayOperation], theirs: SpecialDaysSide?,
+                            me: PairRole) async throws -> SpecialDaysSide {
+        try check("specialDays")
+        duringSpecialDays?()
+        return lock.withLock {
+            _specialDaysPublishes.append(operations)
+            let side = (_specialDaysServer ?? SpecialDaysSide()).applying(operations, theirs: theirs, me: me)
+            _specialDaysServer = side
+            return side
+        }
+    }
     /// The real transition rule against the fake server copy.
     func publishFreshStart(_ intent: FreshStartIntent) async throws -> FreshStartPublishResult {
         try check("freshStart")

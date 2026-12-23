@@ -13,7 +13,7 @@ is in [ROADMAP.md](../ROADMAP.md); this is how it's built.
 |---|---|---|---|
 | Date turns | `DatePlan` type, `dateplan-alerts` subscription | **Everything** (low-key) | Announced, polish |
 | Super nudge | `Nudge.burst`, `Nudge.burstAt` fields | **Receiving**: a burst's banner wording | Sending, in-app burst |
-| More than one date + birthdays | `Dates` type | Schema builder only | Everything, the entry model included |
+| More than one date + birthdays | `Dates` type | Schema builder only | Built as Special days |
 | The jar | `JarNote`, `Jar` types | Codec and validation only | Everything else |
 
 "Codec" means the record builder, the parser with every ingest bound, the
@@ -413,8 +413,11 @@ fixed now:
 
 ## 4. More than one date, with birthdays — the record in 1.9
 
-The entry model is 2.0's to design ([ROADMAP](../ROADMAP.md): "Record shape and
-who may edit still to design"). What 1.9 fixes is only what can't change later:
+*Since built for 2.0 as Special days ([DESIGN](DESIGN.md)): `rev` per entry and
+tombstones as below; the `together` date was left out of `Dates` instead of
+mirrored, so `Anniversary` stays its only copy.*
+
+The entry model was 2.0's to design. What 1.9 fixes is only what can't change later:
 
 | Field | Kind | Holds |
 |---|---|---|

@@ -218,6 +218,8 @@ struct AnniversaryView: View {
                         if let next = anniversary.nextMilestone(after: now) {
                             nextCard(next, anniversary: anniversary, now: now)
                         }
+                        let days = model.comingSpecialDays(now: now)
+                        if !days.isEmpty { daysCard(days) }
                     }
                     .padding(.top, 30)
 
@@ -364,6 +366,32 @@ struct AnniversaryView: View {
                 .padding(.vertical, 5)
                 .background(Theme.warmDeep, in: Capsule())
         }
+        .card(padding: 16)
+    }
+
+    /// The days they keep beside the date, soonest first.
+    private func daysCard(_ days: [SpecialDaysPolicy.Occurrence]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your days")
+                .eyebrow()
+            ForEach(days) { next in
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: model.title(of: next.shared))
+                            .font(Theme.rounded(17, .semibold))
+                        Text(verbatim: SpecialDayText.countDetail(next))
+                            .font(Theme.rounded(13))
+                            .foregroundStyle(Theme.mutedText)
+                    }
+                    Spacer(minLength: 0)
+                    Text(verbatim: SpecialDayText.away(next.daysAway))
+                        .font(Theme.rounded(13, .semibold))
+                        .foregroundStyle(Theme.warmText)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 16)
     }
 

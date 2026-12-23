@@ -93,6 +93,35 @@ enum DemoSeeder {
         snapshot.partnerDateTurnsJoinSeen = joined
     }
 
+    /// `REDSTRING_DEMO_DAYS=1`: both birthdays and two named days, all to come;
+    /// `=birthday` makes Sam's today, `=mine` yours, `=day` the first date's. Unset, none.
+    /// `REDSTRING_DEMO_AGE=<years>` is what you turn (30): the number candles.
+    private static func seedSpecialDays(_ snapshot: inout Snapshot, me: PairRole, now: Date) {
+        snapshot.specialDaysMine = nil
+        snapshot.specialDaysTheirs = nil
+        snapshot.specialDaysPending = []
+        guard let mode = ProcessInfo.processInfo.environment["REDSTRING_DEMO_DAYS"],
+              ["1", "birthday", "mine", "day"].contains(mode) else { return }
+        let calendar = DatePlanPolicy.localCalendar
+        let age = ProcessInfo.processInfo.environment["REDSTRING_DEMO_AGE"].flatMap(Int.init) ?? 30
+        func entry(_ id: String, _ kind: SpecialDay.Kind, _ title: String = "", inDays: Int, yearsAgo: Int?) -> SpecialDayEntry? {
+            guard let next = calendar.date(byAdding: .day, value: inDays, to: now) else { return nil }
+            let year = yearsAgo.map { calendar.component(.year, from: next) - $0 }
+            let parts = calendar.dateComponents([.month, .day], from: next)
+            return CalendarDay(year: year, month: parts.month ?? 1, day: parts.day ?? 1).map {
+                SpecialDayEntry(id: id, rev: 1, day: SpecialDay(kind: kind, title: title, date: $0))
+            }
+        }
+        snapshot.specialDaysMine = SpecialDaysSide(entries: [
+            entry(SpecialDay.birthdayID(me.other), .birthday(me.other), inDays: mode == "birthday" ? 0 : 10, yearsAgo: nil),
+            entry("demo-first-date", .named, "First date", inDays: mode == "day" ? 0 : 30, yearsAgo: 4),
+        ].compactMap { $0 })
+        snapshot.specialDaysTheirs = SpecialDaysSide(entries: [
+            entry(SpecialDay.birthdayID(me), .birthday(me), inDays: mode == "mine" ? 0 : 210, yearsAgo: age),
+            entry("demo-moved-in", .named, "Moved in", inDays: 167, yearsAgo: 2),
+        ].compactMap { $0 })
+    }
+
     static func seedIfRequested() {
         guard DemoMode.isActive else { return }
 
@@ -109,6 +138,8 @@ enum DemoSeeder {
         // The day's card and hearts are per device: shown afresh every demo launch.
         store.milestoneNoticeDismissed = nil
         store.milestoneCelebrated = nil
+        store.specialDayNoticesDismissed = []
+        store.specialDayRemindersOffered = false
 
         // `REDSTRING_DEMO_UNPAIRED=1`: a first launch — terms, name, then pairing.
         if ProcessInfo.processInfo.environment["REDSTRING_DEMO_UNPAIRED"] == "1" {
@@ -233,6 +264,7 @@ enum DemoSeeder {
             snapshot.myStatusSeenByPartner = StatusSeen(statusUpdatedAt: now.addingTimeInterval(-45 * 60),
                                                         seenAt: now.addingTimeInterval(-38 * 60))
             seedDateTurns(&snapshot, me: joined == nil ? .owner : .participant, now: now)
+            seedSpecialDays(&snapshot, me: joined == nil ? .owner : .participant, now: now)
         }
 
         seedStatusHistory(now: now, bulk: bulk)

@@ -94,6 +94,20 @@ struct HomeNoticeView: View, Equatable {
                            dismissTitle: "Not now",
                            onDismiss: onDismiss,
                            action: onAction)
+        case .specialDay(let day) where day.isBirthday:
+            HomeNoticeCard(systemImage: "gift",
+                           title: "It's \(partnerName)'s birthday 🎂",
+                           message: "Send a cake: they blow out the candles, then your words appear.",
+                           actionTitle: "Send a birthday cake",
+                           dismissTitle: "Not now",
+                           onDismiss: onDismiss,
+                           action: onAction)
+        case .specialDay(let day):
+            HomeNoticeCard(systemImage: "heart.circle",
+                           title: "\(day.title)",
+                           message: "\(day.date). A day to mark, you and \(partnerName).",
+                           dismissTitle: "OK",
+                           onDismiss: onDismiss)
         case .widgetTip:
             HomeNoticeCard(systemImage: "lock.iphone",
                            title: "Put \(partnerName) on your Lock Screen",
@@ -209,6 +223,7 @@ private struct HomeNoticeCard: View {
                     .font(Theme.rounded(15, .semibold))
                     .foregroundStyle(tint)
                     .disabled(busy)
+                    .accessibilityIdentifier("home.notice.action")
                 }
                 if let dismissTitle {
                     Button(action: onDismiss) {
@@ -219,6 +234,7 @@ private struct HomeNoticeCard: View {
                     .font(Theme.rounded(15))
                     .foregroundStyle(Theme.mutedText)
                     .disabled(busy)
+                    .accessibilityIdentifier("home.notice.dismiss")
                 }
             }
             .buttonStyle(.plain)

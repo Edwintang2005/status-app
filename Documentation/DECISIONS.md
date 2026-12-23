@@ -34,6 +34,9 @@ to do. Read this before proposing one of them again.
 - **"You both opened it today" on the count (A11) — declined, December 2026.**
   A mark on the count screen once both had opened the app that day; it would
   have needed each phone to publish when it was opened. Not wanted.
+- **Your own birthday does nothing — December 2026.** No card, reminder or
+  countdown on your phone: it's only listed. The partner is reminded a week
+  before and that morning; if they forget, nothing follows up and nobody is told.
 - **Rejected:** Live Activities started remotely (push-to-start needs a server),
   location sharing, view-once photos, `CKSyncEngine` (owns the change token,
   against invariant 2).

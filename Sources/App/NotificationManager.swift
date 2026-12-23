@@ -70,6 +70,8 @@ enum NotificationManager {
                                    intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
             UNNotificationCategory(identifier: NotificationCategory.milestone, actions: [],
                                    intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
+            UNNotificationCategory(identifier: NotificationCategory.specialDay, actions: [],
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
             UNNotificationCategory(identifier: NotificationCategory.recap, actions: [],
                                    intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: hidden),
             UNNotificationCategory(identifier: NotificationCategory.dateTurn, actions: [planned, push],
@@ -99,12 +101,13 @@ enum NotificationManager {
     }
 
     /// Sweeps this app's delivered notifications. Called when the app becomes
-    /// active — everything a banner said is then on screen. Except the milestone
-    /// and Christmas notes: their tap is the way in (the count, the recap), and
-    /// opening the app by its icon mustn't throw that away.
+    /// active — everything a banner said is then on screen. Except the milestone,
+    /// special-day and Christmas notes: a tap is the way in (the count, the recap), or
+    /// it's said nowhere else (a birthday in a week), and opening the app by its icon
+    /// mustn't throw that away.
     static func clearDelivered() {
         UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
-            let kept: Set<String> = [NotificationCategory.milestone, NotificationCategory.recap]
+            let kept: Set<String> = [NotificationCategory.milestone, NotificationCategory.specialDay, NotificationCategory.recap]
             let ids = delivered.filter { !kept.contains($0.request.content.categoryIdentifier) }
                 .map(\.request.identifier)
             if !ids.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids) }
@@ -229,7 +232,7 @@ enum NotificationManager {
             let content = UNMutableNotificationContent()
             content.title = AppConfig.appName
             // The lock screen may be seen by anyone; which milestone shows on opening.
-            content.body = String(localized: "Something to celebrate today 💛")
+            content.body = SpecialDayText.lockScreenDay
             content.sound = .default
             content.categoryIdentifier = NotificationCategory.milestone
             content.threadIdentifier = "milestones"
@@ -239,6 +242,29 @@ enum NotificationManager {
                 try await center.add(request)
             } catch {
                 log.error("Failed to schedule a milestone reminder: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// The same for the special days', which carry their own words.
+    static func scheduleSpecialDayReminders(_ reminders: [SpecialDayReminderPlan.Reminder]) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+            .map(\.identifier)
+            .filter { $0.hasPrefix(SpecialDayReminderPlan.identifierPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+        for reminder in reminders {
+            let content = UNMutableNotificationContent()
+            content.title = AppConfig.appName
+            content.body = reminder.body
+            content.sound = .default
+            content.categoryIdentifier = NotificationCategory.specialDay
+            content.threadIdentifier = "milestones"
+            let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.fireAt, repeats: false)
+            do {
+                try await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+            } catch {
+                log.error("Failed to schedule a special-day reminder: \(error.localizedDescription)")
             }
         }
     }

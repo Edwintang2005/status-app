@@ -59,10 +59,9 @@ it, field by field: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
   quiet by default, one per side; whose turn to plan a date — built in 1.9):
   encrypted `settings` (JSON), `events` (JSON), `joinedAt`.
 - `Nudge`: plaintext `burst`, `burstAt` (super nudge; received in 1.9, sending built for 2.0).
-- **A7** more than one date, with **A8** birthdays inside it (More for your
-  date): `Dates`, one per side, one encrypted JSON `entries` field. Entry
-  shape and who may edit still to design in 2.0; its deletes should carry the
-  "deleted" marker correctness #17 asks for.
+- **A7** more than one date, with **A8** birthdays inside it: `Dates`, one per
+  side, one encrypted JSON `entries` field. Built for 2.0 as Special days
+  ([DESIGN](Documentation/DESIGN.md)); its deletes carry a "deleted" marker.
 - **The jar** ("open when…" letters and slips in one; no subscription):
   `JarNote` per note — encrypted `body`, `openWhen`; plaintext `kind`; and a
   `Jar` record per side (`jar-<role>`) — encrypted opened list.
@@ -164,7 +163,7 @@ long have we been together?". Not built yet, each with its default:
 - **A6** — on the day, a "Happy 6 months!" status with a celebration in the picker; the reminder's action opens it.
 - **A5** — a keepsake: the year-in-review video, made for the stretch since the last milestone (M).
 - **A13** — the year in review opens with the count ("365 days tied together").
-- **2.0:** **A7** more than one date (first date, moved in, engaged), each with its milestones; **A8** each other's birthdays, inside A7 (M each). **A11** ("you both opened it today") was declined: [DECISIONS](Documentation/DECISIONS.md).
+- **A7** more than one date and **A8** each other's birthdays are built for 2.0 as Special days (yearly marks only). **A11** ("you both opened it today") was declined: [DECISIONS](Documentation/DECISIONS.md).
 
 ### Whose turn to plan a date (M) ★★ — 1.9, announced in 2.0
 Agreed December 2026. Built in 1.9 as a low-key preview (Settings → Together,
