@@ -68,12 +68,10 @@ final class SharedStore: @unchecked Sendable {
         static let lastBannerPass = StoreKey<BannerPass>("lastBannerPass")
         static let lastWidgetRun = StoreKey<WidgetRun>("lastWidgetRun")
         static let crashReports = StoreKey<[CrashReport]>("crashReports")
-        static let layoutGlitches = StoreKey<[LayoutGlitch]>("layoutGlitches")
         static let shareUploadClaims = StoreKey<[String: Date]>("shareUploadClaims")
         static let historyCoverage = StoreKey<Int>("historyCoverage")
         static let schemaCoverage = StoreKey<Int>("schemaCoverage")
         static let dateTurnReminders = StoreKey<DateTurnReminders.Record>("dateTurnReminders")
-        static let shareLaunches = StoreKey<[ShareLaunch]>("shareLaunches")
     }
 
     init(store: GroupKeyValueStore = GroupFileStore()) {
@@ -525,7 +523,7 @@ final class SharedStore: @unchecked Sendable {
     /// `keepingPendingUploads`, own sends that never reached CloudKit survive —
     /// they exist nowhere else, and a re-pairing to the same zone re-sends them.
     func eraseLocalMedia(keepingPendingUploads: Bool = false) {
-        CloudStores(shared: self, index: .shared, media: .shared, statusLog: .shared, recaps: .shared)
+        CloudStores(shared: self, index: .shared, media: .shared, statusLog: .shared, recaps: .shared, jar: .shared)
             .eraseLocalMedia(keepingPendingUploads: keepingPendingUploads)
     }
 

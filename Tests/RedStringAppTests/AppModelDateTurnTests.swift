@@ -164,17 +164,19 @@ final class AppModelDateTurnTests: XCTestCase {
         XCTAssertEqual(stores.shared.snapshot.datePlanMine?.events.map(\.turn), [0])
     }
 
-    func testUpdatingFromAnOlderBuildOwesWhatItDroppedOnce() {
+    func testUpdatingFromAnOlderBuildFetchesEverythingAgainOnce() {
         let (model, _, stores) = makeModel()
-        stores.shared.schemaCoverage = 1
+        stores.shared.schemaCoverage = 2
+        let key = SharedStore.changeTokenKey(for: .owner)
+        stores.shared.setChangeToken(Data([1]), for: key)
         stores.shared.mutate { $0.partnerUsesNewerSince = Fixtures.t0 }
-        model.oweSchemaRecordsIfNeeded()
-        XCTAssertEqual(Set(stores.shared.unreadableTally.owed.map(\.name)),
-                       [PairRole.owner.datesRecordName, PairRole.participant.datesRecordName])
+        model.sweepForSchemaIfNeeded()
+        XCTAssertNil(stores.shared.changeToken(for: key), "the 1.9 token had moved past the jar's notes")
         XCTAssertNil(stores.shared.snapshot.partnerUsesNewerSince, "this build reads it now")
         XCTAssertEqual(stores.shared.schemaCoverage, SchemaCoverage.required)
-        model.oweSchemaRecordsIfNeeded()
-        XCTAssertEqual(stores.shared.unreadableTally.owed.count, 2, "stored: not owed again")
+        stores.shared.setChangeToken(Data([2]), for: key)
+        model.sweepForSchemaIfNeeded()
+        XCTAssertEqual(stores.shared.changeToken(for: key), Data([2]), "stored: once")
     }
 }
 

@@ -122,19 +122,6 @@ extension SharedStore {
     static let processName = Bundle.main.infoDictionary?["CFBundleExecutable"] as? String ?? "?"
     #endif
 
-    /// Sheets that opened blank, measured at the time, newest first, for
-    /// Diagnostics (`LayoutGlitch`). Per device, written only by the app.
-    var layoutGlitches: [LayoutGlitch] {
-        get { decode(LossyArray<LayoutGlitch>.self, forKey: Key.layoutGlitches.name)?.elements ?? [] }
-        set { self[Key.layoutGlitches] = newValue.isEmpty ? nil : newValue }
-    }
-
-    /// The share sheet's last openings, newest first (`ShareLaunch`). Written only by the sheet.
-    var shareLaunches: [ShareLaunch] {
-        get { decode(LossyArray<ShareLaunch>.self, forKey: Key.shareLaunches.name)?.elements ?? [] }
-        set { self[Key.shareLaunches] = newValue.isEmpty ? nil : newValue }
-    }
-
     /// MetricKit's crash and hang reports, newest first, for Diagnostics. Per
     /// device, written only by the app; a bad entry costs only itself.
     var crashReports: [CrashReport] {

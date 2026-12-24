@@ -38,7 +38,7 @@ extension AppModel {
         return flip
     }
 
-    /// The partner wrote a record type only a newer build shows (`HomeNotice.partnerNewer`).
+    /// The partner sent something only a newer build shows (`HomeNotice.partnerNewer`).
     var showsPartnerNewerNotice: Bool {
         isPaired && snapshot.partnerUsesNewerSince != nil && !snapshot.partnerNewerNoticeDismissed
     }
@@ -236,14 +236,19 @@ extension AppModel {
 
     // MARK: - Schema coverage
 
-    /// At launch: owe the record types an older build may have dropped, once (`SchemaCoverage`).
-    func oweSchemaRecordsIfNeeded() {
+    /// At launch: fetch everything again, once, for what an older build dropped (`SchemaCoverage`).
+    func sweepForSchemaIfNeeded() {
         // Locked away until first unlock isn't unpaired (invariant 15): decide next launch.
         if case .unreadable = store.pairingState { return }
-        guard let owed = SchemaCoverage.owed(stored: store.schemaCoverage, pairedAs: store.pairing?.role) else { return }
-        store.oweQuietly(owed)
-        // What an older build called newer, this one may read: said again if not.
-        store.mutate { $0.partnerUsesNewerSince = nil }
+        guard SchemaCoverage.isBehind(store.schemaCoverage) else { return }
+        if store.pairing != nil {
+            store.clearChangeTokens()
+            // What an older build called newer, this one may read: said again if not.
+            store.mutate {
+                $0.partnerUsesNewerSince = nil
+                $0.partnerNewerNoticeDismissed = false
+            }
+        }
         store.schemaCoverage = SchemaCoverage.required
     }
 }

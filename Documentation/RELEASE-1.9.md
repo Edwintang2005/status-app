@@ -4,7 +4,8 @@ Planned December 2026; design reviewed and approved (two rounds, the second
 a go-ahead). 1.9 puts every CloudKit change 2.0 needs into
 Production at once, and ships **date turns** quietly as a preview. 2.0 then
 builds the rest — super nudge sending, more than one date with birthdays, the
-jar — on a schema that's already live. Feature behaviour agreed with the user
+jar — on a schema that's already live. (Both have since been built; where they
+differ from this plan, [DESIGN](DESIGN.md) is right.) Feature behaviour agreed with the user
 is in [ROADMAP.md](../ROADMAP.md); this is how it's built.
 
 ## 1. What 1.9 ships, and what waits

@@ -7,6 +7,8 @@ enum HomeNotice: Equatable, Sendable {
     case specialDay(SpecialDayToday)
     /// The partner started (`true`) or turned off date turns: told, nothing to accept.
     case dateTurns(on: Bool)
+    /// How many notes arrived in the jar.
+    case jar(Int)
     /// The partner wrote something only a newer build shows.
     case partnerNewer
 
@@ -15,7 +17,7 @@ enum HomeNotice: Equatable, Sendable {
         switch self {
         case .partnerLeft, .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck: true
         case .freshStartRequest, .milestone, .specialDay, .notificationsOff, .closeLink, .widgetTip, .recap, .dateTurns,
-             .partnerNewer: false
+             .jar, .partnerNewer: false
         }
     }
 
@@ -53,6 +55,7 @@ enum HomeNotice: Equatable, Sendable {
         var recap: RecapPlan.Period?
         /// The partner's on/off flip, not yet dismissed.
         var dateTurns: Bool?
+        var jarNotes = 0
         var partnerNewer = false
     }
 
@@ -71,6 +74,7 @@ enum HomeNotice: Equatable, Sendable {
         if let day = inputs.milestone { return .milestone(day) }
         if let day = inputs.specialDay { return .specialDay(day) }
         if let on = inputs.dateTurns { return .dateTurns(on: on) }
+        if inputs.jarNotes > 0 { return .jar(inputs.jarNotes) }
         if let problem = inputs.notificationsProblem { return .notificationsOff(problem) }
         if inputs.closeLink { return .closeLink }
         if inputs.widgetTip { return .widgetTip }

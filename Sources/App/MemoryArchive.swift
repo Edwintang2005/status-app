@@ -340,7 +340,49 @@ enum MemoryArchive {
             lines += ["", "Statuses", ""]
             lines += statuses.map { statusLine($0, names: names) }
         }
+        if !contents.jar.isEmpty {
+            lines += ["", "The jar", ""]
+            for note in contents.jar.lines {
+                lines.append(readableDay.string(from: note.at) + "  ·  " + jarHeading(note, names: names))
+                lines += [note.words, ""]
+            }
+            if let sealed = sealedLine(contents.jar.sealed) { lines.append(sealed) }
+        }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func jarHeading(_ note: ArchiveContents.JarLine, names: Names) -> String {
+        (note.fromMe ? names.me : names.partner) + (note.label.map { "  ·  Open when \($0)" } ?? "")
+    }
+
+    /// Said, not opened for them.
+    static func sealedLine(_ count: Int) -> String? {
+        switch count {
+        case ...0: nil
+        case 1: "1 note still sealed in your jar."
+        default: "\(count) notes still sealed in your jar."
+        }
+    }
+
+    static func jarSection(_ jar: ArchiveContents.Jar, me: String, partner: String) -> String {
+        guard !jar.isEmpty else { return "" }
+        let items = jar.lines.map { note -> String in
+            let label = note.label.map { "<strong>Open when \(escaped($0))</strong><br>" } ?? ""
+            let words = escaped(note.words).replacingOccurrences(of: "\n", with: "<br>")
+            return """
+            <li><span class="status">\(label)\(words)</span>\
+            <span class="meta">\(escaped(note.fromMe ? me : partner)) · \(escaped(readableDay.string(from: note.at)))</span></li>
+            """
+        }.joined(separator: "\n")
+        return """
+        <section>
+          <h2>The jar</h2>
+          <ul class="statuses">
+        \(items)
+          </ul>
+        \(sealedLine(jar.sealed).map { "<p class=\"lede\">\($0)</p>" } ?? "")
+        </section>
+        """
     }
 
     private static func html(for entries: [Entry],
@@ -437,6 +479,7 @@ enum MemoryArchive {
         </header>
         \(items)
         \(statusSection)
+        \(jarSection(contents.jar, me: names.me, partner: names.partner))
         </body>
         </html>
         """

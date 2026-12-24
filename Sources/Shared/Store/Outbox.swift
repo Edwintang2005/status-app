@@ -14,6 +14,7 @@ final class Outbox {
     @ObservationIgnored private let store: SharedStore
     @ObservationIgnored private let index: MomentIndex
     @ObservationIgnored private let statusLog: StatusHistoryLog
+    @ObservationIgnored private let jar: JarStore
     @ObservationIgnored private let backend: () -> any SyncBackend
     @ObservationIgnored private let hasMedia: (Moment) -> Bool
     /// Bytes a moment's upload carries, for the retry order: `MomentStore.uploadSize` in the app.
@@ -63,6 +64,8 @@ final class Outbox {
     @ObservationIgnored private let freshStartGate = RunGate()
     @ObservationIgnored private let datePlanGate = RunGate()
     @ObservationIgnored private let specialDaysGate = RunGate()
+    @ObservationIgnored private let jarGate = RunGate()
+    @ObservationIgnored private let jarOpenedGate = RunGate()
     /// Observed (`RunGate` is): the home footer shows "Sending…" while it runs.
     @ObservationIgnored private let uploadGate = RunGate()
     /// Deletes still owed to iCloud: the footer's "waiting to send" counts them.
@@ -82,6 +85,7 @@ final class Outbox {
     init(store: SharedStore,
          index: MomentIndex,
          statusLog: StatusHistoryLog,
+         jar: JarStore,
          backend: @escaping () -> any SyncBackend,
          hasMedia: @escaping (Moment) -> Bool,
          uploadSize: @escaping (Moment) -> Int = { _ in 0 },
@@ -93,6 +97,7 @@ final class Outbox {
         self.store = store
         self.index = index
         self.statusLog = statusLog
+        self.jar = jar
         self.backend = backend
         self.hasMedia = hasMedia
         self.uploadSize = uploadSize
@@ -299,6 +304,42 @@ final class Outbox {
         noteSendSucceeded()
         log.info("Published special days")
         return true
+    }
+
+    /// Our jar notes: written, changed or taken back and not yet in iCloud. One
+    /// changed mid-flight stays owed, and goes in the next lap.
+    @discardableResult
+    func republishJar(automatic: Bool = false, now: Date = Date()) async -> Bool {
+        await jarGate.run(.skipIfBusy) { await self.republishJarPass(automatic: automatic, now: now) } ?? false
+    }
+
+    private func republishJarPass(automatic: Bool, now: Date) async -> Bool {
+        guard let pairing = store.pairing else { return false }
+        if automatic, !automaticRetryAllowed(now: now) { return false }
+        let backend = backend()
+        var changed = false
+        for _ in 0..<Self.supersededResendLimit {
+            let contents = jar.load()
+            let (notes, removals) = (contents.unsentNotes, contents.owedRemovals)
+            guard !notes.isEmpty || !removals.isEmpty else { break }
+            let published: CloudSync.JarPublished
+            do {
+                published = try await withDeadline(AppConfig.publishDeadline) {
+                    try await backend.publishJarNotes(notes, removing: removals)
+                }
+            } catch {
+                noteSendFailed(error, now: now)
+                log.error("Jar publish failed: \(error.localizedDescription, privacy: .public)")
+                return changed
+            }
+            // Unlinked meanwhile: this jar is someone else's now.
+            guard store.pairing?.sameZone(as: pairing) == true else { return changed }
+            jar.mutate { $0.settle(saved: published.saved, removed: published.removed) }
+            changed = true
+            guard published.saved.count == notes.count, published.removed.count == removals.count else { break }
+        }
+        if changed { noteSendSucceeded() }
+        return changed
     }
 
     /// Participant only; re-asking overwrites.
@@ -815,6 +856,44 @@ final class Outbox {
         receiptFlushTask?.cancel()
         receiptFlushTask = nil
         await flushReceipts()
+    }
+
+    /// Which of the partner's jar notes we opened, under the receipts' rules
+    /// (invariant 13): receipts off retracts. The save is change-tag checked, so
+    /// one given up on can't land over a later one and nothing stays unsettled.
+    func flushJarOpened(automatic: Bool = false, now: Date = Date()) async {
+        if automatic, !automaticRetryAllowed(now: now) { return }
+        await jarOpenedGate.run(.skipIfBusy) {
+            await self.flushJarOpenedPass()
+            return true
+        }
+    }
+
+    private func flushJarOpenedPass() async {
+        guard let pairing = store.pairing else { return }
+        let backend = backend()
+        for _ in 0..<Self.supersededResendLimit {
+            var claimed: (list: JarOpened, revision: Int)?
+            let receipts = store.readReceiptsEnabled
+            // On the server from here, whatever this call reports: a retraction must follow it.
+            jar.mutate {
+                guard let list = $0.openedToPublish(receipts: receipts) else { return }
+                claimed = (list, $0.openedRevision)
+                if !list.opened.isEmpty { $0.openedOnServer = true }
+            }
+            guard let claimed else { return }
+            do {
+                let landed = try await withDeadline(AppConfig.publishDeadline) {
+                    try await backend.publishJarOpened(claimed.list)
+                }
+                guard store.pairing?.sameZone(as: pairing) == true else { return }
+                jar.mutate { $0.settleOpened(landed, revision: claimed.revision) }
+            } catch {
+                noteSendFailed(error, now: Date())
+                log.error("Jar opened publish failed: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+        }
     }
 
     /// Publishes this device's receipts while they're dirty. The flag is claimed

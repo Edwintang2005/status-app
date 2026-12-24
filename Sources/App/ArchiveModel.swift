@@ -11,6 +11,7 @@ protocol ArchiveHost: AnyObject {
     var partnerName: String { get }
     var hiddenPartnerStatusAt: Date? { get }
     var specialDayLines: [String] { get }
+    var jarArchive: ArchiveContents.Jar { get }
     /// Settings' "Clear downloaded media" is deleting: an archive started now
     /// could find a file on this phone and lose it before copying it.
     var isClearingMedia: Bool { get }
@@ -101,6 +102,7 @@ final class ArchiveModel {
                                               anniversary: host.snapshot.anniversary,
                                               hidden: store.hiddenMomentIDs)
         contents.specialDays = host.specialDayLines
+        contents.jar = host.jarArchive
         do {
             let outcome = try await write(contents, host.myDisplayName, host.partnerName,
                                           host.hiddenPartnerStatusAt) { fraction in

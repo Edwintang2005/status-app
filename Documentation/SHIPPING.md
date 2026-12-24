@@ -35,14 +35,13 @@ Everything below is already wired up; this is the order to do it in.
    clear refused with "doesn't show the fresh start agreed" means that
    assumption is wrong on the live service.
 
-   **Since 1.9, on each Debug phone:** Settings → Diagnostics → *Date turns
+   **Since 1.9, on each Debug phone:** Settings → Diagnostics → *Schema
    (test)* → **Create schema records**. It saves one `DatePlan`, `Dates`,
    `JarNote`, `Jar` and a `Nudge` with `burst`/`burstAt` in a throwaway zone,
    then deletes the zone; each type's line should say "saved", the last "Seed zone deleted". `Dates`,
-   `JarNote` and `Jar` have no 1.9 screen, so this is the only way they're
-   created. Then **start date turns on one phone**, open the app on the other
-   (it acknowledges by itself; Diagnostics' probe lines show each process could
-   schedule and remove reminders), plan a turn, and turn date turns off and on
+   `JarNote` and `Jar` had no 1.9 screen, so this was the only way they were
+   created then. Then **start date turns on one phone**, open the app on the other
+   (it acknowledges by itself), plan a turn, and turn date turns off and on
    once from the *other* phone: that creates the `dateplan-alerts` subscription
    and exercises every `DatePlan` field from both sides.
 

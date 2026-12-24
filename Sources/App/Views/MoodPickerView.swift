@@ -28,9 +28,9 @@ struct MoodPickerView: View {
     @State private var wordsScrollRequest = 0
     @FocusState private var messageFocused: Bool
     /// The picker has opened as toolbar and backdrop only, on a phone, until
-    /// reopened; measured so Diagnostics can say why, and rebuilt once (`LayoutGlitch`).
+    /// reopened; measured, and rebuilt once (`LayoutGlitch`).
     @State private var contentFrame: CGRect?
-    @State private var space: SheetSpace?
+    @State private var space: CGSize?
     @State private var layoutGeneration = 0
 
     /// Groups with their matching presets, empty groups dropped.
@@ -74,9 +74,7 @@ struct MoodPickerView: View {
                         }
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .onGeometryChange(for: SheetSpace.self) {
-                        SheetSpace(size: $0.size, insets: $0.safeAreaInsets)
-                    } action: { space = $0 }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
                     .onChange(of: wordsScrollRequest) {
                         withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) {
                             proxy.scrollTo(Self.topID, anchor: .top)
@@ -111,33 +109,11 @@ struct MoodPickerView: View {
         .task { await checkLayout() }
     }
 
-    struct SheetSpace: Equatable {
-        var size: CGSize
-        var insets: EdgeInsets
-    }
-
-    /// Once the sheet has settled: blank → recorded, rebuilt once, and whether
-    /// that brought it back recorded too.
+    /// Once the sheet has settled: blank, it's rebuilt once.
     private func checkLayout() async {
         try? await Task.sleep(for: .milliseconds(800))
-        guard !Task.isCancelled, LayoutGlitch.isBlank(contentFrame, visible: space?.size) else { return }
-        var glitch = LayoutGlitch(at: Date().wholeSeconds, sheet: "Status picker",
-                                  container: LayoutGlitch.describe(space?.size),
-                                  insets: space.map { "\(Int($0.insets.top)),\(Int($0.insets.leading)),"
-                                                      + "\(Int($0.insets.bottom)),\(Int($0.insets.trailing))" } ?? "unknown",
-                                  content: LayoutGlitch.describe(contentFrame))
-        Self.record(glitch)
-        contentFrame = nil
+        guard !Task.isCancelled, LayoutGlitch.isBlank(contentFrame, visible: space) else { return }
         layoutGeneration += 1
-        try? await Task.sleep(for: .milliseconds(800))
-        guard !Task.isCancelled else { return }
-        glitch.healed = !LayoutGlitch.isBlank(contentFrame, visible: space?.size)
-        Self.record(glitch)
-    }
-
-    private static func record(_ glitch: LayoutGlitch) {
-        let store = SharedStore.shared
-        store.layoutGlitches = LayoutGlitch.recording(glitch, in: store.layoutGlitches, limit: AppConfig.layoutGlitchLimit)
     }
 
     private static let topID = "top"

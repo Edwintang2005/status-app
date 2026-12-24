@@ -22,7 +22,8 @@ extension XCTestCase {
                            index: MomentIndex(fileURL: directory.appendingPathComponent("moments-index.json"), onCorrupt: {}),
                            media: MomentStore(directory: directory.appendingPathComponent("Moments", isDirectory: true)),
                            statusLog: StatusHistoryLog(fileURL: directory.appendingPathComponent("status-log.json"), onCorrupt: {}),
-                           recaps: RecapStore(directory: directory.appendingPathComponent("Recaps", isDirectory: true)))
+                           recaps: RecapStore(directory: directory.appendingPathComponent("Recaps", isDirectory: true)),
+                           jar: JarStore(fileURL: directory.appendingPathComponent("jar.json"), onCorrupt: {}))
     }
 
     @MainActor

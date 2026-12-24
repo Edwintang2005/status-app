@@ -13,6 +13,24 @@ struct ArchiveContents: Sendable {
         var unreadable: Int
     }
 
+    /// One jar note as the archive words it.
+    struct JarLine: Equatable, Sendable {
+        var at: Date
+        var fromMe: Bool
+        /// The letter's label; `nil` on a slip.
+        var label: String?
+        var words: String
+    }
+
+    /// The notes opened here and the ones written; `sealed` are only counted.
+    struct Jar: Equatable, Sendable {
+        var opened: [JarLine] = []
+        var written: [JarLine] = []
+        var sealed = 0
+        var lines: [JarLine] { opened + written }
+        var isEmpty: Bool { lines.isEmpty && sealed == 0 }
+    }
+
     /// Oldest first.
     var moments: [Moment]
     /// Oldest first.
@@ -20,6 +38,7 @@ struct ArchiveContents: Sendable {
     var anniversary: Anniversary?
     /// The special days as lines of text, own birthday included: "First date: 3 February 2023".
     var specialDays: [String] = []
+    var jar = Jar()
     var unreadable: Int
     /// `false` when the zone couldn't be read: this phone's copy only.
     var includesZone: Bool
@@ -31,7 +50,7 @@ struct ArchiveContents: Sendable {
     /// the archive's `ArchiveGate`.
     var isComplete: Bool { includesZone && unreadable == 0 }
 
-    var isEmpty: Bool { moments.isEmpty && statuses.isEmpty }
+    var isEmpty: Bool { moments.isEmpty && statuses.isEmpty && jar.lines.isEmpty }
 
     /// No file in iCloud to save. "Not found" counts only for a record the zone's
     /// own listing didn't return: one it did is still there and its fetch failed —

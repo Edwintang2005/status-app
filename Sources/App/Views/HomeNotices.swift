@@ -140,6 +140,16 @@ struct HomeNoticeView: View, Equatable {
                                onDismiss: onDismiss,
                                action: onAction)
             }
+        case .jar(let count):
+            HomeNoticeCard(systemImage: "envelope",
+                           icon: AnyView(JarGlyph().frame(width: 21, height: 21)),
+                           title: count == 1 ? "A new note in your jar" : "\(count) new notes in your jar",
+                           message: count == 1 ? "From \(partnerName). It'll keep until you want it."
+                                               : "From \(partnerName). They'll keep until you want one.",
+                           actionTitle: "Open the jar",
+                           dismissTitle: "Later",
+                           onDismiss: onDismiss,
+                           action: onAction)
         case .partnerNewer:
             HomeNoticeCard(systemImage: "arrow.down.app",
                            title: "\(partnerName) is using something newer",
@@ -176,6 +186,8 @@ struct HomeNoticeView: View, Equatable {
 /// One notice's card: a title, the words, an action and maybe a dismissal.
 private struct HomeNoticeCard: View {
     let systemImage: String
+    /// Drawn instead of the symbol: the jar has none.
+    var icon: AnyView?
     let title: LocalizedStringKey
     let message: LocalizedStringKey
     var actionTitle: LocalizedStringKey?
@@ -194,7 +206,7 @@ private struct HomeNoticeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Label(title, systemImage: systemImage)
+                Label { Text(title) } icon: { icon ?? AnyView(Image(systemName: systemImage)) }
                     .font(Theme.rounded(16, .semibold))
                     .foregroundStyle(tint)
                     .accessibilityAddTraits(.isHeader)

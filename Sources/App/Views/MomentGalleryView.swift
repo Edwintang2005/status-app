@@ -42,6 +42,8 @@ struct MomentGalleryView: View {
     @State private var revealedCaptions: Set<String> = []
     /// The moment whose caption a tap opened in full: the picture shrinks to make room.
     @State private var expandedCaption: String?
+    /// The caption's height as shown, and with every line: cut short while they differ.
+    @State private var captionHeight: (shown: CGFloat, full: CGFloat) = (0, 0)
     @State private var reporting: Moment?
     /// Reported here: gone at once, even when the history it leaves is empty.
     @State private var reported: Set<String> = []
@@ -337,6 +339,8 @@ struct MomentGalleryView: View {
                 let top = card.depth == 0
                 self.card(live(card.moment), partnerName: partnerName, filterOn: filterOn, top: top,
                           pages: pages, index: index)
+                    // Only the top card sizes the stack: a memo's card has a least height, and held the photo to it.
+                    .frame(minWidth: top ? nil : 0, minHeight: top ? nil : 0)
                     .modifier(CardPose(depth: card.depth, drag: top ? $dragX : .constant(0), width: stackWidth,
                                        reduceMotion: reduceMotion))
                     .zIndex(card.depth < 0 ? 1 : -Double(card.depth))
@@ -345,6 +349,8 @@ struct MomentGalleryView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
+        // The page's width, not the photo's: a swiped card must clear the screen on a short phone too.
+        .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stackWidth = $0 }
         // Room for the cards peeking out underneath, the lowest tilted.
         .padding(.bottom, 40)
@@ -462,6 +468,7 @@ struct MomentGalleryView: View {
     @ViewBuilder
     private func pageText(_ moment: Moment, partnerName: String, filterOn: Bool) -> some View {
         let attribution = attribution(moment, partnerName: partnerName, filterOn: filterOn)
+        let expanded = expandedCaption == moment.id
         VStack(spacing: 5) {
             if let caption = moment.moderatedCaption(revealed: revealedCaptions.contains(moment.id),
                                                      filterEnabled: filterOn) {
@@ -470,15 +477,25 @@ struct MomentGalleryView: View {
                         .font(Theme.rounded(15))
                         .foregroundStyle(Theme.mutedText)
                 } else {
-                    let expanded = expandedCaption == moment.id
-                    // As many lines as fit; a tap gives it all of them, the picture yielding.
+                    // As many lines as fit; a tap gives one cut short all of them, the
+                    // picture yielding and the buttons making way.
                     Text(caption.text)
                         .font(Theme.rounded(20, .semibold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: expanded)
                         .layoutPriority(expanded ? 1 : 0)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { captionHeight.shown = $0 }
+                        .background {
+                            Text(caption.text)
+                                .font(Theme.rounded(20, .semibold))
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { captionHeight.full = $0 }
+                                .hidden()
+                        }
                         .contentShape(Rectangle())
                         .onTapGesture {
+                            guard expanded || captionHeight.full > captionHeight.shown + 1 else { return }
                             withAnimation(Theme.Motion.settle) { expandedCaption = expanded ? nil : moment.id }
                         }
                         .accessibilityIdentifier("gallery.caption")
@@ -534,7 +551,7 @@ struct MomentGalleryView: View {
             }
             // Answer what you're looking at: the banner's "Send a heart back", here
             // too, or a moment back.
-            if !moment.fromMe {
+            if !moment.fromMe, !expanded {
                 VStack(spacing: 10) { answerButtons }
                     .padding(.top, 10)
             }

@@ -122,6 +122,51 @@ enum DemoSeeder {
         ].compactMap { $0 })
     }
 
+    /// `REDSTRING_DEMO_JAR=1`: notes both ways, two of them new; `=drawn` has today's
+    /// slip drawn; `=full` holds more than the picture draws. Unset: an empty jar.
+    private static func seedJar(now: Date) {
+        JarStore.shared.clear()
+        guard let mode = ProcessInfo.processInfo.environment["REDSTRING_DEMO_JAR"],
+              ["1", "drawn", "full"].contains(mode) else { return }
+        func ago(_ days: Double) -> Date { now.addingTimeInterval(-86_400 * days) }
+        func theirs(_ id: String, _ body: String, _ openWhen: String? = nil, days: Double,
+                    news: JarHeld.News = .seen) -> JarHeld {
+            JarHeld(JarNote(id: id, body: body, openWhen: openWhen), writtenAt: ago(days), news: news)
+        }
+        func mine(_ id: String, _ body: String, _ openWhen: String? = nil, days: Double) -> JarOwn {
+            JarOwn(JarNote(id: id, body: body, openWhen: openWhen), writtenAt: ago(days))
+        }
+        JarStore.shared.mutate { jar in
+            jar.held = [
+                theirs("s1", "The way you say “right” before getting off the couch, then don't get off the couch. Favourite sound in the house.", days: 21),
+                theirs("s2", "You always save me the corner piece.", days: 18),
+                theirs("s3", "Your hands are never cold. How?", days: 9),
+                theirs("s4", "I told my sister about the kayak. She's still laughing.", days: 0.2, news: .fresh),
+                theirs("l1", "Hi you. If you're reading this it's late and your brain is doing the thing.\n\nNothing you're worrying about can be fixed before morning, so you're officially off duty. Put the phone face down after this one.\n\nThink about the house on the coast with the terrible kettle. The rain on that tin roof. You were asleep in four minutes.\n\nIf it's really bad, wake me. I mean it.", String(localized: "you can't sleep"), days: 26),
+                theirs("l2", "Look in the blue mug.", String(localized: "you miss me"), days: 0.2, news: .fresh),
+                theirs("l3", "Shoes off. Kettle on. Tell me everything or nothing.", String(localized: "you've had a bad day"), days: 14),
+                theirs("o1", "You remembered my nan's birthday.", days: 30),
+                theirs("o2", "Two words: airport trousers.", String(localized: "you need a laugh"), days: 29),
+                theirs("o3", "I still have the train ticket.", days: 28),
+            ]
+            if mode == "full" {
+                jar.held += (1...20).map { theirs("f\($0)", "Slip number \($0)", days: 5) }
+            }
+            jar.opened = ["o1": ago(6), "o2": ago(5), "o3": ago(16)].mapValues(\.wholeSeconds)
+            if mode == "drawn" {
+                jar.opened["s1"] = now.wholeSeconds
+                jar.lastDrawAt = now.wholeSeconds
+            }
+            jar.own = [
+                mine("m1", "It's only a day. You've done harder ones on less sleep.", String(localized: "it's a big day tomorrow"), days: 0),
+                mine("m2", "You hum when you're making breakfast. You don't know you do it. Please never find out.", days: 0),
+                mine("m3", "Look in the second drawer, under the takeaway menus.\n\nYes, I planned this.", String(localized: "you miss me"), days: 13),
+                mine("m4", "Thank you for doing the bins in the rain.", days: 22),
+            ]
+            jar.openedByPartner = ["m4": ago(1).wholeSeconds]
+        }
+    }
+
     static func seedIfRequested() {
         guard DemoMode.isActive else { return }
 
@@ -146,6 +191,7 @@ enum DemoSeeder {
             store.clearPairing(keepingName: false)
             store.acceptedTermsVersion = 0
             MomentIndex.shared.clear()
+            JarStore.shared.clear()
             return
         }
 
@@ -156,6 +202,7 @@ enum DemoSeeder {
                                     zoneOwnerName: "__defaultOwner__",
                                     pairedAt: now.addingTimeInterval(-86_400 * 90))
 
+        seedJar(now: now)
         // Wipe any previous demo history so reseeding can't duplicate.
         MomentIndex.shared.clear()
 

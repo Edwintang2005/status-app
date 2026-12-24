@@ -573,12 +573,6 @@ unsent own moment, then uploaded through an `Outbox` of the sheet's own.
   doesn't show the keyboard for an extension, so the sheet lets go and takes
   focus again.
 - Sent: a success haptic and the sheet closes — nothing to read.
-- Each opening is recorded for Diagnostics' "Share sheet launches"
-  (`ShareLaunch`, `SharedStore.shareLaunches`, the newest 10): when the
-  process started (from the system), how long until it loaded and was on
-  screen, and how it ended. iOS logs nothing for an extension the host gave up
-  on before it drew, so "never on screen" is the only trace of a sheet that
-  flashed and closed.
 - Closed early, offline or failed: the moment is already filed, so the app's
   next retry pass sends it; the sheet says so ("It's saved and will send next
   time Red String opens").
@@ -696,6 +690,33 @@ A `Dates` record is written only once someone changes a day, so a partner on 1.9
 sees "using something newer" only then. Fresh start keeps the days; unlink
 deletes them; "save memories" lists them. `REDSTRING_DEMO_DAYS=1|birthday|mine|day`
 seeds them; with `mine` and `REDSTRING_DEMO_CELEBRATION=birthday`, the cake says 30, or `REDSTRING_DEMO_AGE`.
+
+### The jar
+
+Each of you fills a jar for the other with small sealed notes. It opens from a
+button beside Moments; no card stands on Home, which stays slim. Two kinds:
+
+- **Slips** have no label. The reader draws one a day at random ("the lid's back
+  on until tomorrow"); the limit is this phone's own, never sent.
+- **"Open when…" letters** carry their label on the outside and open any time. A
+  draw never turns one up.
+
+There is no subscription, by design: a note arrives with whatever refresh comes
+next, on the app, widget or notification service alike, and the only sign is the
+button's dot and one Home notice. An empty jar is just empty, with no "write one back?".
+
+Each note is one `JarNote`, only ever written by its author. The reader's opens
+live in their own `Jar` record and follow read receipts, so with receipts off on
+either side the writer sees "in the jar", never "opened". That's why the editor
+says "until Sam opens it" rather than "Sam hasn't opened it". An opened note's words
+are copied into `jar.json`, so one taken back at that instant stays read. Opened
+notes are the reader's to keep, or to take off this phone; the writer isn't told.
+
+The jar survives a fresh start, sealed and opened alike: clearing only what was
+opened would need the writer to know it, which receipts-off withholds. Unlink
+deletes it. "Save memories" writes the notes you opened and wrote, and only counts
+those still sealed. The drawing shows a few notes, never the count.
+`REDSTRING_DEMO_JAR=1|drawn|full` seeds it; unset, it's empty.
 
 The Together widget and Siri's "How long have we been together?" show the count
 outside the tie, by choice (26 November 2026): you add the widget yourself, and
@@ -891,11 +912,7 @@ every fetch — in any process — counts as a resync, so nothing older than the
 last announced moment is announced and the partner's older moments are filed
 already seen (as on a reinstall: no "1,500 new"); the year in review treats the
 index as incomplete; and only a fetch that continued the stored token when it
-landed can finish the sweep. Diagnostics shows the refill's state, and in Debug
-builds "History (test)" pads this phone's index to 5,000 with local
-placeholders (`MomentIndex.padding`: never sent, already seen, dated before
-2020, no pictures to fetch), times a load and save, and removes them again —
-for trying a full-size history before having one. But image files
+landed can finish the sweep. But image files
 only for the `momentImageCacheLimit` (60) most recent, around 45 MB, and
 thumbnails (30–60 KB each) for the `momentThumbnailLimit` (500) most recent,
 about 25 MB (`MediaRetention`). Unsent sends and favourites keep both whatever
@@ -948,7 +965,9 @@ under the lines so no paper shows at the edge, and lays back-and-forth
 points short still holds — a narrower space falls back to a smaller radius,
 so it fills too. Tapping a line with the bucket recolours that line instead. Being ink, fills need
 nothing new from undo, the eraser, the export or sync; the ink type is how
-the next fill tells them from lines. A doodle's canvas is square because the widget is square —
+the next fill tells them from lines. "Any colour" is iOS's own picker with its
+**eyedropper off** (iOS 26 on): it runs in a process of its own, so leaving the app
+with it up left it over the Home Screen, taking every touch. A doodle's canvas is square because the widget is square —
 composing in the destination's shape means nothing gets unexpectedly cropped later.
 Strokes are rasterised at export resolution, not upscaled from the on-screen
 canvas. A photo keeps its **own frame**, drawn on or not: the composer shows

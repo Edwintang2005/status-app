@@ -20,6 +20,8 @@ final class AppModel {
     let log = Logger(subsystem: AppConfig.appGroupID, category: "AppModel")
 
     private(set) var snapshot: Snapshot
+    /// Both jars, as `JarStore` holds them.
+    private(set) var jar: JarContents
     private(set) var isPaired: Bool
     private(set) var role: PairRole?
     /// The owner's invite link: its URL, whether it's open, and its changes.
@@ -288,6 +290,7 @@ final class AppModel {
         self.outbox = Outbox(store: store,
                              index: stores.index,
                              statusLog: stores.statusLog,
+                             jar: stores.jar,
                              backend: { backendProvider() },
                              hasMedia: { media.hasMedia(for: $0) },
                              uploadSize: { media.uploadSize(for: $0) },
@@ -306,6 +309,7 @@ final class AppModel {
             return Set(moments.lazy.map(\.id).filter { media.hasThumbnail(for: $0) })
         }
         self.snapshot = store.snapshot
+        self.jar = stores.jar.load()
         // Now, not after the first fetch: offline that can take minutes, and an
         // empty history greys out the library and hides the moment card.
         let history = stores.index.load()
@@ -410,7 +414,7 @@ final class AppModel {
     /// Everything of ours still only on this iPhone — the sync footer's count.
     var pendingSendCount: Int {
         guard isPaired, let role else { return 0 }
-        var count = pendingUploadCount + snapshot.unpublishedCount(role: role)
+        var count = pendingUploadCount + snapshot.unpublishedCount(role: role) + jar.unsentCount
             + owedCaptionIDs.subtracting(outbox.captionsInFlight).count + outbox.owedDeletionCount
         if !snapshot.myStatusPublished, snapshot.mine != nil, statusSendsInFlight > 0 { count -= 1 }
         return count
@@ -540,8 +544,8 @@ final class AppModel {
         // fetch until it ends is a resync: news only what the server created
         // since the last complete fetch (`Snapshot.newsAfter`), older history filed seen.
         if HistoryCoverage.needsSweep(store.historyCoverage) { store.clearChangeTokens() }
-        // Record types an older build dropped for good are fetched once by ID (`SchemaCoverage`).
-        oweSchemaRecordsIfNeeded()
+        // Record types an older build dropped come with a sweep too (`SchemaCoverage`).
+        sweepForSchemaIfNeeded()
         // Derived fields catch up with an index written by an older build (`widgetFavourites`).
         writeIndex { [store, index = stores.index] in store.refreshDerived(index: index) }
         guard isPaired else {
@@ -583,6 +587,7 @@ final class AppModel {
         // However it ended — here, or the partner leaving, seen by any process.
         if isPaired, pairing == nil, case .unpaired = store.pairingState { forgetStatusSuggestions() }
         update(\.snapshot, store.snapshot)
+        update(\.jar, stores.jar.load())
         update(\.isPaired, pairing != nil)
         update(\.partnerStatusShownAt, store.partnerStatusShownAt)
         update(\.role, pairing?.role)
@@ -621,9 +626,6 @@ final class AppModel {
     /// Older entries keep metadata but not media files; fetches the file back from CloudKit on demand.
     func ensureMedia(for moment: Moment) async -> Bool {
         if stores.media.hasMedia(for: moment) { return true }
-        #if DEBUG
-        if MomentIndex.isPadding(moment.id) { return false }
-        #endif
         // A kind from a newer build: nothing this build could store or draw.
         guard moment.kind.isSupported else { return false }
         do {
@@ -635,28 +637,6 @@ final class AppModel {
             return false
         }
     }
-
-    #if DEBUG
-    /// Diagnostics: fill the index toward its cap with local placeholders (`MomentIndex.padding`).
-    func padHistory() {
-        let room = AppConfig.momentHistoryLimit - history.count
-        let padding = MomentIndex.padding(count: room, before: history.last?.sentAt)
-        let (store, momentIndex) = (store, stores.index)
-        writeIndex {
-            momentIndex.insert(padding)
-            store.refreshDerived(index: momentIndex)
-        }
-    }
-
-    func removePadding() {
-        let ids = Set(history.lazy.map(\.id).filter(MomentIndex.isPadding))
-        let (store, momentIndex) = (store, stores.index)
-        writeIndex {
-            momentIndex.remove(ids: ids)
-            store.refreshDerived(index: momentIndex)
-        }
-    }
-    #endif
 
     /// A favourite starred offline, or whose copy was fetched and lost: its full
     /// copy, a few per pass, so it opens offline as promised.
@@ -711,10 +691,6 @@ final class AppModel {
     func ensureThumbnail(for moment: Moment) async -> Bool {
         if stores.media.hasThumbnail(for: moment.id) { return true }
         guard !moment.isVoice else { return false }
-        #if DEBUG
-        // Placeholders have no record to fetch from.
-        if MomentIndex.isPadding(moment.id) { return false }
-        #endif
         return await thumbnailFetcher.thumbnail(for: moment)
     }
 
@@ -1095,7 +1071,12 @@ final class AppModel {
             store.readReceiptsEnabled = readReceiptsEnabled
             // Publish the backlog when enabling; retract with an empty map when disabling.
             store.mutate { $0.receiptsDirty = true }
-            Task { await outbox.flushReceipts() }
+            stores.jar.mutate { $0.receiptsToggled() }
+            Task {
+                await outbox.flushReceipts()
+                await outbox.flushJarOpened()
+                reload()
+            }
         }
     }
 
@@ -1307,7 +1288,7 @@ extension AppModel {
         }
         let live = CloudStores.live
         return AppModel(stores: CloudStores(shared: store, index: live.index, media: live.media,
-                                            statusLog: live.statusLog, recaps: live.recaps))
+                                            statusLog: live.statusLog, recaps: live.recaps, jar: live.jar))
     }
 }
 #endif

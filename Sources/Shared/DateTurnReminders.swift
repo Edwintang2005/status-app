@@ -23,36 +23,25 @@ struct SystemReminderCenter: ReminderCenter {
 
 /// Schedules and removes the date-turn reminders (`DateTurnReminderPlan`) from
 /// any process that reads the plan change — the app and the notification
-/// service. Every attempt is recorded per process for Diagnostics.
+/// service.
 enum DateTurnReminders {
     struct Record: Codable, Equatable, Sendable {
         /// The plan last asked for (`Plan.signature`); `nil` until one is.
         var signature: String?
-        /// Each process's last attempt, by `SharedStore.processLabel`.
-        var probes: [String: Probe] = [:]
-
-        struct Probe: Codable, Equatable, Sendable {
-            var at: Date
-            var removed: Bool
-            var scheduled: Int
-            var failed: String?
-        }
 
         init() {}
 
-        private enum CodingKeys: String, CodingKey { case signature, probes }
+        private enum CodingKeys: String, CodingKey { case signature }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             signature = try? container.decodeIfPresent(String.self, forKey: .signature)
-            probes = (try? container.decodeIfPresent([String: Probe].self, forKey: .probes)) ?? [:]
         }
     }
 
     /// Re-plans from the store; does nothing when the plan didn't change.
     static func sync(store: SharedStore = .shared, center: (any ReminderCenter)? = nil,
-                     now: Date = Date(), calendar: Calendar = DatePlanPolicy.localCalendar,
-                     process: String = SharedStore.processLabel) async {
+                     now: Date = Date(), calendar: Calendar = DatePlanPolicy.localCalendar) async {
         let center = center ?? SystemReminderCenter()
         let level = store.notificationPreferences.dateTurns
         let (plan, held) = await MainActor.run { () -> (DateTurnReminderPlan.Plan, String?) in
@@ -77,24 +66,19 @@ enum DateTurnReminders {
                                               pushedWeek: snapshot.dateTurnPushedWeek, repeating: false,
                                               now: now, calendar: calendar)
         }
-        var scheduled = 0
-        var failure: String?
+        var allAdded = true
         for request in final.requests {
             do {
                 try await center.add(notificationRequest(request, level: level, calendar: calendar))
-                scheduled += 1
             } catch {
-                failure = error.localizedDescription
+                allAdded = false
             }
         }
-        let failed = failure
-        let coverage = failed == nil ? final.coverage : nil
-        let probe = Record.Probe(at: now, removed: left.isEmpty, scheduled: scheduled, failed: failed)
-        let settled = failed == nil && left.isEmpty
+        let coverage = allAdded ? final.coverage : nil
+        let settled = allAdded && left.isEmpty
         await MainActor.run {
             var record = store.dateTurnReminders
             record.signature = settled ? signature : nil
-            record.probes[process] = probe
             store.dateTurnReminders = record
             let role = store.pairing?.role
             store.mutate {

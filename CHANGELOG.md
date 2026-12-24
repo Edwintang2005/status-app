@@ -4,10 +4,35 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-For 2.0 from 23 December; version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
+For 2.0 (build 157) from 23 December; version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
 day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 24 December 2026
+
+For 2.0; no schema change, the jar's records were deployed with 1.9.
+
+- **The jar.** Each of you fills one for the other with small sealed notes: slips,
+  drawn one a day at random, and "open when…" letters, opened whenever that moment
+  comes. A button beside Moments opens it, with a dot while something's new, and
+  Home says once that new notes came. No notifications, ever.
+- **Yours to keep.** What you've opened stays in "Notes you've opened" to reread;
+  swipe one away to take it off this iPhone. Yours for Sam can be changed or taken
+  back until Sam opens it. "Opened" shows only while both of you have read receipts on.
+- A fresh start keeps the jar, unlinking empties it, and "Save memories" gains a
+  "The jar" section: notes you opened and wrote, and how many are still sealed.
+- A partner on 1.9 sees no jar, only "using something newer".
+- **No eyedropper in "Any colour"** when drawing, on iOS 26 and later. It's iOS's,
+  and leaving the app with it up left it stuck over the Home Screen, blocking taps.
+- **A long caption opens properly on a small iPhone.** With a voice memo next to it
+  in the stack, the photo couldn't shrink and slid under the buttons at the top. Now
+  it does, and "Send a heart back" and "Send a moment" step aside until the caption's
+  closed. A caption that already fits no longer reacts to a tap. And the card you
+  swiped away no longer shows a sliver at the left edge there.
+- **A shorter Diagnostics.** Gone, their bugs fixed or their tests done: share sheet
+  launches, blank sheets (the status picker still rebuilds a blank one), the
+  date-turn reminder probes and the history padding and timing tools.
 
 ### 23 December 2026
 

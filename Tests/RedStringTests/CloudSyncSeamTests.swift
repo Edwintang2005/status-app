@@ -23,7 +23,8 @@ final class CloudSyncSeamTests: XCTestCase {
                                  media: MomentStore(directory: folder.appendingPathComponent("Moments")),
                                  statusLog: StatusHistoryLog(fileURL: temporaryFile("status-history.json"),
                                                              onCorrupt: {}),
-                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")))
+                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")),
+                                 jar: JarStore(fileURL: temporaryFile("jar.json"), onCorrupt: {}))
         self.stores = stores
         database = FakeCloudDatabase()
         sync = CloudSync(stores: stores, database: database, prefetchesMedia: false)

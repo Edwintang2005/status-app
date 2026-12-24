@@ -676,6 +676,13 @@ extension CloudSync {
             return (.empty, [], judgedNewsAfter, nil)
         }
 
+        if !parsed.jar.isEmpty,
+           stores.jar.mutate({ $0.fold(parsed.jar, mayBeNews: !fullResync || judgedNewsAfter != nil) }) == nil {
+            // Not filed: with the token cleared mid-pass, the next fetch brings them again.
+            log.error("The jar couldn't be written; its notes are fetched again.")
+            store.clearChangeTokens()
+        }
+
         if let theirs = outcome.partnerStatusToLog { self.stores.statusLog.record(theirs, fromMe: false) }
         if let mine = outcome.myStatusToLog { self.stores.statusLog.record(mine, fromMe: true) }
         // The durable log: one entry per `StatusLog` record, same dedup key as the
@@ -756,6 +763,10 @@ extension CloudSync {
             return record.encryptedValues[Field.events] != nil
         case RecordType.dates:
             return record.encryptedValues[Field.entries] != nil
+        case RecordType.jarNote:
+            return record.encryptedValues[Field.body] != nil
+        case RecordType.jar:
+            return record.encryptedValues[Field.opened] != nil
         default:
             return true
         }

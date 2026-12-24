@@ -64,7 +64,8 @@ it, field by field: [Documentation/RELEASE-1.9.md](Documentation/RELEASE-1.9.md)
   ([DESIGN](Documentation/DESIGN.md)); its deletes carry a "deleted" marker.
 - **The jar** ("open when…" letters and slips in one; no subscription):
   `JarNote` per note — encrypted `body`, `openWhen`; plaintext `kind`; and a
-  `Jar` record per side (`jar-<role>`) — encrypted opened list.
+  `Jar` record per side (`jar-<role>`) — encrypted opened list. Built for 2.0
+  ([DESIGN](Documentation/DESIGN.md#the-jar)).
 
 **Candidates — pick for 2.0, or they wait for the deploy after:**
 - **`Presence` record** (new type, no subscription): `battery`, `freeUntil`,
@@ -330,45 +331,10 @@ status". Looking becomes a message, with no notification.
 - Limits: receipts have no subscription, so a peek shows at the next refresh
   (hourly at worst); only while both have read receipts on.
 
-### The jar: "open when…" letters and slips (M) ★★ — 2.0
-Agreed December 2026, for 2.0: the "open when…" letters and the jar in one. Each of you
-fills a jar for the other with small sealed notes, written whenever something
-comes to mind. No notifications, ever.
-- **Two kinds of note.** An **"open when…" letter** carries a label on the
-  outside (suggestions: can't sleep, miss me, a bad day, need a laugh, before a
-  big day; or your own), picked by the reader when that moment comes. A **plain
-  slip** has no label and is drawn at random.
-- **The reader:** the jar shows how many notes wait, letters by their labels,
-  slips as a count. Drawing a slip tips the jar and a folded note comes out;
-  one draw a day ("the lid's back on until tomorrow"), letters any time, and a
-  draw never turns up a letter. Opened notes stay on a shelf to reread; the
-  reader can take one off it (on this phone). An empty jar is just empty: no
-  "write one back?".
-- **The writer:** a list of the notes you've written, sealed or opened. Edit or
-  take one back until it's opened.
-- **Arrival:** no subscription — a new note reaches the jar at the partner's
-  next refresh, and a small jar card on Home ("2 new notes") keeps it from
-  going unnoticed.
-- **Records:** `JarNote`, one per note (`jarnote-<role>-<id>`), author-written:
-  encrypted `body` (the `isReadable` probe) and `openWhen` (absent on a slip),
-  plaintext `kind` (`text` for now: handwritten, photo and voice notes later
-  through it; an older build shows "update to see this"). Opens live in the
-  reader's own `jar-<role>` record, a seen-list like receipts, so a note is only
-  ever written by its author. On opening, the text is copied into the reader's
-  local store (in files, invariant 3), so a note taken back at that instant
-  stays read.
-- **Opened follows read receipts** (invariant 13): with them off, the writer
-  sees "in the jar", never "opened".
-- **Trust:** body capped near 1,000 characters, label near 60 (invariant 23);
-  both shown only through `Moderation.swift`'s helpers (invariant 20).
-- **A fresh start keeps the jar,** sealed and opened alike, like the date: it's
-  kept, not history. (Clearing only opened notes would need the writer to know
-  what was opened, which receipts-off withholds.) Save memories still writes
-  a "Jar" section in `Memories.html`/`.txt`: the notes you opened, from the
-  local copies, and the ones you wrote; notes still sealed in your jar are left
-  out ("3 notes still sealed in your jar"), and unreadable ones count against
-  the archive's completeness like moments.
-- Older builds ignore the types; a partner without the update never sees a jar.
+### The jar — what's left (S–M each) ★
+Built for 2.0 ([DESIGN](Documentation/DESIGN.md#the-jar)). `JarNote.kind` leaves room
+for more than text; an older build shows "Update to see it" for a kind it can't read.
+- Handwritten, photo and voice notes (each needs an asset field, so a schema deploy).
 
 ### Whisper — a send that doesn't buzz (S–M) ★★
 A note, photo or memo marked "no rush". It never pushes; it arrives on the

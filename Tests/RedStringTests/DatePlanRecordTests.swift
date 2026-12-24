@@ -231,7 +231,8 @@ final class DatePlanRecordTests: XCTestCase {
         let stores = CloudStores(shared: store, index: MomentIndex(fileURL: temporaryFile("index.json"), onCorrupt: {}),
                                  media: MomentStore(directory: folder.appendingPathComponent("Moments")),
                                  statusLog: StatusHistoryLog(fileURL: temporaryFile("log.json"), onCorrupt: {}),
-                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")))
+                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")),
+                                 jar: JarStore(fileURL: temporaryFile("jar.json"), onCorrupt: {}))
         return CloudSync(stores: stores, database: database, prefetchesMedia: false)
     }
 
@@ -291,8 +292,8 @@ final class DatePlanRecordTests: XCTestCase {
 
     // MARK: The 2.0 types
 
-    func testRecordsOnlyANewerBuildReadsAreAcknowledgedFromThePartnerOnly() {
-        let theirs = CloudSync.jarNoteRecord(JarNote(id: "n1", body: "hi", openWhen: nil),
+    func testANoteOnlyANewerBuildReadsIsAcknowledgedFromThePartnerOnly() {
+        let theirs = CloudSync.jarNoteRecord(JarNote(id: "n1", body: "hi", openWhen: nil, kind: .other("photo")),
                                              id: CKRecord.ID(recordName: PairRole.participant.jarNoteRecordName(id: "n1"),
                                                              zoneID: Fixtures.zone))
         XCTAssertTrue(ParsedDelta.parse(records: [theirs], deletedIDs: [], mineRole: .owner, hidden: []).partnerUsesNewer)
@@ -345,26 +346,5 @@ final class DatePlanRecordTests: XCTestCase {
                                         nudge: nudge(count: 9, sentAt: Fixtures.t0, burst: 3, burstAt: Fixtures.t0),
                                         existing: nil)
         XCTAssertEqual(payload?.nudgeBurst, 3)
-    }
-
-    // MARK: Schema coverage
-
-    func testSchemaCoverageOwesWhatEachBuildDroppedOnceAndOnlyWhenPaired() {
-        XCTAssertEqual(SchemaCoverage.owed(stored: nil, pairedAs: .owner),
-                       ["dateplan-owner", "dateplan-participant", "dates-owner", "dates-participant"])
-        XCTAssertEqual(SchemaCoverage.owed(stored: 1, pairedAs: .owner), ["dates-owner", "dates-participant"], "updating from 1.9")
-        XCTAssertEqual(SchemaCoverage.owed(stored: nil, pairedAs: nil), [], "unpaired: stored, nothing owed")
-        XCTAssertNil(SchemaCoverage.owed(stored: 2, pairedAs: .owner))
-    }
-
-    func testQuietlyOwedRecordsAreFetchedButNeverSurface() {
-        let store = SharedStore(defaults: temporaryDefaults())
-        store.oweQuietly(["dateplan-owner"], now: Fixtures.t0)
-        let tally = store.unreadableTally
-        XCTAssertEqual(tally.owed.map(\.name), ["dateplan-owner"])
-        XCTAssertTrue(tally.heldNames.isEmpty)
-        XCTAssertNil(tally.heldSince)
-        XCTAssertEqual(tally.summary, "none")
-        XCTAssertEqual(store.claimOwedRetry(now: Fixtures.t0)?.map(\.name), ["dateplan-owner"])
     }
 }

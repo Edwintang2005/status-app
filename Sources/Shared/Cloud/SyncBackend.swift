@@ -188,6 +188,11 @@ protocol SyncBackend: Sendable {
     /// The same for this side's `Dates` record; `theirs`: the partner's days as held.
     func publishSpecialDays(_ operations: [SpecialDayOperation], theirs: SpecialDaysSide?,
                             me: PairRole) async throws -> SpecialDaysSide
+    /// Saves our jar notes and deletes the ones taken back; what isn't in the answer stays owed.
+    func publishJarNotes(_ notes: [JarNote], removing ids: [String]) async throws -> CloudSync.JarPublished
+    /// Which of the partner's notes we opened, merged onto the server's copy and
+    /// returned as saved; empty retracts it (receipts off).
+    func publishJarOpened(_ opened: JarOpened) async throws -> JarOpened
     /// Once both sides committed: deletes this side's own history from before
     /// `epoch`, after re-checking the commit on the server. Returns the zone's
     /// classification for the local clear.
@@ -496,6 +501,10 @@ struct DemoBackend: AppBackend {
         side.savedAt = Date().wholeSeconds
         return side
     }
+    func publishJarNotes(_ notes: [JarNote], removing ids: [String]) async throws -> CloudSync.JarPublished {
+        CloudSync.JarPublished(saved: notes, removed: Set(ids))
+    }
+    func publishJarOpened(_ opened: JarOpened) async throws -> JarOpened { opened }
     func registerSubscription() async throws {}
     func noteAccountChanged() async {}
     func unpair() async throws {}

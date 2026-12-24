@@ -33,9 +33,11 @@ struct CloudStores: Sendable {
     var media: MomentStore
     var statusLog: StatusHistoryLog
     var recaps: RecapStore
+    var jar: JarStore
 
     static var live: CloudStores {
-        CloudStores(shared: .shared, index: .shared, media: .shared, statusLog: .shared, recaps: .shared)
+        CloudStores(shared: .shared, index: .shared, media: .shared, statusLog: .shared, recaps: .shared,
+                    jar: .shared)
     }
 
     /// Erases every cached moment file and the index that lists them. With
@@ -49,6 +51,7 @@ struct CloudStores: Sendable {
         media.prune(keeping: kept.map(\.id), graceInterval: 0)
         MomentStore.clearThumbnailCache()
         recaps.removeAll()
+        jar.clear(keepingUnsent: keepingPendingUploads)
     }
 }
 

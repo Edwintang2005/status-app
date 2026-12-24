@@ -74,7 +74,7 @@ final class DrawingController {
         }
     }
 
-    /// The backdrop as a plain colour, for binding a `ColorPicker` to.
+    /// The backdrop as a plain colour, for binding an `AnyColourWell` to.
     var backdropColor: Color {
         get { backdrop.color }
         set { backdrop = Backdrop(color: newValue) }
@@ -337,6 +337,51 @@ struct DrawingCanvas: UIViewRepresentable {
     }
 }
 
+/// `ColorPicker` without its eyedropper, which it can't turn off. iOS runs that in
+/// a process of its own: left up as the app goes, it sits over the Home Screen
+/// taking every touch, and nothing public closes it. Before iOS 26 it stays.
+private struct AnyColourWell: UIViewRepresentable {
+    let title: String
+    @Binding var colour: Color
+
+    /// VoiceOver calls every well "Colour", and a label set on one doesn't stick.
+    private final class Well: UIColorWell {
+        override var accessibilityLabel: String? { get { title } set {} }
+    }
+
+    func makeUIView(context: Context) -> UIColorWell {
+        let well = Well()
+        well.title = title
+        well.supportsAlpha = false
+        if #available(iOS 26, *) { well.supportsEyedropper = false }
+        well.addTarget(context.coordinator, action: #selector(Coordinator.picked), for: .valueChanged)
+        return well
+    }
+
+    func updateUIView(_ well: UIColorWell, context: Context) {
+        context.coordinator.colour = $colour
+        let wanted = UIColor(colour)
+        if well.selectedColor != wanted { well.selectedColor = wanted }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIColorWell, context: Context) -> CGSize? {
+        uiView.intrinsicContentSize
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(colour: $colour) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var colour: Binding<Color>
+
+        init(colour: Binding<Color>) { self.colour = colour }
+
+        @objc func picked(_ well: UIColorWell) {
+            if let picked = well.selectedColor { colour.wrappedValue = Color(uiColor: picked) }
+        }
+    }
+}
+
 /// The palette: colours, three widths, fill, eraser, undo, clear.
 struct DrawingPalette: View {
     @Bindable var controller: DrawingController
@@ -391,9 +436,7 @@ struct DrawingPalette: View {
                     .frame(minWidth: 38, maxWidth: .infinity)
                 }
 
-                // Any colour at all, including the eyedropper.
-                ColorPicker("Any colour", selection: $controller.color, supportsOpacity: false)
-                    .labelsHidden()
+                AnyColourWell(title: String(localized: "Any colour"), colour: $controller.color)
                     .frame(width: 30, height: 30)
                     .overlay(
                         Circle()
@@ -490,10 +533,7 @@ struct DrawingPalette: View {
                             .accessibilityAddTraits(controller.backdrop == backdrop ? .isSelected : [])
                             .frame(minWidth: 34, maxWidth: .infinity)
                         }
-                        ColorPicker("Any background",
-                                    selection: $controller.backdropColor,
-                                    supportsOpacity: false)
-                            .labelsHidden()
+                        AnyColourWell(title: String(localized: "Any background"), colour: $controller.backdropColor)
                             .frame(width: 26, height: 26)
                             .overlay(
                                 Circle()

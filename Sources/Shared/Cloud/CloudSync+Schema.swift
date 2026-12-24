@@ -1,8 +1,8 @@
 import CloudKit
 import Foundation
 
-// The 2.0 record types 1.9 deploys: their builders and parsers, fixed now
-// because a Production field can't change its type or encryption later.
+// The record types 1.9 deployed for 2.0: their builders and parsers. Fixed: a
+// Production field can't change its type or encryption.
 extension CloudSync {
     /// A `Dates` record: its entries as JSON, always written (`[]` empty), the probe.
     static func datesRecord(entries: Data, id: CKRecord.ID) -> CKRecord {
@@ -13,17 +13,21 @@ extension CloudSync {
 
     /// A `JarNote`: its words (the probe), a letter's label, its kind in plaintext.
     static func jarNoteRecord(_ note: JarNote, id: CKRecord.ID) -> CKRecord {
-        let record = CKRecord(recordType: RecordType.jarNote, recordID: id)
+        fill(CKRecord(recordType: RecordType.jarNote, recordID: id), with: note)
+    }
+
+    static func fill(_ record: CKRecord, with note: JarNote) -> CKRecord {
         record.encryptedValues[Field.body] = note.body
         record.encryptedValues[Field.openWhen] = note.openWhen
         record[Field.kind] = note.kind.raw as CKRecordValue
         return record
     }
 
-    /// A partner's note as read, capped (invariant 23); `nil` unreadable or not a note.
+    /// A note as read, capped (invariant 23); `nil` unreadable or not a note.
     static func jarNote(from record: CKRecord, role: PairRole) -> JarNote? {
         guard record.recordType == RecordType.jarNote,
               let id = role.jarNoteID(fromRecordName: record.recordID.recordName),
+              isSafeMomentID(id),
               let body = record.encryptedValues[Field.body] as? String else { return nil }
         let label = (record.encryptedValues[Field.openWhen] as? String).map { String($0.prefix(JarNote.labelLimit)) }
         let kind = (record[Field.kind] as? String).map(JarNote.Kind.init(raw:)) ?? .text

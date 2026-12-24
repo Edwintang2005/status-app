@@ -275,7 +275,8 @@ final class SpecialDaysTests: XCTestCase {
         let stores = CloudStores(shared: store, index: MomentIndex(fileURL: temporaryFile("index.json"), onCorrupt: {}),
                                  media: MomentStore(directory: folder.appendingPathComponent("Moments")),
                                  statusLog: StatusHistoryLog(fileURL: temporaryFile("log.json"), onCorrupt: {}),
-                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")))
+                                 recaps: RecapStore(directory: folder.appendingPathComponent("Recaps")),
+                                 jar: JarStore(fileURL: temporaryFile("jar.json"), onCorrupt: {}))
         return CloudSync(stores: stores, database: database, prefetchesMedia: false)
     }
 

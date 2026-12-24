@@ -265,3 +265,20 @@ enum Report {
         mailURL(subject: subject(for: details), body: body(for: details))
     }
 }
+
+extension JarHeld {
+    /// The letter's label; `nil` on a slip.
+    func shownLabel(filterEnabled: Bool) -> ModeratedText? {
+        openWhen.map { Self.shown($0, filterEnabled: filterEnabled) }
+    }
+
+    func shownBody(filterEnabled: Bool, revealed: Bool = false) -> ModeratedText {
+        Self.shown(body, filterEnabled: filterEnabled && !revealed)
+    }
+
+    private static func shown(_ text: String, filterEnabled: Bool) -> ModeratedText {
+        ContentFilter.hides(text, enabled: filterEnabled)
+            ? ModeratedText(text: ContentFilter.hiddenPlaceholder, isPlaceholder: true)
+            : ModeratedText(text: text, isPlaceholder: false)
+    }
+}

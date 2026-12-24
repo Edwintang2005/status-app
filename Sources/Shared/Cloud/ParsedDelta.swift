@@ -75,7 +75,9 @@ struct ParsedDelta {
     var theirDates: SpecialDaysSide?
     var myDatesErased = false
     var theirDatesErased = false
-    /// The partner wrote a record type only a newer build reads (`RecordType.newer`).
+    /// Both sides' jar notes and opened lists, and the notes deleted.
+    var jar = JarDelta()
+    /// The partner put in a kind of note only a newer build reads.
     var partnerUsesNewer = false
 
     /// `freshStart` is what's held before this delta: its committed epoch, moved
@@ -190,9 +192,20 @@ struct ParsedDelta {
                 if name == theirsRole.datesRecordName {
                     delta.theirDates = CloudSync.specialDaysSide(from: record, serverTime: metadata.savedAt(record))
                 }
-            case let type where CloudSync.RecordType.newer.contains(type):
-                if name == theirsRole.jarRecordName || name.hasPrefix(theirsRole.jarNoteRecordPrefix) {
-                    delta.partnerUsesNewer = true
+            case CloudSync.RecordType.jarNote:
+                let writtenAt = metadata.createdAt(record) ?? Date()
+                if let note = CloudSync.jarNote(from: record, role: theirsRole), !hidden.contains(note.id) {
+                    delta.jar.theirs.append(JarHeld(note, writtenAt: writtenAt))
+                    if note.kind != .text { delta.partnerUsesNewer = true }
+                } else if let note = CloudSync.jarNote(from: record, role: mineRole), !metadata.isForeign(record) {
+                    delta.jar.own.append(JarOwn(note, writtenAt: writtenAt))
+                }
+            case CloudSync.RecordType.jar:
+                if name == theirsRole.jarRecordName {
+                    delta.jar.openedByPartner = CloudSync.jarOpened(from: record, serverTime: metadata.savedAt(record))?.opened
+                }
+                if name == mineRole.jarRecordName, !metadata.isForeign(record) {
+                    delta.jar.openedByMe = CloudSync.jarOpened(from: record, serverTime: metadata.savedAt(record))?.opened
                 }
             default:
                 break
@@ -213,6 +226,8 @@ struct ParsedDelta {
                CloudSync.isSafeMomentID(id) {
                 delta.removedMomentIDs.append(id)
             }
+            if let id = theirsRole.jarNoteID(fromRecordName: name) { delta.jar.removedTheirs.append(id) }
+            if let id = mineRole.jarNoteID(fromRecordName: name) { delta.jar.removedOwn.append(id) }
             if let date = mineRole.statusLogDate(fromRecordName: name) {
                 delta.removedMyLogs.append(date)
             } else if let date = theirsRole.statusLogDate(fromRecordName: name) {
@@ -228,6 +243,9 @@ struct ParsedDelta {
         if delta.theirDatePlan != nil { delta.theirDatePlanErased = false }
         if delta.myDates != nil { delta.myDatesErased = false }
         if delta.theirDates != nil { delta.theirDatesErased = false }
+        let (theirNotes, ownNotes) = (Set(delta.jar.theirs.map(\.id)), Set(delta.jar.own.map(\.id)))
+        delta.jar.removedTheirs.removeAll(where: theirNotes.contains)
+        delta.jar.removedOwn.removeAll(where: ownNotes.contains)
         return delta
     }
 

@@ -449,7 +449,7 @@ struct Snapshot: Codable, Hashable {
     var dateTurnSwitchDismissed: Int?
     /// The partner's `joinedAt` a banner (or the open app) has handled.
     var partnerDateTurnsJoinSeen: Date?
-    /// The partner first wrote a record type only a newer build reads (`HomeNotice.partnerNewer`).
+    /// The partner first sent something only a newer build reads (`HomeNotice.partnerNewer`).
     var partnerUsesNewerSince: Date?
     /// Home's "using something newer" notice was waved away; it doesn't come back.
     var partnerNewerNoticeDismissed = false

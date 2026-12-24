@@ -1,7 +1,6 @@
 import Foundation
 
-/// A note in the jar (2.0): a slip, or a letter with an "open when" label. 1.9
-/// ships the record's codec and limits only; the fields are what's permanent.
+/// A note in the jar as its record carries it: a slip, or a letter with an "open when" label.
 struct JarNote: Hashable, Sendable {
     enum Kind: Hashable, Sendable {
         case text
@@ -47,8 +46,11 @@ struct JarOpened: Hashable, Sendable {
     /// One entry per live note the partner may hold, and some to spare.
     static let entryLimit = JarNote.liveLimit * 2
 
+    /// The newest `entryLimit`, which is all a reader takes.
     func wire() -> Data {
-        let stamps = opened.mapValues { $0.wholeSeconds }
+        let newest = opened.count <= Self.entryLimit ? opened
+            : Dictionary(uniqueKeysWithValues: opened.sorted { $0.value > $1.value }.prefix(Self.entryLimit).map { ($0.key, $0.value) })
+        let stamps = newest.mapValues { $0.wholeSeconds }
         return (try? JSONEncoder.shared.encode(stamps)) ?? Data("{}".utf8)
     }
 

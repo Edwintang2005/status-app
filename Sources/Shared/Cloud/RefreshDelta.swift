@@ -57,7 +57,7 @@ struct RefreshDelta: Sendable, Equatable {
     var theirDates: SpecialDaysSide?
     var myDatesErased = false
     var theirDatesErased = false
-    /// The partner wrote a record type only a newer build reads.
+    /// The partner sent something only a newer build reads.
     var partnerUsesNewer = false
 
     /// A complete fetch's newest server save time read (`Snapshot.newsAfter`);

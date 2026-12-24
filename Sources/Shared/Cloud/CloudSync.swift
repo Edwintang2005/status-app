@@ -200,8 +200,6 @@ actor CloudSync: AppBackend {
         /// One per side: which jar notes it opened (2.0). 1.9 fetches and drops it.
         static let jar = "Jar"
 
-        /// Types a newer build writes that this one only acknowledges (`HomeNotice.partnerNewer`).
-        static let newer: Set<String> = [jarNote, jar]
     }
 
     /// The pair's one `Anniversary` record. Not role-derived: there is only

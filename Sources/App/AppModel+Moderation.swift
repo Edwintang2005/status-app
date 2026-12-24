@@ -50,6 +50,18 @@ extension AppModel {
                                   reporterName: myDisplayName))
     }
 
+    /// Off this phone for good, and the report mailed.
+    func report(_ note: JarHeld) {
+        removeFromJar(note)
+        let label = note.openWhen.map { "Open when \($0)\n\n" } ?? ""
+        sendReport(Report.Details(kind: "jar note",
+                                  identifier: note.id,
+                                  senderName: snapshot.theirs?.displayName ?? "",
+                                  text: label + note.body,
+                                  pairing: store.pairing,
+                                  reporterName: myDisplayName))
+    }
+
     /// Hides the partner's current status text (until they set another) and mails the report.
     func reportPartnerStatus() {
         guard let theirs = snapshot.theirs else { return }

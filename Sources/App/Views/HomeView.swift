@@ -18,6 +18,7 @@ struct HomeView: View {
     /// The partner's fresh start request, or a clear that keeps failing.
     @State private var showingFreshStart = false
     @State private var showingDateTurn = false
+    @State private var showingJar = false
     /// The year in review, from its Home card.
     @State private var recap: RecapRequest?
     /// Owned here so leaving the screen or starting a second memo stops playback.
@@ -242,6 +243,22 @@ struct HomeView: View {
             .disabled(model.history.isEmpty)
             .accessibilityLabel("Moments")
         }
+        ToolbarItem(placement: .topBarLeading) {
+            let new = model.jar.newCount
+            Button {
+                showingJar = true
+            } label: {
+                JarGlyph()
+                    .frame(width: 24, height: 24)
+                    .overlay(alignment: .topTrailing) {
+                        if new > 0 {
+                            Circle().fill(Theme.accent).frame(width: 9, height: 9).offset(x: 4, y: -3)
+                        }
+                    }
+            }
+            .accessibilityLabel(JarText.button(new: new))
+            .accessibilityIdentifier("home.jar")
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 showingSettings = true
@@ -268,6 +285,7 @@ struct HomeView: View {
                    showingAnniversary: $showingAnniversary,
                    showingFreshStart: $showingFreshStart,
                    showingDateTurn: $showingDateTurn,
+                   showingJar: $showingJar,
                    recap: $recap,
                    carouselQueue: $carouselQueue,
                    carouselStart: $carouselStart,
@@ -311,6 +329,7 @@ struct HomeView: View {
             widgetTip: model.showsWidgetTip,
             recap: model.recapPeriodOnHome,
             dateTurns: model.dateTurnSwitchNotice?.on,
+            jarNotes: model.jar.noticeCount,
             partnerNewer: model.showsPartnerNewerNotice))
     }
 
@@ -367,6 +386,8 @@ struct HomeView: View {
         case .dateTurns:
             model.dismissDateTurnSwitchNotice()
             showingSettings = true
+        case .jar:
+            showingJar = true
         case .partnerNewer:
             model.dismissPartnerNewerNotice()
         }
@@ -382,6 +403,7 @@ struct HomeView: View {
         case .milestone(let day): model.dismissMilestoneNotice(day)
         case .specialDay(let day): model.dismissSpecialDayNotice(day)
         case .dateTurns: model.dismissDateTurnSwitchNotice()
+        case .jar: model.dismissJarNotice()
         case .partnerNewer: model.dismissPartnerNewerNotice()
         case .extraMembers, .iCloud, .freshStartClearing, .freshStartStuck, .widgetTip: break
         }
@@ -418,7 +440,7 @@ struct HomeView: View {
     private var anySheetShowing: Bool {
         picker != nil || showingSettings || composer != nil || showingVoiceComposer
             || showingLibrary || showingStatusHistory || showingPendingSends || showingAnniversary
-            || showingFreshStart || showingDateTurn || !carouselQueue.isEmpty || recap != nil
+            || showingFreshStart || showingDateTurn || showingJar || !carouselQueue.isEmpty || recap != nil
     }
 
     /// - Returns: whether a sheet is now on its way up over Home.
@@ -568,6 +590,7 @@ private struct HomeSheets: ViewModifier {
     @Binding var showingAnniversary: Bool
     @Binding var showingFreshStart: Bool
     @Binding var showingDateTurn: Bool
+    @Binding var showingJar: Bool
     @Binding var recap: RecapRequest?
     @Binding var carouselQueue: [Moment]
     @Binding var carouselStart: Moment?
@@ -663,6 +686,10 @@ private struct HomeSheets: ViewModifier {
             .sheet(isPresented: $showingDateTurn) {
                 DateTurnSheet()
                     .presentsModelErrors()
+            }
+            // Hosts its own error alert, under its own sheets.
+            .sheet(isPresented: $showingJar) {
+                JarView()
             }
             .sheet(item: $recap) { request in
                 NavigationStack {

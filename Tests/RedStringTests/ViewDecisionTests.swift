@@ -82,11 +82,12 @@ final class ViewDecisionTests: XCTestCase {
                                     clearingHistory: true, freshStartStuck: true, freshStartRequest: true,
                                     milestone: .init(title: "6 months", key: "0:6"), specialDay: birthday,
                                     notificationsProblem: .off, closeLink: true,
-                                    widgetTip: true, recap: .year(2026), dateTurns: false, partnerNewer: true)
+                                    widgetTip: true, recap: .year(2026), dateTurns: false, jarNotes: 2,
+                                    partnerNewer: true)
         let order: [HomeNotice] = [.partnerLeft, .extraMembers(1), .iCloud("signed out"), .freshStartClearing,
                                    .freshStartStuck, .freshStartRequest, .specialDay(birthday),
                                    .milestone(.init(title: "6 months", key: "0:6")), .specialDay(firstDate),
-                                   .dateTurns(on: false), .notificationsOff(.off), .closeLink, .widgetTip,
+                                   .dateTurns(on: false), .jar(2), .notificationsOff(.off), .closeLink, .widgetTip,
                                    .recap(.year(2026)), .partnerNewer]
         for expected in order {
             XCTAssertEqual(HomeNotice.pick(from: all), expected)
@@ -104,6 +105,7 @@ final class ViewDecisionTests: XCTestCase {
             case .widgetTip: all.widgetTip = false
             case .recap: all.recap = nil
             case .dateTurns: all.dateTurns = nil
+            case .jar: all.jarNotes = 0
             case .partnerNewer: all.partnerNewer = false
             }
         }

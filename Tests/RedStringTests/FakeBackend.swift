@@ -204,6 +204,44 @@ class FakeBackend: SyncBackend, @unchecked Sendable {
             return side
         }
     }
+    private var _jarServer: [String: JarNote] = [:]
+    private var _jarRemovals: [[String]] = []
+    private var _jarOpenedServer: JarOpened?
+    private var _jarOpenedPublishes: [JarOpened] = []
+    /// Our jar notes and opened list as the fake server holds them.
+    var jarServer: [String: JarNote] { lock.withLock { _jarServer } }
+    var jarRemovals: [[String]] { lock.withLock { _jarRemovals } }
+    var jarOpenedServer: JarOpened? {
+        get { lock.withLock { _jarOpenedServer } }
+        set { lock.withLock { _jarOpenedServer = newValue } }
+    }
+    var jarOpenedPublishes: [JarOpened] { lock.withLock { _jarOpenedPublishes } }
+    /// Runs inside the call, before it lands.
+    var duringJar: (@Sendable () -> Void)?
+
+    func publishJarNotes(_ notes: [JarNote], removing ids: [String]) async throws -> CloudSync.JarPublished {
+        try check("jarNotes")
+        duringJar?()
+        return lock.withLock {
+            for note in notes { _jarServer[note.id] = note }
+            for id in ids { _jarServer[id] = nil }
+            if !ids.isEmpty { _jarRemovals.append(ids) }
+            return CloudSync.JarPublished(saved: notes, removed: Set(ids))
+        }
+    }
+
+    func publishJarOpened(_ opened: JarOpened) async throws -> JarOpened {
+        try check("jarOpened")
+        duringJar?()
+        return lock.withLock {
+            var merged = opened
+            if !opened.opened.isEmpty, let held = _jarOpenedServer { merged.opened.merge(held.opened) { min($0, $1) } }
+            _jarOpenedServer = merged
+            _jarOpenedPublishes.append(opened)
+            return merged
+        }
+    }
+
     /// The real transition rule against the fake server copy.
     func publishFreshStart(_ intent: FreshStartIntent) async throws -> FreshStartPublishResult {
         try check("freshStart")
@@ -240,6 +278,7 @@ extension Outbox {
     static func testing(store: SharedStore,
                         index: MomentIndex,
                         statusLog: StatusHistoryLog,
+                        jar: JarStore? = nil,
                         backend: FakeBackend,
                         hasMedia: @escaping (Moment) -> Bool = { _ in true },
                         uploadSize: @escaping (Moment) -> Int = { _ in 0 },
@@ -247,7 +286,9 @@ extension Outbox {
                         clearRecaps: @escaping () -> Void = {},
                         indexChanged: @escaping () -> Void = {},
                         uploaded: @escaping (Moment) -> Void = { _ in }) -> Outbox {
-        Outbox(store: store, index: index, statusLog: statusLog, backend: { backend },
+        let jar = jar ?? JarStore(fileURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("RedStringTests-\(UUID().uuidString).json"), onCorrupt: {})
+        return Outbox(store: store, index: index, statusLog: statusLog, jar: jar, backend: { backend },
                hasMedia: hasMedia, uploadSize: uploadSize, deleteMedia: deleteMedia,
                clearRecaps: clearRecaps, protect: { _, body in try await body() },
                indexChanged: indexChanged, uploaded: uploaded)

@@ -21,11 +21,11 @@ UI (Views/) → AppModel (@MainActor, @Observable)
             → Backend.current (AppBackend = SyncBackend & PairingBackend: CloudSync actor, or DemoBackend)
             → CloudKit custom zone "CoupleZone", zone-wide CKShare
 SharedStore (App Group, file-backed KV)  ← every process reads + writes: Snapshot, PairingInfo, change tokens
-MomentIndex / MomentStore / StatusHistoryLog   history metadata (cap 5,000) / media files / both sides' statuses
+MomentIndex / MomentStore / StatusHistoryLog / JarStore   history metadata (cap 5,000) / media files / both sides' statuses / both jars
 SyncCoordinator → SyncRunner (refresh → announce)        NotificationService (rewords pushes, reloads widgets)
 ```
 
-Records (`PairRole` derives every per-side name): `status-<role>`, `statuslog-<role>-<seconds>`, `nudge-<role>`, `moment-<role>-<uuid>`, `receipt-<role>`, `anniversary`, `anniversary-request`, `freshstart-<role>`, `dates-<role>` (special days); the last five have no subscription.
+Records (`PairRole` derives every per-side name): `status-<role>`, `statuslog-<role>-<seconds>`, `nudge-<role>`, `moment-<role>-<uuid>`, `receipt-<role>`, `anniversary`, `anniversary-request`, `freshstart-<role>`, `dates-<role>` (special days), `jarnote-<role>-<uuid>` and `jar-<role>` (the jar: notes, and which were opened); the last seven have no subscription.
 
 ## Invariants — do not break
 
@@ -59,4 +59,4 @@ Each: the rule · where · guarded by. Full text, with the why: `Documentation/i
 
 ## Where things are
 
-`Sources/Shared/` (every target): `Cloud/` (`CloudSync` and one extension per concern; pure rules beside it), `Store/` (`SharedStore` and its `+Widgets`/`+Unreadable`/`+Diagnostics`, `MomentIndex`, `MomentStore`, `StatusHistoryLog`, `Outbox`), `Models/`, the policies (`AnnouncementPolicy`, `PushBannerPolicy`, `BannerUpkeep*`, `SyncCoordinator`, `SyncRunner`, …). `Sources/App/` (`AppModel` and its extensions, `Views/`, `Camera/`, `Audio/`), `Widget/`, `NotificationService/`, `NotificationContent/`, `Share/`. Every file and what it owns: `Documentation/FILE-MAP.md`. CloudKit schema gotchas (deploy before Production, encryption fixed at creation, a second device on your account is you): `Documentation/SHIPPING.md`.
+`Sources/Shared/` (every target): `Cloud/` (`CloudSync` and one extension per concern; pure rules beside it), `Store/` (`SharedStore` and its `+Widgets`/`+Unreadable`/`+Diagnostics`, `MomentIndex`, `MomentStore`, `StatusHistoryLog`, `JarStore`, `Outbox`), `Models/`, the policies (`AnnouncementPolicy`, `PushBannerPolicy`, `BannerUpkeep*`, `SyncCoordinator`, `SyncRunner`, …). `Sources/App/` (`AppModel` and its extensions, `Views/`, `Camera/`, `Audio/`), `Widget/`, `NotificationService/`, `NotificationContent/`, `Share/`. Every file and what it owns: `Documentation/FILE-MAP.md`. CloudKit schema gotchas (deploy before Production, encryption fixed at creation, a second device on your account is you): `Documentation/SHIPPING.md`.

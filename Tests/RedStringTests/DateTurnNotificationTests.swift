@@ -200,11 +200,11 @@ final class DateTurnNotificationTests: XCTestCase {
         }
         let center = FakeReminderCenter()
         await DateTurnReminders.sync(store: store, center: center, now: noon("2027-01-04").addingTimeInterval(-3_600),
-                                     calendar: utc, process: "test")
+                                     calendar: utc)
         // Monday's reminder rang at noon; a wake that afternoon re-plans from next week.
         let afternoon = noon("2027-01-04").addingTimeInterval(3_600)
         store.dateTurnReminders = DateTurnReminders.Record()
-        await DateTurnReminders.sync(store: store, center: center, now: afternoon, calendar: utc, process: "test")
+        await DateTurnReminders.sync(store: store, center: center, now: afternoon, calendar: utc)
         XCTAssertEqual(store.snapshot.dateTurnRemindersScheduled?.from, w("2027-01-11"))
         XCTAssertEqual(store.snapshot.dateTurnAnnounced, TurnWeek(turn: 0, week: w("2027-01-04")))
         let state = store.snapshot.dateTurnState(me: .owner, now: afternoon, calendar: utc)
@@ -221,16 +221,15 @@ final class DateTurnNotificationTests: XCTestCase {
         }
         let center = FakeReminderCenter()
         let now = noon("2027-01-04").addingTimeInterval(-3_600)
-        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc, process: "test")
+        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc)
         XCTAssertEqual(center.pending.sorted(), ["dateturn-monday", "dateturn-sunday"])
         XCTAssertEqual(store.snapshot.dateTurnRemindersScheduled?.turn, 0)
-        XCTAssertEqual(store.dateTurnReminders.probes["test"]?.scheduled, 2)
         // Unchanged: nothing asked of the center.
-        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc, process: "test")
+        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc)
         XCTAssertEqual(center.adds, 2)
         // The plan ends (they turned it off): every pending one goes.
         store.mutate { $0.datePlanTheirs?.settings = .understood(self.rules(rev: 2, on: false)) }
-        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc, process: "test")
+        await DateTurnReminders.sync(store: store, center: center, now: now, calendar: utc)
         XCTAssertTrue(center.pending.isEmpty)
         XCTAssertNil(store.snapshot.dateTurnRemindersScheduled)
     }

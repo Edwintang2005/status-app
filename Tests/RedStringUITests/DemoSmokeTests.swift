@@ -5,6 +5,8 @@ import XCTest
 /// layout loop (invariants 18 and 21) pegs the main thread, and then nothing
 /// on screen ever answers a query — the launch-hang guard. Every screen must
 /// also fit the width: run it on the narrowest phone with `make uitest-narrow`.
+/// A launch and an audit are the slow parts: a screen is judged once, by the
+/// first test to reach it, and passed through elsewhere (`judged: false`).
 @MainActor
 final class DemoSmokeTests: XCTestCase {
     private let app = XCUIApplication()
@@ -34,13 +36,7 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(home.exists, "Home never appeared — a launch hang or a layout loop")
     }
 
-    func testHome() throws {
-        launchToHome()
-        try audit("Home")
-        try assertFitsScreen("Home")
-    }
-
-    /// Sam's status and heart land with Home open (`REDSTRING_DEMO_ARRIVALS`):
+    /// Home itself, once Sam's status and heart land on it (`REDSTRING_DEMO_ARRIVALS`):
     /// the card's arrival animations settle into a screen that still passes.
     func testArrivals() throws {
         launchToHome(["REDSTRING_DEMO_ARRIVALS": "1"])
@@ -54,20 +50,58 @@ final class DemoSmokeTests: XCTestCase {
         try judge("Home, after an arrival")
     }
 
-    func testSettings() throws {
+    func testSettingsAndAFreshStart() throws {
         launchToHome()
-        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings")
+        try openFromSettings("Fresh start", screen: "Fresh start", settingsJudged: true)
     }
 
+    /// Sam's birthday: its card on Home, then the list it comes from.
     func testSpecialDays() throws {
-        launchToHome(["REDSTRING_DEMO_DAYS": "1"])
-        try openFromSettings("Special days", screen: "Special days")
-    }
-
-    func testABirthdayOnHome() throws {
         launchToHome(["REDSTRING_DEMO_DAYS": "birthday"])
         XCTAssertTrue(app.buttons["Send a birthday cake"].waitForExistence(timeout: 30), "no birthday card")
         try judge("Home, Sam's birthday")
+        try openFromSettings("Special days", screen: "Special days")
+    }
+
+    /// Today's slip, a letter opened, then a note written: each lands where the other list says it does.
+    func testJar() throws {
+        launchToHome(["REDSTRING_DEMO_JAR": "1"])
+        try openSheet(app.buttons["home.jar"], closingWith: "Done", name: "The jar", closing: false)
+
+        tap(app.buttons["jar.draw"], untilShown: app.buttons["Put it with the others"], name: "Today's slip")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sam, ")).firstMatch
+            .waitForExistence(timeout: 10), "the slip never unfolded")
+        // Contrast is judged on pixels, and the paper is still fading in.
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "paper settles")], timeout: 1)
+        try judge("Today's slip")
+        app.buttons["Put it with the others"].tap()
+        XCTAssertTrue(app.staticTexts["The lid's back on until tomorrow"].waitForExistence(timeout: 10),
+                      "a second slip could be drawn")
+
+        tap(app.buttons["you can't sleep"], untilShown: app.buttons["jar.openletter"], name: "A sealed letter")
+        try judge("A sealed letter")
+        tap(app.buttons["jar.openletter"], untilShown: app.navigationBars["Open when you can't sleep"], name: "The letter")
+        try judge("The letter")
+        // The jar's own Done is still in the tree, under the letter.
+        app.buttons.matching(identifier: "Done").allElementsBoundByIndex.last(where: \.isHittable)?.tap()
+        XCTAssertTrue(app.navigationBars["Open when you can't sleep"].waitForNonExistence(timeout: 10), "the letter didn't close")
+
+        let opened = app.descendants(matching: .any)["jar.opened"].firstMatch
+        scroll(to: opened)
+        tap(opened, untilShown: app.navigationBars["Opened"], name: "Opened notes")
+        XCTAssertTrue(button(labelStartingWith: "Open when you can't sleep").exists, "the letter isn't with the opened ones")
+        app.navigationBars["Opened"].buttons.firstMatch.tap()
+
+        // On a short screen that row took a scroll, which left the switch under the title bar.
+        if app.buttons["For Sam"].frame.minY < app.navigationBars["The jar"].frame.maxY { app.swipeDown() }
+        tap(app.buttons["For Sam"], untilShown: app.buttons["jar.write"], name: "The jar for Sam")
+        try judge("The jar for Sam")
+        tap(app.buttons["jar.write"], untilShown: app.textViews["jar.note.text"], name: "A new note")
+        try judge("A new note")
+        tap(app.textViews["jar.note.text"], untilShown: app.keyboards.firstMatch, name: "The keyboard")
+        app.textViews["jar.note.text"].typeText("Bins are done")
+        app.buttons["Put in"].tap()
+        XCTAssertTrue(button(labelStartingWith: "Bins are done").waitForExistence(timeout: 10), "the note isn't in Sam's jar")
     }
 
     /// The partner who joined can't set the date: Special days asks the owner for it.
@@ -83,11 +117,6 @@ final class DemoSmokeTests: XCTestCase {
         try audit("Special days, asked")
     }
 
-    func testMomentLibrary() throws {
-        launchToHome()
-        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments")
-    }
-
     func testStatusHistory() throws {
         launchToHome()
         try openSheet(button(labelStartingWith: "Sam:"), closingWith: "Done", name: "Status history")
@@ -98,15 +127,11 @@ final class DemoSmokeTests: XCTestCase {
         try openSheet(button(labelStartingWith: "Your status"), closingWith: "Cancel", name: "Status picker")
     }
 
-    func testMomentComposer() throws {
-        launchToHome()
-        try openSheet(app.buttons["Moment"], closingWith: "Cancel", name: "Moment composer")
-    }
-
-    /// The palette's rows once ran off both edges of a narrow screen.
-    func testDrawingPalette() throws {
+    /// The composer, then its palette, whose rows once ran off both edges of a narrow screen.
+    func testMomentComposerAndItsPalette() throws {
         launchToHome()
         try openSheet(app.buttons["Moment"], closingWith: "Cancel", name: "Drawing palette") {
+            try self.judge("Moment composer")
             let palette = self.app.buttons["Black ink"]
             // Tapped again if nothing came up: a tap while the sheet is still
             // rising can go nowhere (it flaked once in a few runs on each phone).
@@ -118,6 +143,8 @@ final class DemoSmokeTests: XCTestCase {
             }
             XCTAssertTrue(palette.exists, "the palette never opened")
             self.noteRetries(taps, opening: "Drawing palette")
+            XCTAssertTrue(self.app.buttons["Any colour"].exists && self.app.buttons["Any background"].exists,
+                          "a colour well lost its name")
         }
     }
 
@@ -151,28 +178,25 @@ final class DemoSmokeTests: XCTestCase {
         }
     }
 
-    /// A caption longer than its page has room for opens in full on a tap, the picture yielding.
+    /// A caption longer than its page has room for opens in full on a tap, the picture
+    /// staying clear of the toolbar. At the largest text: at the usual size the longest one fits.
     func testALongCaptionOpensOnATap() throws {
-        launchToHome(["REDSTRING_DEMO_LONG_CAPTION": "1"])
-        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false)
+        launchToHome(["REDSTRING_DEMO_LONG_CAPTION": "1"], largestText: true)
+        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false, judged: false)
         // The newest photo, the one with the long caption.
         let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
         cell.tap()
         XCTAssertTrue(onScreen("gallery.photo").waitForExistence(timeout: 30), "the gallery's picture never loaded")
-        let before = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
+        let before = onScreen("gallery.caption").frame.height
         onScreen("gallery.caption").tap()
         let deadline = Date().addingTimeInterval(5)
-        while Date() < deadline, onScreen("gallery.caption").frame.height <= before.caption {
+        while Date() < deadline, onScreen("gallery.caption").frame.height <= before {
             _ = app.windows.firstMatch.waitForExistence(timeout: 0.2)
         }
-        let after = (photo: onScreen("gallery.photo").frame.height, caption: onScreen("gallery.caption").frame.height)
-        guard after.caption > before.caption else {
-            // Decided by what the tap did, not the screen: a tall one may already fit it all.
-            XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.height, 700, "the tap didn't open the caption")
-            throw XCTSkip("The caption already fits this screen; `make uitest-narrow` checks it opens.")
-        }
-        XCTAssertLessThan(after.photo, before.photo, "the picture didn't make room")
+        XCTAssertGreaterThan(onScreen("gallery.caption").frame.height, before, "the tap didn't open the caption")
+        XCTAssertGreaterThanOrEqual(onScreen("gallery.photo").frame.minY, app.buttons["Done"].firstMatch.frame.maxY,
+                                    "the picture slid under the toolbar")
         try judge("Gallery, caption open")
     }
 
@@ -205,10 +229,10 @@ final class DemoSmokeTests: XCTestCase {
     func testASwipeDownFromTheCardClosesTheGallery() throws {
         launchToHome()
         app.swipeUp()
-        try openSheet(button(labelStartingWith: "for you"), closingWith: "Done", name: "Gallery", closing: false)
+        try openSheet(button(labelStartingWith: "for you"), closingWith: "Done", name: "Gallery", closing: false, judged: false)
         swipeDownClosesTheGallery(from: "gallery.photo")
         app.swipeDown()
-        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false)
+        try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments", closing: false, judged: false)
         let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "photo from")).firstMatch
         for start in ["gallery.photo", "Send a heart back"] {
             XCTAssertTrue(cell.waitForExistence(timeout: 10), "no photo in the library")
@@ -266,6 +290,9 @@ final class DemoSmokeTests: XCTestCase {
         name.tap()
         name.typeText("Alex")
         try judge("Welcome")
+        // A new simulator's keyboard opens on its own tip, with a Continue too.
+        let tip = app.otherElements["UIContinuousPathIntroductionView"].buttons["Continue"]
+        if tip.exists { tip.tap() }
         app.buttons["Continue"].tap()
 
         let create = app.buttons["Create invite link"]
@@ -283,16 +310,6 @@ final class DemoSmokeTests: XCTestCase {
         try judge("Anniversary ask")
         notNow.tap()
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30), "Home never appeared")
-    }
-
-    func testDiagnostics() throws {
-        launchToHome()
-        try openFromSettings("Diagnostics", screen: "Diagnostics")
-    }
-
-    func testFreshStart() throws {
-        launchToHome()
-        try openFromSettings("Fresh start", screen: "Fresh start")
     }
 
     /// Reached from Diagnostics, as no year is offered before Christmas.
@@ -331,12 +348,13 @@ final class DemoSmokeTests: XCTestCase {
 
     /// The largest accessibility text size: nothing runs off the screen's sides.
     func testLargestText() throws {
-        launchToHome(largestText: true)
+        launchToHome(["REDSTRING_DEMO_JAR": "1"], largestText: true)
         try assertFitsScreen("Home, largest text")
         try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings, largest text")
         try openSheet(button(labelStartingWith: "Your status"), closingWith: "Cancel", name: "Status picker, largest text")
         try openSheet(app.buttons["Moment"], closingWith: "Cancel", name: "Moment composer, largest text")
         try openSheet(app.buttons["Moments"], closingWith: "Done", name: "Moments, largest text")
+        try openSheet(app.buttons["home.jar"], closingWith: "Done", name: "The jar, largest text")
     }
 
     // MARK: - First tap (TEST-2)
@@ -351,6 +369,7 @@ final class DemoSmokeTests: XCTestCase {
              { self.app.textFields.firstMatch }, "Status picker"),
             ({ self.app.buttons["Moment"] }, "Cancel", { self.app.buttons["Draw"] }, "Moment composer"),
             ({ self.app.buttons["Moments"] }, "Done", { self.app.buttons["From me"] }, "Moments"),
+            ({ self.app.buttons["home.jar"] }, "Done", { self.app.buttons["For Sam"] }, "The jar, empty"),
         ]
         launchToHome()
         for sheet in sheets {
@@ -373,8 +392,8 @@ final class DemoSmokeTests: XCTestCase {
     }
 
     /// Settings' row, judged, then back to Home unless `closing` is false.
-    private func openFromSettings(_ row: String, screen: String, closing: Bool = true) throws {
-        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings", closing: false)
+    private func openFromSettings(_ row: String, screen: String, closing: Bool = true, settingsJudged: Bool = false) throws {
+        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings", closing: false, judged: settingsJudged)
         // A row holding a label and a value isn't a button to XCUI.
         let link = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
         scroll(to: link)
@@ -419,7 +438,7 @@ final class DemoSmokeTests: XCTestCase {
 
     /// `then` runs once the sheet is up, before it's judged.
     private func openSheet(_ opener: XCUIElement, closingWith close: String, name: String,
-                           closing: Bool = true, then: () throws -> Void = {}) throws {
+                           closing: Bool = true, judged: Bool = true, then: () throws -> Void = {}) throws {
         XCTAssertTrue(opener.waitForExistence(timeout: 30), "\(name): no way in from Home")
         let closeButton = app.buttons[close].firstMatch
         // Tapped again if nothing came up: a tap landing while Home settles
@@ -433,10 +452,18 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(closeButton.exists, "\(name) never appeared")
         noteRetries(taps, opening: name)
         try then()
-        try audit(name)
-        try assertFitsScreen(name)
+        if judged { try judge(name) }
         guard closing else { return }
-        closeButton.tap()
+        // Tapped again if it's still up: the audit's text resize can swallow the
+        // tap, and Home's own buttons exist under a sheet, so they prove nothing.
+        taps = 0
+        for _ in 0..<3 where closeButton.exists {
+            closeButton.tap()
+            taps += 1
+            _ = closeButton.waitForNonExistence(timeout: 10)
+        }
+        XCTAssertFalse(closeButton.exists, "\(name) didn't close")
+        if taps > 1 { note("\(name) closed only on tap \(taps): the audit before it was settling", as: "\(name) needed \(taps) taps to close") }
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30), "\(name) didn't close back to Home")
     }
 
@@ -516,7 +543,10 @@ final class DemoSmokeTests: XCTestCase {
         // issue's kind, not which element, nor the rest.
         var rejected: [String] = []
         do {
-            try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
+            // Colours don't change with the width, and the audit misreads more of
+            // them on the narrow phone's screen: contrast is judged on the other.
+            let narrow = app.windows.firstMatch.frame.width < 390
+            try app.performAccessibilityAudit(for: narrow ? Self.auditTypes.subtracting(.contrast) : Self.auditTypes) { issue in
                 if let judged, !judged.contains(issue.element?.label ?? "") { return true }
                 if self.accepts(issue) { return true }
                 let element = issue.element
@@ -610,6 +640,8 @@ final class DemoSmokeTests: XCTestCase {
             // placeholder is the current status, longer than the field on a 375 pt
             // phone — a hint, and typed words scroll.
             if ["status.emoji.field", "status.words.field"].contains(element?.identifier ?? "") { return true }
+            // The jar's rows preview a note of up to 1,000 characters in two lines.
+            if element?.identifier == "jar.row.title" { return true }
             // Emoji glyphs overhang the line box ("for you 💌").
             return Self.containsEmoji(label)
         default:
