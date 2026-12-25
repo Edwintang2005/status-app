@@ -716,6 +716,11 @@ The jar survives a fresh start, sealed and opened alike: clearing only what was
 opened would need the writer to know it, which receipts-off withholds. Unlink
 deletes it. "Save memories" writes the notes you opened and wrote, and only counts
 those still sealed. The drawing shows a few notes, never the count.
+
+Opening one is the moment, so it's unhurried: the jar tips and the slip falls out
+(about 2.5 s), or the envelope opens and its letter slides up (about 2 s), blank
+until the page itself is there. A letter counts as opened from the tap, so closing
+part-way loses nothing. With Reduce Motion the note only fades in.
 `REDSTRING_DEMO_JAR=1|drawn|full` seeds it; unset, it's empty.
 
 The Together widget and Siri's "How long have we been together?" show the count
@@ -802,11 +807,13 @@ and Settings → Memories keeps a row for it after that — until it unwraps,
 that row is the year before. Nothing shows a year's recap earlier.
 
 It's a silent portrait video (1080×1920, ≈ 90 s at most) made on the phone,
-nothing uploaded: an opening card with the year's counts, up to 80 photos and
+nothing uploaded: an opening card with the year's count of moments, up to 93 photos and
 drawings spread evenly across the year as collages of two to four (a
 staggered pair, one big over two, or a 2×2 grid of tipped prints — photos
 fill their print, drawings show whole — with each caption beneath and the
-run's dates below) under a slow zoom, up to 8 statuses between them, and a
+run's dates below) under a slow zoom, one card for the statuses (each side's
+three most used emoji and five different ones; "Some of our statuses", as only
+the newest 150 a side are kept), and a
 closing card (`RecapPlan` decides, `RecapVideo` draws with `AVAssetWriter`).
 Each slide is drawn once on the CPU; every frame of its zoom and crossfade is
 then composed on the GPU with Core Image straight into the encoder's buffers

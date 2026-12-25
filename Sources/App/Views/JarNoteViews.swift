@@ -125,10 +125,12 @@ struct JarSlipView: View {
                     JarIllustration(pieces: Array(JarIllustration.pieces(slips: jar.slips.count, letters: jar.letters.count).prefix(6)),
                                     tipped: tipped, height: 170)
                         .offset(x: tipped ? 62 : 0)
+                    // Gone as the paper opens: they're the same slip.
                     JarSlip()
+                        .opacity(fallen && !unfolded ? 1 : 0)
+                        .animation(.linear(duration: 0.18), value: fallen)
                         .rotationEffect(.degrees(fallen ? -24 : 80))
                         .offset(x: fallen ? -52 : -8, y: fallen ? 4 : -76)
-                        .opacity(fallen ? 1 : 0)
                         .frame(height: 40)
                         .accessibilityHidden(true)
                     JarTheirPaper(note: note)
@@ -157,23 +159,27 @@ struct JarSlipView: View {
                 withAnimation(.easeOut(duration: 0.25)) { unfolded = true }
                 return
             }
-            try? await Task.sleep(for: .seconds(0.35))
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.7)) { tipped = true }
-            try? await Task.sleep(for: .seconds(0.55))
-            withAnimation(.easeIn(duration: 0.4)) { fallen = true }
-            try? await Task.sleep(for: .seconds(0.4))
+            // Not before the page has finished sliding up.
+            try? await Task.sleep(for: .seconds(0.75))
+            withAnimation(.spring(response: 1, dampingFraction: 0.7)) { tipped = true }
+            try? await Task.sleep(for: .seconds(0.9))
+            withAnimation(.easeIn(duration: 0.7)) { fallen = true }
+            try? await Task.sleep(for: .seconds(0.8))
+            // Closed part-way: no tap from a page that's gone.
+            guard !Task.isCancelled else { return }
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-            withAnimation(Theme.Motion.pop) { unfolded = true }
+            withAnimation(.spring(response: 0.75, dampingFraction: 0.78)) { unfolded = true }
         }
     }
 }
 
-/// A sealed letter, then the letter.
+/// A sealed letter; its envelope opens, then the letter.
 struct JarLetterView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let note: JarHeld
+    @State private var stage = JarLetterEnvelope.Stage.sealed
     @State private var opened: JarHeld?
 
     var body: some View {
@@ -184,6 +190,7 @@ struct JarLetterView: View {
                 if let opened {
                     JarPage {
                         JarTheirPaper(note: opened)
+                            .transition(reduceMotion ? .identity : .scale(scale: 0.82, anchor: .top))
                     } footer: {
                         jarCaption("It's with your opened notes now, to read whenever you like.")
                         Button("Done") { dismiss() }
@@ -207,48 +214,64 @@ struct JarLetterView: View {
             VStack(spacing: 14) {
                 GeometryReader { geometry in
                     let width = min(geometry.size.width - 20, 320)
-                    JarEnvelope(width: width, sealed: true)
-                        .overlay(alignment: .bottom) {
-                            Text("For \(model.myDisplayName)")
-                                .font(Theme.rounded(20, .bold))
-                                .foregroundStyle(Color(red: 0.55, green: 0.14, blue: 0.20))
-                                .lineLimit(1)
-                                .padding(.horizontal, 16)
-                                .padding(.bottom, 18)
-                        }
-                        .rotationEffect(.degrees(-1.5))
+                    JarLetterEnvelope(width: width, label: String(localized: "For \(model.myDisplayName)"), stage: stage)
+                        .rotationEffect(.degrees(stage == .sealed ? -1.5 : 0))
+                        .compositingGroup()
                         .shadow(color: .black.opacity(0.16), radius: 14, y: 8)
+                        // Down, for the flap and the letter to come up into.
+                        .offset(y: stage == .sealed ? 0 : 110)
                         .frame(maxWidth: .infinity)
                 }
                 .frame(height: 225)
                 .padding(.top, 44)
                 .padding(.bottom, 16)
                 .accessibilityHidden(true)
-                Text(verbatim: title)
-                    .font(Theme.rounded(26, .bold))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text("\(model.partnerName) sealed this on \(JarText.day(note.writtenAt)). You only get to open it for the first time once.")
-                    .font(Theme.rounded(16))
-                    .foregroundStyle(Theme.mutedText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                .zIndex(1)
+                Group {
+                    Text(verbatim: title)
+                        .font(Theme.rounded(26, .bold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(model.partnerName) sealed this on \(JarText.day(note.writtenAt)). You only get to open it for the first time once.")
+                        .font(Theme.rounded(16))
+                        .foregroundStyle(Theme.mutedText)
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(stage == .sealed ? 1 : 0)
             }
         } footer: {
-            if model.readReceiptsEnabled {
-                jarCaption("\(model.partnerName) will see that you've opened it.")
+            Group {
+                if model.readReceiptsEnabled {
+                    jarCaption("\(model.partnerName) will see that you've opened it.")
+                }
+                Button("Open it") { open() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("jar.openletter")
             }
-            Button("Open it") {
-                // Taken back while it sat here sealed: gone from the jar too.
-                guard let letter = model.openLetter(note) else { return dismiss() }
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Theme.Motion.settle) { opened = letter }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .accessibilityIdentifier("jar.openletter")
+            .opacity(stage == .sealed ? 1 : 0)
+            .disabled(stage != .sealed)
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Not yet") { dismiss() } }
+            if stage == .sealed {
+                ToolbarItem(placement: .cancellationAction) { Button("Not yet") { dismiss() } }
+            }
+        }
+    }
+
+    /// Opened for good before anything moves: closing the page part-way loses nothing.
+    private func open() {
+        // Taken back while it sat here sealed: gone from the jar too.
+        guard let letter = model.openLetter(note) else { return dismiss() }
+        guard !reduceMotion else {
+            return withAnimation(.easeOut(duration: 0.2)) { opened = letter }
+        }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        withAnimation(.smooth(duration: 0.7)) { stage = .flapUp }
+        Task {
+            try? await Task.sleep(for: .seconds(0.75))
+            withAnimation(.smooth(duration: 0.8)) { stage = .letterOut }
+            try? await Task.sleep(for: .seconds(0.95))
+            withAnimation(.smooth(duration: 0.5)) { opened = letter }
         }
     }
 }

@@ -9,6 +9,19 @@ day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
 
+### 25 December 2026
+
+For 2.0; no schema change.
+
+- **More photos in the year in review.** The statuses that each filled the screen
+  now share one "Some of our statuses" card near the end: the emoji each of you
+  used most, and five statuses. The time goes to photos, up to 93 rather than 80.
+  The opening card counts moments only: a chatty year's earlier statuses aren't
+  kept. A video already made stays as it is until "Make it again".
+- **Opening a note takes its time.** A slip waits for the page to settle, then falls
+  slowly enough to follow. An "open when…" letter's envelope now opens: the seal
+  lifts, the flap folds back and the letter slides out. Reduce Motion skips both.
+
 ### 24 December 2026
 
 For 2.0; no schema change, the jar's records were deployed with 1.9.

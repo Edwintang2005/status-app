@@ -272,7 +272,7 @@ enum RecapVideo {
             switch slide {
             case .opening: opening(plan: plan, words: words, in: cg)
             case .pictures: collage(photos, words: words, in: cg)
-            case .status(let entry): status(entry, words: words, in: cg)
+            case .statuses(let summary): statuses(summary, words: words, in: cg)
             case .closing: closing(words: words, in: cg)
             }
         }.cgImage
@@ -302,21 +302,28 @@ enum RecapVideo {
         return UIFont(descriptor: rounded, size: size)
     }
 
-    /// Centred text in a band starting at `top`; returns where it ended.
+    private static func height(of string: String, _ font: UIFont, width: CGFloat, lines: Int) -> CGFloat {
+        let limit = lines > 0 ? font.lineHeight * CGFloat(lines) + 2 : .greatestFiniteMagnitude
+        let bounds = NSAttributedString(string: string, attributes: [.font: font])
+            .boundingRect(with: CGSize(width: width, height: limit),
+                          options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        return min(ceil(bounds.height), limit)
+    }
+
+    /// Text in a band centred on `centerX`, starting at `top`; returns where it ended.
     @discardableResult
     private static func text(_ string: String, _ font: UIFont, _ color: UIColor, top: CGFloat,
-                             width: CGFloat = 900, centerX: CGFloat = size.width / 2, lines: Int = 0) -> CGFloat {
+                             width: CGFloat = 900, centerX: CGFloat = size.width / 2, lines: Int = 0,
+                             alignment: NSTextAlignment = .center) -> CGFloat {
         guard !string.isEmpty else { return top }
         let style = NSMutableParagraphStyle()
-        style.alignment = .center
-        style.lineBreakMode = .byTruncatingTail
+        style.alignment = alignment
+        // Truncating by paragraph keeps to one line; more lines end in the draw's own ellipsis.
+        style.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
         let attributed = NSAttributedString(string: string, attributes: [
             .font: font, .foregroundColor: color, .paragraphStyle: style,
         ])
-        let limit = lines > 0 ? font.lineHeight * CGFloat(lines) + 2 : .greatestFiniteMagnitude
-        let bounds = attributed.boundingRect(with: CGSize(width: width, height: limit),
-                                             options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-        let height = min(ceil(bounds.height), limit)
+        let height = height(of: string, font, width: width, lines: lines)
         attributed.draw(with: CGRect(x: centerX - width / 2, y: top, width: width, height: height),
                         options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine], context: nil)
         return top + height
@@ -343,9 +350,7 @@ enum RecapVideo {
             y = text(words.title, font(56, .semibold), crimsonText, top: y + 10, lines: 1)
         }
         y = text("\(words.myName) & \(words.partnerName)", font(58, .semibold), .black, top: y + 40, lines: 2)
-        let moments = String(localized: "\(plan.momentCount) moments")
-        let statuses = String(localized: "\(plan.statusCount) statuses")
-        text("\(moments) · \(statuses)", font(46, .medium), muted, top: y + 30)
+        text(String(localized: "\(plan.momentCount) moments"), font(46, .medium), muted, top: y + 30)
     }
 
     /// Matted prints, each tipped a little and filled edge to edge, its caption
@@ -390,23 +395,51 @@ enum RecapVideo {
         text(span, font(46, .semibold), crimsonText, top: size.height - 260, lines: 1)
     }
 
-    private static func status(_ entry: StatusHistoryEntry, words: Words, in context: CGContext) {
-        // Crimson into orange: the one slide that stops the run of photos.
+    /// Each side's most used emoji, then a few statuses. "Some of": a chatty year's
+    /// earlier ones are no longer kept.
+    private static func statuses(_ summary: RecapPlan.Statuses, words: Words, in context: CGContext) {
+        // Crimson into orange: the one slide that isn't photos.
         let colors = [crimson.cgColor, warm.cgColor] as CFArray
         if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
         }
-        let darkened = UIColor.black.withAlphaComponent(0.18)
-        darkened.setFill()
+        UIColor.black.withAlphaComponent(0.18).setFill()
         context.fill(CGRect(origin: .zero, size: size))
+        let soft = UIColor.white.withAlphaComponent(0.9)
 
-        var y: CGFloat = 520
-        if !entry.emoji.isEmpty { y = text(entry.emoji, .systemFont(ofSize: 260), .white, top: y, lines: 1) + 40 }
-        y = text(entry.message, font(80, .bold), .white, top: y, lines: 5)
-        let who = entry.fromMe ? words.myName : words.partnerName
-        let when = entry.at.formatted(.dateTime.day().month(.wide))
-        text(who.isEmpty ? when : "\(who) · \(when)", font(44, .medium), UIColor.white.withAlphaComponent(0.9),
-             top: y + 60, lines: 1)
+        var y = text(String(localized: "Some of our statuses"), font(84, .heavy), .white, top: 220, lines: 1) + 70
+
+        let sides = [(words.myName, summary.mine), (words.partnerName, summary.theirs)].filter { !$0.1.isEmpty }
+        let column = size.width / CGFloat(max(sides.count, 1))
+        var bottom = y
+        for (index, (name, tallies)) in sides.enumerated() {
+            let center = column * (CGFloat(index) + 0.5)
+            let top = text(name, font(46, .semibold), .white, top: y, width: 440, centerX: center, lines: 1) + 16
+            for (place, tally) in tallies.enumerated() {
+                let x = center + (CGFloat(place) - CGFloat(tallies.count - 1) / 2) * 135
+                let end = text(tally.emoji, .systemFont(ofSize: 100), .white, top: top, width: 150, centerX: x, lines: 1)
+                bottom = max(bottom, text("×\(tally.count.formatted())", font(38, .semibold), soft, top: end + 4,
+                                          width: 150, centerX: x, lines: 1))
+            }
+        }
+
+        y = bottom + 64
+        for entry in summary.highlights {
+            let message = font(42, .bold), detail = font(32, .medium)
+            let who = entry.fromMe ? words.myName : words.partnerName
+            let when = entry.at.formatted(.dateTime.day().month(.wide))
+            let words = height(of: entry.message, message, width: 730, lines: 2)
+            let card = CGRect(x: 80, y: y, width: 920, height: words + detail.lineHeight + 44)
+            UIColor.white.withAlphaComponent(0.16).setFill()
+            UIBezierPath(roundedRect: card, cornerRadius: 34).fill()
+            let emoji = UIFont.systemFont(ofSize: 72)
+            text(entry.emoji, emoji, .white, top: card.midY - emoji.lineHeight / 2, width: 120, centerX: card.minX + 80, lines: 1)
+            let end = text(entry.message, message, .white, top: y + 20, width: 730, centerX: card.minX + 525,
+                           lines: 2, alignment: .natural)
+            text(who.isEmpty ? when : "\(who) · \(when)", detail, soft, top: end + 4, width: 730,
+                 centerX: card.minX + 525, lines: 1, alignment: .natural)
+            y = card.maxY + 20
+        }
     }
 
     private static func closing(words: Words, in context: CGContext) {

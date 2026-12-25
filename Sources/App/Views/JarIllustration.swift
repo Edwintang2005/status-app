@@ -166,33 +166,120 @@ struct JarSlip: View {
     }
 }
 
-/// A heart-sealed envelope, small in the jar and large on a sealed letter.
+/// A heart-sealed envelope, as small as it is in the jar.
 struct JarEnvelope: View {
-    var width: CGFloat = 52
-    /// The heart on a wax seal, once there's room for one.
-    var sealed = false
-
     static let paper = Color(red: 1, green: 0.992, blue: 0.973)
+    private let width: CGFloat = 52, height: CGFloat = 35
 
     var body: some View {
-        let height = width * 35 / 52
-        let radius = max(3, width / 30)
         ZStack {
-            RoundedRectangle(cornerRadius: radius).fill(Self.paper)
+            RoundedRectangle(cornerRadius: 3).fill(Self.paper)
             Path { path in
                 path.move(to: CGPoint(x: width * 0.02, y: height * 0.03))
                 path.addLine(to: CGPoint(x: width / 2, y: height * 0.5))
                 path.addLine(to: CGPoint(x: width * 0.98, y: height * 0.03))
             }
-            .stroke(Theme.accent.opacity(0.45), lineWidth: max(1, width / 160))
-            RoundedRectangle(cornerRadius: radius).stroke(Theme.accent.opacity(0.25), lineWidth: max(0.8, width / 300))
+            .stroke(Theme.accent.opacity(0.45), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 3).stroke(Theme.accent.opacity(0.25), lineWidth: 0.8)
             Image(systemName: "heart.fill")
-                .font(.system(size: width * (sealed ? 0.085 : 0.2)))
-                .foregroundStyle(sealed ? Color.white : Theme.accent)
-                .background { if sealed { Circle().fill(Theme.accent).frame(width: width * 0.165, height: width * 0.165) } }
+                .font(.system(size: width * 0.2))
+                .foregroundStyle(Theme.accent)
                 .position(x: width / 2, y: height * 0.5)
         }
         .frame(width: width, height: height)
+    }
+}
+
+/// A sealed letter's envelope, wax seal and all, in the parts it opens by.
+struct JarLetterEnvelope: View {
+    enum Stage: Int, Comparable {
+        case sealed, flapUp, letterOut
+
+        static func < (a: Stage, b: Stage) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    let width: CGFloat
+    /// Who it's for, on the front.
+    let label: String
+    var stage = Stage.sealed
+
+    private static let lining = Color(red: 0.965, green: 0.898, blue: 0.878)
+
+    var body: some View {
+        let height = width * 35 / 52, radius = width / 30
+        let edge = Theme.accent.opacity(0.45), line = max(1, width / 160)
+        ZStack {
+            RoundedRectangle(cornerRadius: radius).fill(Self.lining)
+            sheet
+                .frame(width: width * 0.9, height: height * 0.88)
+                .offset(y: stage == .letterOut ? -height * 0.62 : 0)
+                .zIndex(1)
+            Pocket().fill(JarEnvelope.paper)
+                .overlay { Pocket().stroke(edge, lineWidth: line) }
+                .clipShape(.rect(cornerRadius: radius))
+                .overlay(alignment: .bottom) {
+                    Text(verbatim: label)
+                        .font(Theme.rounded(20, .bold))
+                        .foregroundStyle(Color(red: 0.55, green: 0.14, blue: 0.20))
+                        .lineLimit(1)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 18)
+                }
+                .zIndex(2)
+            Flap().fill(stage == .sealed ? JarEnvelope.paper : Self.lining)
+                .overlay { Flap().stroke(edge, lineWidth: line) }
+                .rotation3DEffect(.degrees(stage == .sealed ? 0 : 180), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
+                // Over the pocket until it's up, then behind the letter coming out.
+                .zIndex(stage == .letterOut ? 0 : 3)
+            Image(systemName: "heart.fill")
+                .font(.system(size: width * 0.085))
+                .foregroundStyle(.white)
+                .background { Circle().fill(Theme.accent).frame(width: width * 0.165, height: width * 0.165) }
+                .scaleEffect(stage == .sealed ? 1 : 1.5)
+                .opacity(stage == .sealed ? 1 : 0)
+                .animation(.easeOut(duration: 0.25), value: stage)
+                .zIndex(4)
+        }
+        .frame(width: width, height: height)
+    }
+
+    /// The folded letter: ruled, never its words.
+    private var sheet: some View {
+        RoundedRectangle(cornerRadius: 5).fill(JarInk.cream)
+            .overlay(alignment: .top) {
+                VStack(spacing: width * 0.045) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Capsule().fill(JarInk.mutedInk.opacity(0.18)).frame(height: 3)
+                    }
+                }
+                .padding(.horizontal, width * 0.08)
+                .padding(.top, width * 0.09)
+            }
+            .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
+    }
+
+    private struct Pocket: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                path.move(to: rect.origin)
+                path.addLine(to: CGPoint(x: rect.midX, y: rect.midY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+                path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+                path.closeSubpath()
+            }
+        }
+    }
+
+    private struct Flap: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                path.move(to: rect.origin)
+                path.addLine(to: CGPoint(x: rect.midX, y: rect.midY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+                path.closeSubpath()
+            }
+        }
     }
 }
 

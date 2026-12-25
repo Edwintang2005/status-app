@@ -41,15 +41,24 @@ final class RecapPlanTests: XCTestCase {
                           statuses: [entry("hi", at: day(2026, 3, 2))]))
     }
 
-    func testStatusesInterleaveByDate() throws {
-        let january = (1...3).map { Fixtures.moment("j\($0)", at: day(2026, 1, $0)) }
-        let june = (1...3).map { Fixtures.moment("n\($0)", at: day(2026, 6, $0)) }
-        let statuses = [entry("spring", at: day(2026, 3, 1)), entry("last year", at: day(2025, 6, 1)),
-                        StatusHistoryEntry(emoji: "", message: "  ", isCelebration: false,
-                                           at: day(2026, 4, 1), fromMe: true)]
-        let recap = try XCTUnwrap(plan(.year(2026), moments: june + january, statuses: statuses))
-        XCTAssertEqual(recap.slides, [.opening, .pictures(january), .status(statuses[0]), .pictures(june), .closing])
-        XCTAssertEqual(recap.statusCount, 2, "a blank status counts, but isn't drawn")
+    /// One card for the year's statuses, after the photos: emoji by use, words once each.
+    func testStatusesShareOneCard() throws {
+        func said(_ emoji: String, _ message: String, _ month: Int, fromMe: Bool = false) -> StatusHistoryEntry {
+            StatusHistoryEntry(emoji: emoji, message: message, isCelebration: false, at: day(2026, month, 5), fromMe: fromMe)
+        }
+        let photo = Fixtures.moment("photo", at: day(2026, 6, 1))
+        let missing = said("🥰", "missing you", 1), tea = said("☕️", "tea?", 2), home = said("🏠", "home", 3, fromMe: true)
+        let statuses = [home, said("🥰", "Missing you", 4), tea, missing, said("", "  ", 5, fromMe: true),
+                        entry("last year", at: day(2025, 6, 1))]
+        let recap = try XCTUnwrap(plan(.year(2026), moments: [photo], statuses: statuses))
+        guard recap.slides.count == 4, case .statuses(let card) = recap.slides[2] else { return XCTFail("\(recap.slides)") }
+        XCTAssertEqual(recap.slides[1], .pictures([photo]))
+        XCTAssertEqual(card.theirs, [.init(emoji: "🥰", count: 2), .init(emoji: "☕️", count: 1)])
+        XCTAssertEqual(card.mine, [.init(emoji: "🏠", count: 1)])
+        XCTAssertEqual(card.highlights, [missing, tea, home], "date order, the same words once, nothing blank")
+
+        let blank = try XCTUnwrap(plan(.year(2026), moments: [photo], statuses: [said("", " ", 5)]))
+        XCTAssertEqual(blank.slides, [.opening, .pictures([photo]), .closing], "nothing said, no card")
     }
 
     /// A busy year stays near 90 seconds, spread across the whole year, two to four to a slide.
@@ -63,8 +72,9 @@ final class RecapPlanTests: XCTestCase {
         XCTAssertEqual(shown.last?.id, "m299")
         XCTAssertEqual(shown.map(\.sentAt), shown.map(\.sentAt).sorted())
         for case .pictures(let group) in recap.slides { XCTAssertTrue((2...4).contains(group.count)) }
-        XCTAssertEqual(recap.slides.filter { if case .status = $0 { true } else { false } }.count, RecapPlan.maxStatuses)
-        XCTAssertLessThanOrEqual(recap.duration, 95)
+        guard case .statuses(let card) = recap.slides[recap.slides.count - 2] else { return XCTFail("no statuses card") }
+        XCTAssertEqual(card.highlights.count, RecapPlan.maxHighlights)
+        XCTAssertLessThanOrEqual(recap.duration, 90)
         XCTAssertEqual(recap.momentCount, 300)
     }
 

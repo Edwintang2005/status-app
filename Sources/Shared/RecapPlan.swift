@@ -26,15 +26,54 @@ struct RecapPlan: Equatable, Sendable {
         case opening
         /// A collage of 2–4, in date order (one only when the period has just one).
         case pictures([Moment])
-        case status(StatusHistoryEntry)
+        /// What's kept of the period's statuses on one card, after the last collage.
+        case statuses(Statuses)
         case closing
 
         var duration: TimeInterval {
             switch self {
             case .opening, .closing: 3
             case .pictures: 2.5
-            case .status: 2
+            case .statuses: 5
             }
+        }
+    }
+
+    struct Statuses: Equatable, Sendable {
+        struct Tally: Equatable, Sendable {
+            var emoji: String
+            var count: Int
+        }
+
+        /// Each side's most used emoji, the most used first.
+        var mine: [Tally]
+        var theirs: [Tally]
+        /// Different words from across the period, in date order.
+        var highlights: [StatusHistoryEntry]
+
+        /// `nil` when nothing was said. `entries` in date order.
+        init?(_ entries: [StatusHistoryEntry]) {
+            func tallies(fromMe: Bool) -> [Tally] {
+                var counts: [String: Int] = [:]
+                var order: [String] = []
+                for entry in entries where entry.fromMe == fromMe && !entry.emoji.isEmpty {
+                    if counts[entry.emoji] == nil { order.append(entry.emoji) }
+                    counts[entry.emoji, default: 0] += 1
+                }
+                // A tie goes to the one used first: the same card each time it's made.
+                return order.enumerated()
+                    .sorted { (counts[$0.element]!, $1.offset) > (counts[$1.element]!, $0.offset) }
+                    .prefix(RecapPlan.maxEmoji).map { Tally(emoji: $0.element, count: counts[$0.element]!) }
+            }
+            var said: Set<String> = []
+            let words = entries.filter {
+                let message = $0.message.trimmingCharacters(in: .whitespacesAndNewlines)
+                return !message.isEmpty && said.insert(message.lowercased()).inserted
+            }
+            mine = tallies(fromMe: true)
+            theirs = tallies(fromMe: false)
+            highlights = RecapPlan.evenly(words, count: RecapPlan.maxHighlights)
+            if mine.isEmpty, theirs.isEmpty, highlights.isEmpty { return nil }
         }
     }
 
@@ -49,15 +88,16 @@ struct RecapPlan: Equatable, Sendable {
     var period: Period
     var interval: DateInterval
     var slides: [Slide]
-    /// The period's whole tally, not just what made the cut — the opening card's numbers.
+    /// The period's whole tally, not just what made the cut — the opening card's number.
+    /// Statuses get none: only the newest are kept (`AppConfig.statusLogLimit` a side).
     var momentCount: Int
-    var statusCount: Int
 
     var duration: TimeInterval { slides.reduce(0) { $0 + $1.duration } }
 
-    /// ≈ 90 s at most: 3 + ~27 collages × 2.5 + 8 × 2 + 3.
-    static let maxPictures = 80
-    static let maxStatuses = 8
+    /// ≈ 90 s at most: 3 + ~31 collages × 2.5 + 5 + 3.
+    static let maxPictures = 93
+    static let maxHighlights = 5
+    static let maxEmoji = 3
 
     /// `statuses` arrive moderated: only words that may be shown (own, or the
     /// partner's neither reported, sealed nor filtered — invariant 20). `nil`
@@ -69,19 +109,11 @@ struct RecapPlan: Equatable, Sendable {
         let pictures = inPeriod.filter(\.isPicture).sorted { $0.sentAt < $1.sentAt }
         guard !pictures.isEmpty else { return nil }
         let words = statuses.filter { interval.contains($0.at) }.sorted { $0.at < $1.at }
-        let shownWords = words.filter {
-            !$0.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !$0.emoji.isEmpty
-        }
-
-        let picked: [(Date, Slide)] = collages(evenly(pictures, count: maxPictures)).map { ($0[0].sentAt, .pictures($0)) }
-            + evenly(shownWords, count: maxStatuses).map { ($0.at, .status($0)) }
-        // Stable: a status stamped the same second as a picture follows it.
-        let middle = picked.enumerated()
-            .sorted { $0.element.0 != $1.element.0 ? $0.element.0 < $1.element.0 : $0.offset < $1.offset }
-            .map(\.element.1)
+        let summary = Statuses(words).map { [Slide.statuses($0)] } ?? []
         return RecapPlan(period: period, interval: interval,
-                         slides: [.opening] + middle + [.closing],
-                         momentCount: inPeriod.count, statusCount: words.count)
+                         slides: [.opening] + collages(evenly(pictures, count: maxPictures)).map(Slide.pictures)
+                             + summary + [.closing],
+                         momentCount: inPeriod.count)
     }
 
     /// A deletion makes a kept recap stale only if it took a picture this
