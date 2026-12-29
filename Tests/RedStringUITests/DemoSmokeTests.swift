@@ -72,7 +72,8 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sam, ")).firstMatch
             .waitForExistence(timeout: 10), "the slip never unfolded")
         // Contrast is judged on pixels, and the paper is still fading in.
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "paper settles")], timeout: 1)
+        func paperSettles() { _ = XCTWaiter().wait(for: [XCTestExpectation(description: "paper settles")], timeout: 1) }
+        paperSettles()
         try judge("Today's slip")
         app.buttons["Put it with the others"].tap()
         XCTAssertTrue(app.staticTexts["The lid's back on until tomorrow"].waitForExistence(timeout: 10),
@@ -81,6 +82,7 @@ final class DemoSmokeTests: XCTestCase {
         tap(app.buttons["you can't sleep"], untilShown: app.buttons["jar.openletter"], name: "A sealed letter")
         try judge("A sealed letter")
         tap(app.buttons["jar.openletter"], untilShown: app.navigationBars["Open when you can't sleep"], name: "The letter")
+        paperSettles()
         try judge("The letter")
         // The jar's own Done is still in the tree, under the letter.
         app.buttons.matching(identifier: "Done").allElementsBoundByIndex.last(where: \.isHittable)?.tap()

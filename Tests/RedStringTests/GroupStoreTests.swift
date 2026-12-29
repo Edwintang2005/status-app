@@ -127,16 +127,19 @@ final class GroupStoreTests: XCTestCase {
         shared.pairing = PairingInfo(role: .owner, zoneName: AppConfig.coupleZoneName, zoneOwnerName: "_owner",
                                      pairedAt: Fixtures.t0)
         shared.mutate { $0.isPaired = true }
-        XCTAssertFalse(WidgetContent(store: shared).isLocked)
-        XCTAssertTrue(WidgetContent(store: shared).isPaired)
+        var jar = JarContents()
+        jar.held = [JarHeld(JarNote(id: "a", body: "hi"), writtenAt: Fixtures.t0, news: .fresh)]
+        let open = WidgetContent(store: shared, jar: jar)
+        XCTAssertFalse(open.isLocked)
+        XCTAssertTrue(open.isPaired && open.jarHasNews)
 
         let file = directory.appendingPathComponent("snapshot")
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
         let (cold, _) = makeStore(in: directory)
-        let content = WidgetContent(store: SharedStore(store: cold))
+        let content = WidgetContent(store: SharedStore(store: cold), jar: jar)
         XCTAssertTrue(content.isLocked)
-        XCTAssertFalse(content.isPaired)
+        XCTAssertFalse(content.isPaired || content.jarHasNews)
     }
 
     private func makeStore(legacy: UserDefaults? = nil, isAppExtension: Bool = false,

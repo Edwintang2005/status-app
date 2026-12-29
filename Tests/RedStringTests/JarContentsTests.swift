@@ -222,11 +222,19 @@ final class JarContentsTests: XCTestCase {
 
     func testTwoProcessesSeeEachOthersChangesAndACutLooseJarKeepsWhatsUnsent() {
         let url = temporaryFile("jar.json")
-        let (app, service) = (JarStore(fileURL: url, onCorrupt: {}), JarStore(fileURL: url, onCorrupt: {}))
+        let redraws = Box(0)
+        let app = JarStore(fileURL: url, onCorrupt: {}, onNews: { redraws.value += 1 })
+        let service = JarStore(fileURL: url, onCorrupt: {}, onNews: { redraws.value += 1 })
         app.mutate { _ = $0.write(self.note("mine"), now: Fixtures.t0) }
         service.mutate { $0.fold(JarDelta(theirs: [self.held("theirs")]), mayBeNews: true) }
         XCTAssertEqual(app.load().waitingCount, 1)
         XCTAssertEqual(service.load().unsentCount, 1)
+        service.mutate { $0.fold(JarDelta(theirs: [self.held("another")]), mayBeNews: true) }
+        XCTAssertEqual(redraws.value, 1, "the widget's mark is already up")
+        app.mutate { $0.waveNotice() }
+        XCTAssertEqual(redraws.value, 2, "known of, so it comes down")
+        app.mutate { $0.lookedIn() }
+        XCTAssertEqual(redraws.value, 2, "it was down already")
         app.clear(keepingUnsent: true)
         XCTAssertEqual(service.load().unsentNotes.map(\.id), ["mine"])
         XCTAssertTrue(service.load().held.isEmpty)

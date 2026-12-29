@@ -63,7 +63,7 @@ struct StatusProvider: TimelineProvider {
             dates = (dates + [midnight]).sorted()
         }
         // One store read; each entry its own day's picture, each picture decoded once.
-        let content = WidgetContent(store: SharedStore.shared)
+        let content = WidgetContent(store: SharedStore.shared, jar: JarStore.shared.load())
         var decoded: [String: UIImage] = [:]
         let entries = dates.map { date in
             var drawn = content
@@ -81,7 +81,7 @@ struct StatusProvider: TimelineProvider {
     func entry(size: CGSize) -> StatusEntry { entry(at: Date(), size: size) }
 
     private func entry(at date: Date, size: CGSize) -> StatusEntry {
-        var content = WidgetContent(store: SharedStore.shared)
+        var content = WidgetContent(store: SharedStore.shared, jar: JarStore.shared.load())
         content.photo = content.picture(favourites: favourites, on: date)
         let photo = drawsPhoto ? content.photo.flatMap { WidgetPhoto.image(for: $0, pointSize: size) } : nil
         return StatusEntry(date: date, content: content, photo: photo)

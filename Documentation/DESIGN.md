@@ -702,8 +702,11 @@ button beside Moments; no card stands on Home, which stays slim. Two kinds:
   draw never turns one up.
 
 There is no subscription, by design: a note arrives with whatever refresh comes
-next, on the app, widget or notification service alike, and the only sign is the
-button's dot and one Home notice. An empty jar is just empty, with no "write one back?".
+next, on the app, widget or notification service alike, and the only signs are the
+button's dot, one Home notice and a small jar on the photo widget (beside the voice
+memo badge; never how many, who from or what). The jar is up only for notes you
+don't know of yet: opening the jar or "Later" on Home's notice takes it down. An
+empty jar is just empty, with no "write one back?".
 
 Each note is one `JarNote`, only ever written by its author. The reader's opens
 live in their own `Jar` record and follow read receipts, so with receipts off on

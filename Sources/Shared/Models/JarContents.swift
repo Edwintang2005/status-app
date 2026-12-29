@@ -199,6 +199,8 @@ extension JarContents {
     var newCount: Int { sealed.count { $0.isSupported && $0.news != .seen } }
     /// Home's card.
     var noticeCount: Int { sealed.count { $0.isSupported && $0.news == .fresh } }
+    /// The photo widget's mark: notes they don't know of yet, so "Later" on the card clears it too.
+    var hasNews: Bool { noticeCount > 0 }
 
     /// Newest opened first.
     var openedNotes: [(note: JarHeld, at: Date)] {

@@ -5,7 +5,7 @@ import os
 /// process that takes a delta, hence the cross-process lock.
 /// `@unchecked`: the file, `readFailed` and the cache are only touched under `lock`.
 final class JarStore: @unchecked Sendable {
-    static let shared = JarStore()
+    static let shared = JarStore(onNews: { SharedStore.reloadWidgets() })
 
     private let log = Logger(subsystem: AppConfig.appGroupID, category: "JarStore")
     private let lock = NSLock()
@@ -13,17 +13,20 @@ final class JarStore: @unchecked Sendable {
     private let fileURL: URL?
     /// Runs when notes are lost to corruption: the default has the next refresh re-fetch the zone.
     private let onCorrupt: () -> Void
+    /// Runs when "something new" comes or goes: the photo widget's mark (invariant 6).
+    private let onNews: () -> Void
     /// The file is there but couldn't be read: nothing is saved over it (invariant 15).
     private var readFailed = false
     private var cache: (key: FileIdentity, contents: JarContents)?
 
     /// `fileURL` defaults to the App Group file; tests pass a temporary one.
-    init(fileURL: URL? = nil, onCorrupt: (() -> Void)? = nil) {
+    init(fileURL: URL? = nil, onCorrupt: (() -> Void)? = nil, onNews: @escaping () -> Void = {}) {
         self.fileURL = fileURL ?? FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: AppConfig.appGroupID)?
             .appendingPathComponent("jar.json")
         crossLock = CrossProcessLock(name: "jar.lock", directory: self.fileURL?.deletingLastPathComponent())
         self.onCorrupt = onCorrupt ?? { SharedStore.shared.clearChangeTokens() }
+        self.onNews = onNews
     }
 
     func load() -> JarContents {
@@ -34,16 +37,21 @@ final class JarStore: @unchecked Sendable {
     /// couldn't be read or written, so the change isn't kept.
     @discardableResult
     func mutate(_ change: (inout JarContents) -> Void) -> JarContents? {
-        lock.withLock {
+        var newsMoved = false
+        let kept: JarContents? = lock.withLock {
             crossLock.withLock {
                 let before = loadUnlocked(writing: true)
                 guard !readFailed else { return nil }
                 var after = before
                 change(&after)
                 guard after != before else { return after }
-                return saveUnlocked(after) ? after : nil
+                guard saveUnlocked(after) else { return nil }
+                newsMoved = after.hasNews != before.hasNews
+                return after
             }
         }
+        if newsMoved { onNews() }
+        return kept
     }
 
     /// `keepingUnsent`: cut loose, but maybe back to the same zone (`keptForRejoin`).

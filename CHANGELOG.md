@@ -9,6 +9,20 @@ day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
 
+### 29 December 2026
+
+For 2.0; no schema change.
+
+- **The photo widget shows when the jar has something new:** a small crimson jar in
+  the corner, beside any voice memo badge, until you open the jar or tap "Later" on
+  Home. Never how many or what they say. Notes still send no push, so it comes with
+  the next refresh.
+- **"Seen… ago" stays in its row.** When the heart line above wrapped onto a second
+  row as its time changed, "Seen" could be left behind, over your status. Every
+  "… ago" now moves with its row.
+- **A firmer tap as a jar note opens,** when the slip lands or the seal lifts. The
+  one from 25 December couldn't be felt.
+
 ### 25 December 2026
 
 For 2.0; no schema change.

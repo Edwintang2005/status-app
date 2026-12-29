@@ -122,6 +122,7 @@
 		1BA5AA905994BA860C0DA728 /* GroupState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696A470F75571AEF47953B89 /* GroupState.swift */; };
 		1BDCC62525E96EA0B98576BD /* JarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B9032F39159447A73B2ED6 /* JarView.swift */; };
 		1BF049C61759F29C896ACAF8 /* ThumbnailFetcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1278A44E03B2AFE361DC533F /* ThumbnailFetcherTests.swift */; };
+		1C5173ADE1FA161C06F554C3 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		1DF0D8A2DD20E26D839B587B /* StatusHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30373758976991BA5D086FF9 /* StatusHistoryLog.swift */; };
 		1E93521E9DFCF25755E6E4DA /* CrossProcessLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0BAB580172AC55C2EEAC42 /* CrossProcessLock.swift */; };
 		1EF73CE0937AEE44F02E93ED /* CloudDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466C7C9528F65B29D3B5CA8 /* CloudDiagnostics.swift */; };
@@ -359,6 +360,7 @@
 		5989AC05D03BE3D6923702BF /* FreshStartOutboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23092366C4EADD1540797517 /* FreshStartOutboxTests.swift */; };
 		59A7AA67E23FCF903E458065 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FA544AEDA7D5295103EFE323 /* Assets.xcassets */; };
 		59D1511F9E316BCCB39A5AE4 /* CarouselPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2B8221CFB8D9070E816221 /* CarouselPlan.swift */; };
+		5A4316B29570EFE028FCC032 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		5A54F47DF957F6D26C307B34 /* MomentAttachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = C513794F944B58BC26B42ED2 /* MomentAttachment.swift */; };
 		5A6B67C91B37A5B4904A88E3 /* CloudSync+Schema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41519C051AE7F8DFC6F01C54 /* CloudSync+Schema.swift */; };
 		5AE037DB175553555583D16B /* SingleFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3164BCEFDC39A3844EB96DD8 /* SingleFlight.swift */; };
@@ -472,6 +474,7 @@
 		771E1EFC0E178EF3BF722FC1 /* MomentIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9908897AF8F96D8BAF86FB0D /* MomentIndex.swift */; };
 		7747EB7C7E2FEF9FCBE23A93 /* HeartRunBanners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BE52C96186617C85BA8146 /* HeartRunBanners.swift */; };
 		77644378A9AD8C053AF55C14 /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B61D6FC9043E350EF8B62C /* SyncCoordinator.swift */; };
+		77832B63D748D9AA961F5526 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		779848A0FF5B65B912ABF448 /* RelativeTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD7B7B4A66C4C8FE0D20011 /* RelativeTime.swift */; };
 		77DD577C1A3F4F519C9BD854 /* RecapVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAA1B3F7B493F3BDAF3EA02 /* RecapVideo.swift */; };
 		78289958A61B865770092A9F /* ZoneClearPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0099539F20F083E709EDD344 /* ZoneClearPlan.swift */; };
@@ -513,6 +516,7 @@
 		82F6E652EAF5857498B99DC3 /* GroupStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBAE422F364A692916E76DA /* GroupStoreTests.swift */; };
 		8325151309B1594069E3F12D /* Moderation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE27AE24C06FB3BD67B08794 /* Moderation.swift */; };
 		8331FF8BAD7342240811B973 /* RecapStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56902B72CBED32627B75B1AC /* RecapStoreTests.swift */; };
+		833CB1310E01BB0445178766 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		834E35D0E159CF8CC9C015AA /* AnniversaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BCA5FEECD892983ED73394C /* AnniversaryView.swift */; };
 		8356FD8147F8E8F7491CC562 /* CloudSync+Schema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41519C051AE7F8DFC6F01C54 /* CloudSync+Schema.swift */; };
 		836E511E3B2682D70560F49D /* HeartRunBanners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BE52C96186617C85BA8146 /* HeartRunBanners.swift */; };
@@ -651,6 +655,7 @@
 		AA96EC0C3F17477F3FD9BB1F /* RunGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72CCDCCD0F6D41ED5F986F17 /* RunGate.swift */; };
 		AAEDB5472BA6D57121D2B92E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68217B2049E1E37F4824759E /* Theme.swift */; };
 		AAEE3A954DDD84BFA402AC74 /* OutboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C7F73A4E31A40A74FB3C35 /* OutboxTests.swift */; };
+		AB106405A998FAF56BB99AC2 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		AB8284D702A9CDEFA3A707AF /* RedStringApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B55B1156B55002BD0180D1C0 /* RedStringApp.swift */; };
 		ABA78362B83132909A2F8493 /* CloudSync+DatePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D6BB35EB1039DC4897153D /* CloudSync+DatePlan.swift */; };
 		ABF8F920288B7758F6DBA048 /* CloudSync+Anniversary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851D2E9C67B74FB7F781DCC0 /* CloudSync+Anniversary.swift */; };
@@ -911,6 +916,7 @@
 		F2396928BBA7CB767D1560F4 /* AppModel+DateTurns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3BC67732D8933C8BABC798 /* AppModel+DateTurns.swift */; };
 		F2A5E32FABBFA130BE0D864C /* Mood.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03BCF2BEA397F562EA752CA /* Mood.swift */; };
 		F431677588BD9E05D7D73525 /* CardStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CC5273FEE9F87A4AE762EC /* CardStack.swift */; };
+		F492C7FEC312DCE49D99D3C8 /* JarGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */; };
 		F508E978D5AE6B4ABD2C5238 /* Waveform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B642C800ACD0FE5CC306C9C /* Waveform.swift */; };
 		F5A4EF4B1B731D7F03BD84DB /* CloudSync+Anniversary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851D2E9C67B74FB7F781DCC0 /* CloudSync+Anniversary.swift */; };
 		F5A7649414AA1B27AD0C9734 /* PushBannerBypassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3736AEF5FC4FC5EDD158B46 /* PushBannerBypassTests.swift */; };
@@ -1187,6 +1193,7 @@
 		878F3DA6084DF1AB1669FC70 /* HistoryFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryFilter.swift; sourceTree = "<group>"; };
 		88B20F16B89D2CA375827426 /* JarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JarStore.swift; sourceTree = "<group>"; };
 		88CFEE9BF9F2D4F1C4724B57 /* PinchToZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinchToZoom.swift; sourceTree = "<group>"; };
+		8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JarGlyph.swift; sourceTree = "<group>"; };
 		8AFFA0455DD246630AD1C292 /* FakeAppBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeAppBackend.swift; sourceTree = "<group>"; };
 		8BC200FA7147CB9336C7B085 /* SyncBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncBackend.swift; sourceTree = "<group>"; };
 		8BC980E9FFF04CCFB127815F /* RecapPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapPlan.swift; sourceTree = "<group>"; };
@@ -1655,6 +1662,7 @@
 				9E032B7171A8551A2D572CD6 /* GalleryPaging.swift */,
 				21BE52C96186617C85BA8146 /* HeartRunBanners.swift */,
 				DC6715C301D80285A8903E05 /* HomeNotice.swift */,
+				8934DB690DBAB9D9FDDCDB43 /* JarGlyph.swift */,
 				F3CC51BCEB461A742932BF5B /* LayoutGlitch.swift */,
 				EA68F3769B7B000DE4551E6C /* MilestoneReminderPlan.swift */,
 				BE27AE24C06FB3BD67B08794 /* Moderation.swift */,
@@ -2188,6 +2196,7 @@
 				6009622FF0E22A5C52EF3E97 /* HomeNotice.swift in Sources */,
 				765FC2F6B39A34155EA67461 /* Jar.swift in Sources */,
 				898EF7D0F5FBC10061992132 /* JarContents.swift in Sources */,
+				833CB1310E01BB0445178766 /* JarGlyph.swift in Sources */,
 				F6E12D0E28B61F4EF3EDAAB9 /* JarStore.swift in Sources */,
 				F970346588F9D0D7FB96B537 /* LayoutGlitch.swift in Sources */,
 				C0BD90E67177D51A59122D6C /* MediaPrefetchPlan.swift in Sources */,
@@ -2383,6 +2392,7 @@
 				8471ADDDD81D8799061B7FFD /* Jar.swift in Sources */,
 				DD4F876BA94ECA8E5F5E918D /* JarContents.swift in Sources */,
 				9461017C4E123D3A204DED7E /* JarContentsTests.swift in Sources */,
+				1C5173ADE1FA161C06F554C3 /* JarGlyph.swift in Sources */,
 				3C13C32DF1EC2BAD30580B38 /* JarIllustration.swift in Sources */,
 				E005B39757F3620214FB251A /* JarNoteViews.swift in Sources */,
 				934CF9F3B3786842BD571FC0 /* JarStore.swift in Sources */,
@@ -2591,6 +2601,7 @@
 				800E02BDED4DE3B793E29A98 /* HomeNotice.swift in Sources */,
 				979650CD10D6A8285E91553D /* Jar.swift in Sources */,
 				0E386D29F18077FD437B453B /* JarContents.swift in Sources */,
+				5A4316B29570EFE028FCC032 /* JarGlyph.swift in Sources */,
 				D1B3DF796BC92A8B85756A9C /* JarStore.swift in Sources */,
 				54EB79A4539B04FD726ECF19 /* LayoutGlitch.swift in Sources */,
 				38CD0F338E3AD3913CC20CE8 /* MediaPrefetchPlan.swift in Sources */,
@@ -2708,6 +2719,7 @@
 				806DC2EB6E8184E85449305A /* HomeNotice.swift in Sources */,
 				DF0072ACF70051A8033BB107 /* Jar.swift in Sources */,
 				97AEB39B94831F923BFF8E96 /* JarContents.swift in Sources */,
+				77832B63D748D9AA961F5526 /* JarGlyph.swift in Sources */,
 				E63E76B6CAEC4A6C4072E089 /* JarStore.swift in Sources */,
 				CEAEC632A2901AFBE5F0AF78 /* LayoutGlitch.swift in Sources */,
 				C5B7DF160120AEC70E2CACB1 /* MediaPrefetchPlan.swift in Sources */,
@@ -2832,6 +2844,7 @@
 				4B844C2EBF384C4F1CA8BAAB /* HomeNotice.swift in Sources */,
 				B2FCC283126180A25275EFC3 /* Jar.swift in Sources */,
 				5B7A99D4A5E3C4DFFD80A6F5 /* JarContents.swift in Sources */,
+				F492C7FEC312DCE49D99D3C8 /* JarGlyph.swift in Sources */,
 				0BC5AE3F7890D6291C7695B8 /* JarStore.swift in Sources */,
 				1872B3BA3C35DF09EDDA3827 /* LayoutGlitch.swift in Sources */,
 				F8D2A4A177CFBAEEF5CB21C0 /* MediaPrefetchPlan.swift in Sources */,
@@ -2998,6 +3011,7 @@
 				6D4A23DE015840A07C6C5AFE /* InviteLinkView.swift in Sources */,
 				522618840F121B1D8D782994 /* Jar.swift in Sources */,
 				1180E08E2C0216518011A5BB /* JarContents.swift in Sources */,
+				AB106405A998FAF56BB99AC2 /* JarGlyph.swift in Sources */,
 				E508DC76EDF0380588CBC803 /* JarIllustration.swift in Sources */,
 				764C67FAD3FDB0446E167B9C /* JarNoteViews.swift in Sources */,
 				516E02C8457C6577AE51A42C /* JarStore.swift in Sources */,

@@ -25,6 +25,9 @@ struct RelativeTime<Content: View>: View {
             content(wording)
                 .contentTransition(reduceMotion ? .opacity : .numericText())
                 .animation(Theme.Motion.settle, value: wording)
+                // Only the words animate: without it, a row that moves on the same
+                // tick leaves them behind, over the line above.
+                .geometryGroup()
         }
     }
 }

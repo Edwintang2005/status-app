@@ -53,6 +53,8 @@ struct WidgetContent: Hashable {
     /// Starred pictures, for the Favourites setting (`picture(favourites:on:calendar:)`).
     var favourites: [Photo] = []
     var unheardMemos: Int
+    /// Jar notes not known of yet (`JarContents.hasNews`). Not in the snapshot: `JarStore` reloads for it.
+    var jarHasNews = false
     var lastNudgeSentAt: Date?
     var lastNudgeFailedAt: Date?
     var lastNudgeIssuedAt: Date?
@@ -89,11 +91,12 @@ struct WidgetContent: Hashable {
     }
 
     /// What the store holds now; locked, the empty snapshot's look is never the unlinked one.
-    init(store: SharedStore) {
+    init(store: SharedStore, jar: JarContents) {
         self.init(snapshot: store.snapshot, reportedAt: store.hiddenPartnerStatusAt,
                   filterEnabled: store.contentFilterEnabled)
         isLocked = store.isLockedOut
         if isLocked { isPaired = false }
+        jarHasNews = isPaired && jar.hasNews
     }
 
     /// The gallery's sample: our own fixed text, so no store read and no filter.

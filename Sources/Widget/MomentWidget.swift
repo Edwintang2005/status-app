@@ -3,8 +3,8 @@ import AppIntents
 import WidgetKit
 
 /// The last picture your partner sent, or a favourite a day, filling the tile.
-/// Voice memos show as a badge, never the tile (widgets can't play audio). Home
-/// screen only — accessory families render monochrome and too small for a photo.
+/// Voice memos show as a badge, never the tile (widgets can't play audio), and
+/// so do new jar notes. Home screen only — accessory families render monochrome and too small for a photo.
 struct MomentWidget: Widget {
     var body: some WidgetConfiguration {
         // Same kind as when it had no settings: placed widgets carry on, on Latest.
@@ -80,15 +80,32 @@ struct MomentWidgetView: View {
                 empty
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .topTrailing) {
-                        if unheardMemos > 0 {
-                            memoBadge
-                                .padding(.top, Placement.of(family).badgeTop)
-                                .padding(.trailing, Placement.of(family).badgeTrailing)
-                        }
+                        badges
+                            .padding(.top, Placement.of(family).badgeTop)
+                            .padding(.trailing, Placement.of(family).badgeTrailing)
                     }
             }
         }
         .containerBackground(for: .widget) { background }
+    }
+
+    private var badges: some View {
+        HStack(spacing: 5) {
+            if entry.content.jarHasNews { jarBadge }
+            if unheardMemos > 0 { memoBadge }
+        }
+    }
+
+    /// Something new in the jar: never how many, who from or what.
+    private var jarBadge: some View {
+        JarGlyph()
+            .frame(width: 15, height: 15)
+            .foregroundStyle(.white)
+            .padding(4)
+            .background(Theme.accent, in: Circle())
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+            .accessibilityElement()
+            .accessibilityLabel("New notes in your jar")
     }
 
     /// Says a memo is waiting; hearing it happens in the app.
@@ -176,12 +193,10 @@ struct MomentWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
 
-            if unheardMemos > 0 {
-                memoBadge
-                    .padding(.top, place.badgeTop)
-                    .padding(.trailing, place.badgeTrailing)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
+            badges
+                .padding(.top, place.badgeTop)
+                .padding(.trailing, place.badgeTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
         // The photo opens itself; with a memo waiting, Home (where it plays).
         .widgetURL(URL(string: unheardMemos > 0 ? "redstring://open" : "redstring://moment/\(moment.id)"))

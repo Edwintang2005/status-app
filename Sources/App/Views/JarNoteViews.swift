@@ -148,6 +148,7 @@ struct JarSlipView: View {
                 ToolbarItem(placement: .topBarTrailing) { JarNoteMenu(note: note, onGone: { dismiss() }) }
             }
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: unfolded)
         .task {
             guard !unfolded else { return }
             // VoiceOver has already settled on a button by the time the words appear.
@@ -167,7 +168,6 @@ struct JarSlipView: View {
             try? await Task.sleep(for: .seconds(0.8))
             // Closed part-way: no tap from a page that's gone.
             guard !Task.isCancelled else { return }
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             withAnimation(.spring(response: 0.75, dampingFraction: 0.78)) { unfolded = true }
         }
     }
@@ -207,6 +207,7 @@ struct JarLetterView: View {
                 }
             }
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: stage != .sealed || opened != nil)
     }
 
     private func sealed(title: String) -> some View {
@@ -265,7 +266,6 @@ struct JarLetterView: View {
         guard !reduceMotion else {
             return withAnimation(.easeOut(duration: 0.2)) { opened = letter }
         }
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(.smooth(duration: 0.7)) { stage = .flapUp }
         Task {
             try? await Task.sleep(for: .seconds(0.75))
