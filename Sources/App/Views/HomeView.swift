@@ -802,7 +802,11 @@ private struct HomeLifecycle: ViewModifier {
             // Torn down with a sheet up (an unlink, a block) never fires the change
             // above; a flag left true would hold the anniversary prompt back for good.
             .onAppear { model.homeSheetShowing = anySheetShowing }
-            .onDisappear { model.homeSheetShowing = false }
+            .onDisappear {
+                model.homeSheetShowing = false
+                // Its Lock Screen controls would outlive it.
+                voicePlayer.stop()
+            }
             // The status read receipt: their status counts as seen whenever it is
             // on this screen in the foreground — on arrival (above), and on every return.
             .onChange(of: model.snapshot.theirs?.updatedAt) { _, _ in model.markPartnerStatusSeen() }

@@ -1,9 +1,12 @@
 import AVFoundation
+import MediaPlayer
 import Observation
 import os
 
 /// Plays one voice memo at a time. Owned per screen rather than globally, so
 /// dismissing a screen stops its audio; `play(_:)` with a new file takes over.
+/// Leaving the app doesn't: it plays on (the `audio` background mode), with the
+/// Lock Screen's controls.
 @MainActor
 @Observable
 final class VoicePlayer {
@@ -17,6 +20,8 @@ final class VoicePlayer {
 
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var ticker: Task<Void, Never>?
+    /// Paused by a call or a spoken direction rather than by hand, so it may pick up after.
+    @ObservationIgnored private var interrupted = false
     @ObservationIgnored private let log = Logger(subsystem: AppConfig.appGroupID,
                                                  category: "VoicePlayer")
 
@@ -39,9 +44,16 @@ final class VoicePlayer {
         ) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init) == .began
+            let mayResume = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                .map(AVAudioSession.InterruptionOptions.init)?.contains(.shouldResume) == true
             MainActor.assumeIsolated {
-                guard let self, self.isPlaying, began else { return }
-                self.pause()
+                guard let self else { return }
+                if began {
+                    if self.isPlaying { self.holdForInterruption() }
+                } else if self.interrupted {
+                    self.interrupted = false
+                    if mayResume, let player = self.player { self.resume(player) }
+                }
             }
         })
         observers.append(center.addObserver(
@@ -52,7 +64,9 @@ final class VoicePlayer {
                 .flatMap(AVAudioSession.RouteChangeReason.init)
             MainActor.assumeIsolated {
                 // Headphones unplugged: hold the place, don't blast the speaker.
-                guard let self, self.isPlaying, reason == .oldDeviceUnavailable else { return }
+                // Even if the tick got there first and took it for an interruption.
+                guard let self, reason == .oldDeviceUnavailable,
+                      self.isPlaying || self.interrupted else { return }
                 self.pause()
             }
         })
@@ -97,6 +111,7 @@ final class VoicePlayer {
             progress = 0
             elapsed = 0
             startTicking()
+            showNowPlaying()
         } catch {
             log.error("Couldn't play \(url.lastPathComponent): \(error.localizedDescription)")
             // No player took the session, so `stop()` wouldn't release it — and
@@ -109,8 +124,15 @@ final class VoicePlayer {
     func pause() {
         player?.pause()
         isPlaying = false
+        interrupted = false
         ticker?.cancel()
         ticker = nil
+        showNowPlaying()
+    }
+
+    private func holdForInterruption() {
+        pause()
+        interrupted = true
     }
 
     func toggle(_ url: URL) {
@@ -128,9 +150,11 @@ final class VoicePlayer {
         player = nil
         currentURL = nil
         isPlaying = false
+        interrupted = false
         progress = 0
         elapsed = 0
         if ownedSession {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             try? AVAudioSession.sharedInstance().setActive(false,
                                                            options: .notifyOthersOnDeactivation)
         }
@@ -157,7 +181,50 @@ final class VoicePlayer {
             return
         }
         isPlaying = true
+        interrupted = false
         startTicking()
+        showNowPlaying()
+    }
+
+    // MARK: - Lock Screen and Control Centre
+
+    /// Never the caption or who sent it: this shows on a locked phone.
+    private func showNowPlaying() {
+        guard let player else { return }
+        _ = Self.remoteCommands
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: String(localized: "Voice memo"),
+            MPMediaItemPropertyArtist: AppConfig.appName,
+            MPMediaItemPropertyPlaybackDuration: player.duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
+    }
+
+    /// Registered once, for whichever player is active.
+    private static let remoteCommands: Void = {
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { @Sendable _ in onActive { $0.play($1) } }
+        center.pauseCommand.addTarget { @Sendable _ in onActive { player, _ in player.pause() } }
+        center.togglePlayPauseCommand.addTarget { @Sendable _ in onActive { $0.toggle($1) } }
+        center.changePlaybackPositionCommand.addTarget { @Sendable event in
+            guard let time = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
+            return onActive { player, url in
+                guard let duration = player.player?.duration, duration > 0 else { return }
+                player.seek(url, to: time / duration)
+            }
+        }
+    }()
+
+    /// MediaPlayer doesn't promise the main thread.
+    private nonisolated static func onActive(
+        _ act: @escaping @MainActor @Sendable (VoicePlayer, URL) -> Void
+    ) -> MPRemoteCommandHandlerStatus {
+        Task { @MainActor in
+            guard let active, let url = active.currentURL else { return }
+            act(active, url)
+        }
+        return .success
     }
 
     /// Jumps to `fraction` (0...1) of the file — the scrub gesture on a
@@ -177,6 +244,7 @@ final class VoicePlayer {
         player.currentTime = target
         elapsed = target
         progress = player.duration > 0 ? target / player.duration : 0
+        showNowPlaying()
     }
 
     /// The ticker and `seek` must read a stopped player the same way.
@@ -204,7 +272,7 @@ final class VoicePlayer {
                     // Stopped mid-file = an interruption whose notification
                     // hasn't landed yet; hold the place. (A genuine end rewinds to 0.)
                     if Self.isMidFile(player) {
-                        self.pause()
+                        self.holdForInterruption()
                         return
                     }
                     // Reached the end: let go entirely — a loaded-but-idle

@@ -9,6 +9,16 @@ day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
 
+### 31 December 2026
+
+For 2.0; no schema change.
+
+- **Voice memos play on when you leave the app** or lock the phone, with play,
+  pause and scrubbing on the Lock Screen and in Control Centre, which say only
+  "Voice memo" and "Red String": never the caption or who sent it. A call or a
+  spoken direction pauses it, and it picks up after. Opening a sheet or paging
+  on still stops it, a draft in the composer waits, and force-quitting ends it.
+
 ### 29 December 2026
 
 For 2.0; no schema change.

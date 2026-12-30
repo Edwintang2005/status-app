@@ -74,7 +74,10 @@ struct VoiceMemoComposerView: View {
         .onChange(of: scenePhase) { _, phase in
             // Backgrounding stops the take — never record behind the user's back.
             // Not `.inactive`: Control Centre or a banner pulled down would cut it short.
-            if phase == .background { recorder.stop() }
+            guard phase == .background else { return }
+            recorder.stop()
+            // Sent memos play on in the background; a draft waits here.
+            player.pause()
         }
         .onChange(of: recorder.state) { old, new in announce(from: old, to: new) }
     }
