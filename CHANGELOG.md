@@ -4,8 +4,8 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-For 2.0 (build 157) from 23 December; version 1.9 (build 156) from 20 December; 1.8.4 was build 152, one heading per
-day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
+For 2.0 (build 164) from 23 December; version 1.9 (build 156) from 20 December;
+1.8.4 was build 152, one heading per day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
 
@@ -14,10 +14,20 @@ widget" wording; build 89 (1.8.1) everything up to 5 December.
 For 2.0; no schema change.
 
 - **Voice memos play on when you leave the app** or lock the phone, with play,
-  pause and scrubbing on the Lock Screen and in Control Centre, which say only
-  "Voice memo" and "Red String": never the caption or who sent it. A call or a
-  spoken direction pauses it, and it picks up after. Opening a sheet or paging
-  on still stops it, a draft in the composer waits, and force-quitting ends it.
+  pause and scrubbing on the Lock Screen and in Control Centre, titled with the
+  memo's caption (if the word filter lets it through), else "Voice memo", beside
+  their latest photo or doodle (the photo widget's, so one taken off it stays
+  off), else the logo. A call or a spoken direction pauses it, and it picks up after.
+  Opening a sheet or paging on still stops it, a draft in the composer waits, and
+  force-quitting ends it.
+- **The year in review's logo keeps its shape** on the opening and closing cards;
+  it was stretched taller. The video also takes about 40% less space. One
+  already made gets both after "Make it again".
+- **Settings → Storage can delete the saved review video,** which was only in
+  Diagnostics. It and downloaded media are now one row each: the size, and a tap to
+  free it, with a confirmation that points at that row.
+- **Diagnostics loses its Year in review rows** (a recap of the last 12 months, and
+  the Home card's preview): Settings and Home cover both.
 
 ### 29 December 2026
 

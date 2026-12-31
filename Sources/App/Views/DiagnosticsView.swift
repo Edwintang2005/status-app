@@ -18,8 +18,6 @@ struct DiagnosticsView: View {
     @State private var secureResult: String?
     /// Outcome line for the DEBUG public-joiner sweep.
     @State private var sweepResult: String?
-    /// Bytes the kept recap videos take; `nil` until measured.
-    @State private var recapBytes: Int?
     /// "Create schema records": a line per step.
     @State private var schemaSeed: [String]?
 
@@ -210,35 +208,6 @@ struct DiagnosticsView: View {
                             .foregroundStyle(Theme.mutedText)
                     }
                 }
-            }
-
-            Section {
-                NavigationLink("Make a recap of the last 12 months") {
-                    RecapView(period: .lastTwelveMonths)
-                }
-                Button(model.recapCardPreview ? "Recap card is on Home" : "Show the recap card on Home") {
-                    model.recapCardPreview = true
-                }
-                .tint(.primary)
-                .disabled(model.recapCardPreview)
-                Button {
-                    RecapStore.shared.removeAll()
-                    RecapStore.clearStaging()
-                    recapBytes = RecapStore.shared.size()
-                } label: {
-                    LabeledContent("Delete saved recap videos",
-                                   value: (recapBytes ?? 0).formatted(.byteCount(style: .file)))
-                }
-                .tint(.primary)
-                .disabled((recapBytes ?? 0) == 0)
-                .onAppear { recapBytes = RecapStore.shared.size() }
-            } header: {
-                SettingsHeader("Year in review")
-            } footer: {
-                Group {
-                    Text("The year's recap unwraps at midday on 25 December — a notification, and a Home card until 31 January — and stays in Settings after that. These make one now, from whatever falls in the last 12 months. Each year's video is kept until the next year's unwraps; deleting them only means the next look makes them again.")
-                }
-                .foregroundStyle(Theme.mutedText)
             }
 
             #if DEBUG

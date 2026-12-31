@@ -1,6 +1,6 @@
 import Foundation
 
-/// Finished year-in-review videos, one per period, so the recap screen reopens on
+/// Finished year-in-review videos, one per year, so the recap screen reopens on
 /// the last one made. In the App Group beside the moments, so whichever process
 /// erases those (an unlink, a block, a fresh start) erases these too; excluded
 /// from backup, since they're remade from the history any time.
@@ -26,22 +26,17 @@ struct RecapStore {
     }
 
     /// Also the name it's shared under.
-    static func fileName(for period: RecapPlan.Period) -> String {
-        switch period {
-        case .year(let year): "\(AppConfig.appName) \(String(year)).mp4"
-        case .lastTwelveMonths: "\(AppConfig.appName) recap.mp4"
-        }
-    }
+    static func fileName(for year: Int) -> String { "\(AppConfig.appName) \(String(year)).mp4" }
 
-    func saved(for period: RecapPlan.Period) -> Saved? {
-        guard let url = directory?.appendingPathComponent(Self.fileName(for: period)),
+    func saved(for year: Int) -> Saved? {
+        guard let url = directory?.appendingPathComponent(Self.fileName(for: year)),
               let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
               (values.fileSize ?? 0) > 0 else { return nil }
         return Saved(url: url, madeAt: values.contentModificationDate ?? Date())
     }
 
-    /// Moves a finished render in, replacing the period's last one.
-    func keep(_ staged: URL, for period: RecapPlan.Period) throws -> Saved {
+    /// Moves a finished render in, replacing the year's last one.
+    func keep(_ staged: URL, for year: Int) throws -> Saved {
         guard var directory else { throw CocoaError(.fileNoSuchFile) }
         let fileManager = FileManager.default
         if !fileManager.fileExists(atPath: directory.path) {
@@ -50,21 +45,19 @@ struct RecapStore {
             values.isExcludedFromBackup = true
             try? directory.setResourceValues(values)
         }
-        let destination = directory.appendingPathComponent(Self.fileName(for: period))
+        let destination = directory.appendingPathComponent(Self.fileName(for: year))
         try? fileManager.removeItem(at: destination)
         try fileManager.moveItem(at: staged, to: destination)
-        if case .year(let year) = period { removeYears(except: year) }
-        return saved(for: period) ?? Saved(url: destination, madeAt: Date())
+        removeYears(except: year)
+        return saved(for: year) ?? Saved(url: destination, madeAt: Date())
     }
 
     /// Only one year is ever offered (`RecapPlan.reviewYear`), so an older
-    /// year's video is out of reach once the next unwraps: it goes, keeping
-    /// `year` and the twelve-month one Diagnostics makes.
+    /// year's video is out of reach once the next unwraps: it goes.
     func removeYears(except year: Int) {
         guard let directory else { return }
-        let keep: Set = [Self.fileName(for: .year(year)), Self.fileName(for: .lastTwelveMonths)]
         let entries = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        for entry in entries where !keep.contains(entry.lastPathComponent) {
+        for entry in entries where entry.lastPathComponent != Self.fileName(for: year) {
             try? FileManager.default.removeItem(at: entry)
         }
     }

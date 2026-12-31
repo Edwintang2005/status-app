@@ -9,7 +9,7 @@ import SwiftUI
 struct RecapView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    let period: RecapPlan.Period
+    let year: Int
 
     private enum Phase: Equatable {
         case gathering
@@ -79,7 +79,7 @@ struct RecapView: View {
                 .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationTitle(title)
+        .navigationTitle("Your \(String(year))")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: run) { await start() }
         // One owner for the screen staying awake: a cancelled build can unwind
@@ -108,13 +108,6 @@ struct RecapView: View {
             player?.pause()
             model.keepAwake(.recap, false)
             discardStaged()
-        }
-    }
-
-    private var title: String {
-        switch period {
-        case .year(let year): String(localized: "Your \(String(year))")
-        case .lastTwelveMonths: String(localized: "Your year")
         }
     }
 
@@ -264,7 +257,7 @@ struct RecapView: View {
     /// The kept video when there is one and no rebuild was asked for; a paused run waits.
     private func start() async {
         guard !run.paused else { return }
-        if run.attempt == 0, let saved = RecapStore.shared.saved(for: period) {
+        if run.attempt == 0, let saved = RecapStore.shared.saved(for: year) {
             show(saved)
             return
         }
@@ -277,7 +270,7 @@ struct RecapView: View {
         self.shortfall = shortfall
         phase = .ready(saved)
         // Opened is as good as waved away — unless it couldn't be kept.
-        if shortfall == nil, case .year = period, model.recapPeriodOnHome == period { model.dismissRecapNotice() }
+        if shortfall == nil, model.recapYearOnHome == year { model.dismissRecapNotice() }
     }
 
     private func recheckShown() {
@@ -301,7 +294,7 @@ struct RecapView: View {
             preview = nil
             phase = .gathering
             let startedAt = Date()
-            guard let gathered = await model.recapPlan(for: period) else {
+            guard let gathered = await model.recapPlan(for: year) else {
                 phase = .empty
                 return
             }
@@ -322,7 +315,7 @@ struct RecapView: View {
         guard !Task.isCancelled else { return }
 
         let directory = current.directory
-        let url = directory.appendingPathComponent(RecapStore.fileName(for: period))
+        let url = directory.appendingPathComponent(RecapStore.fileName(for: year))
         // Beside the slides, so a pause's return still knows what its drawn slides lacked.
         let missedPicture = directory.appendingPathComponent("missed-picture")
         if case .rendering = phase {} else { phase = .rendering(0) }
@@ -375,7 +368,7 @@ struct RecapView: View {
             return
         }
         do {
-            show(try RecapStore.shared.keep(url, for: period))
+            show(try RecapStore.shared.keep(url, for: year))
         } catch {
             phase = .failed(error.localizedDescription)
         }

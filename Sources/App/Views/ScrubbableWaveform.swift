@@ -68,7 +68,7 @@ struct ScrubbableWaveform: View {
                 .accessibilityAdjustableAction { direction in
                     guard let audioURL else { return }
                     onScrubStart?()
-                    player.seek(audioURL, by: direction == .increment ? 0.1 : -0.1)
+                    player.seek(audioURL, by: direction == .increment ? 0.1 : -0.1, memo: moment)
                 }
         }
     }
@@ -83,7 +83,7 @@ extension ScrubbableWaveform {
         }
         // Mapped onto the bars as drawn: on a wide row they stop at `maxBarWidth` and centre.
         let bars = WaveformBars(levels: moment.waveform, spacing: spacing, maxBarWidth: maxBarWidth)
-        player.seek(audioURL, to: bars.fraction(atX: x, in: width))
+        player.seek(audioURL, to: bars.fraction(atX: x, in: width), memo: moment)
     }
 }
 
@@ -187,8 +187,8 @@ final class HorizontalPanGestureRecognizer: UIPanGestureRecognizer {
 extension VoicePlayer {
     /// Moves playback by a fraction of the memo — VoiceOver's swipe up/down on
     /// a waveform. An idle memo starts from that point, like a touch scrub.
-    func seek(_ url: URL, by delta: Double) {
+    func seek(_ url: URL, by delta: Double, memo: Moment) {
         let current = currentURL == url ? progress : 0
-        seek(url, to: min(1, max(0, current + delta)))
+        seek(url, to: min(1, max(0, current + delta)), memo: memo)
     }
 }

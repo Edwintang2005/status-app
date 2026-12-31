@@ -327,7 +327,7 @@ struct HomeView: View {
             notificationsProblem: model.notificationsNotice,
             closeLink: model.invite.showsClosePrompt,
             widgetTip: model.showsWidgetTip,
-            recap: model.recapPeriodOnHome,
+            recap: model.recapYearOnHome,
             dateTurns: model.dateTurnSwitchNotice?.on,
             jarNotes: model.jar.noticeCount,
             partnerNewer: model.showsPartnerNewerNotice))
@@ -380,8 +380,8 @@ struct HomeView: View {
             showingAnniversary = true
         case .specialDay:
             picker = StatusPickerRequest(preset: .birthday)
-        case .recap(let period):
-            recap = RecapRequest(period: period)
+        case .recap(let year):
+            recap = RecapRequest(year: year)
             model.dismissRecapNotice()
         case .dateTurns:
             model.dismissDateTurnSwitchNotice()
@@ -460,7 +460,7 @@ struct HomeView: View {
             guard model.dateTurnState?.canPlan == true else { return false }
             showingDateTurn = true
         case .recap(let year):
-            recap = RecapRequest(period: .year(year))
+            recap = RecapRequest(year: year)
         case .newMoments:
             galleryFromCard = false
             carouselQueue = model.carouselMoments
@@ -550,7 +550,7 @@ struct HomeView: View {
                         : String(localized: "Couldn't fetch that voice memo from iCloud. Try again in a moment.")
                     return
                 }
-                voicePlayer.play(url)
+                voicePlayer.play(url, memo: memo)
                 model.markSeen(memo)
             }
         } onScrub: {
@@ -561,7 +561,7 @@ struct HomeView: View {
 
 private struct RecapRequest: Identifiable {
     let id = UUID()
-    let period: RecapPlan.Period
+    let year: Int
 }
 
 /// The composer's sheet, and whether it opens on the camera.
@@ -693,7 +693,7 @@ private struct HomeSheets: ViewModifier {
             }
             .sheet(item: $recap) { request in
                 NavigationStack {
-                    RecapView(period: request.period)
+                    RecapView(year: request.year)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { recap = nil }

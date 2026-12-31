@@ -22,7 +22,7 @@ enum RecapVideo {
     struct Words: Sendable {
         var myName: String
         var partnerName: String
-        /// "2026", or a "Nov 2025 – Nov 2026" span for the twelve-month run.
+        /// "2026".
         var title: String
         var closing: String
         /// The content filter as it stood when the recap was asked for.
@@ -125,7 +125,7 @@ enum RecapVideo {
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(size.width),
             AVVideoHeightKey: Int(size.height),
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 8_000_000],
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 4_000_000],
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -252,7 +252,7 @@ enum RecapVideo {
 
     // MARK: - Slides
 
-    private static let cream = UIColor(red: 0.973, green: 0.945, blue: 0.894, alpha: 1)
+    private static let cream = UIColor(Theme.cream)
     private static let crimson = UIColor(red: 0.78, green: 0.27, blue: 0.32, alpha: 1)
     private static let crimsonText = UIColor(red: 0.55, green: 0.14, blue: 0.20, alpha: 1)
     private static let warm = UIColor(red: 0.92, green: 0.53, blue: 0.25, alpha: 1)
@@ -329,26 +329,19 @@ enum RecapVideo {
         return top + height
     }
 
-    private static func logo(at top: CGFloat, side: CGFloat) -> CGFloat {
+    private static func logo(at top: CGFloat, width: CGFloat) -> CGFloat {
         guard let logo = UIImage(named: "Logo") else { return top }
-        let rect = CGRect(x: (size.width - side) / 2, y: top, width: side, height: side)
-        UIBezierPath(roundedRect: rect, cornerRadius: side * 0.22).addClip()
+        let rect = CGRect(x: (size.width - width) / 2, y: top,
+                          width: width, height: width * logo.size.height / logo.size.width)
         logo.draw(in: rect)
         return rect.maxY
     }
 
     private static func opening(plan: RecapPlan, words: Words, in context: CGContext) {
         backdrop(in: context)
-        context.saveGState()
-        var y = logo(at: 430, side: 300)
-        context.restoreGState()
-        if case .year = plan.period {
-            y = text(String(localized: "Our"), font(72, .semibold), crimsonText, top: y + 80)
-            y = text(words.title, font(190, .heavy), crimsonText, top: y, lines: 1)
-        } else {
-            y = text(String(localized: "Our year"), font(150, .heavy), crimsonText, top: y + 80, lines: 1)
-            y = text(words.title, font(56, .semibold), crimsonText, top: y + 10, lines: 1)
-        }
+        var y = logo(at: 430, width: 400)
+        y = text(String(localized: "Our"), font(72, .semibold), crimsonText, top: y + 80)
+        y = text(words.title, font(190, .heavy), crimsonText, top: y, lines: 1)
         y = text("\(words.myName) & \(words.partnerName)", font(58, .semibold), .black, top: y + 40, lines: 2)
         text(String(localized: "\(plan.momentCount) moments"), font(46, .medium), muted, top: y + 30)
     }
@@ -444,9 +437,7 @@ enum RecapVideo {
 
     private static func closing(words: Words, in context: CGContext) {
         backdrop(in: context)
-        context.saveGState()
-        let y = logo(at: 640, side: 260)
-        context.restoreGState()
+        let y = logo(at: 640, width: 350)
         let end = text(words.closing, font(84, .bold), crimsonText, top: y + 90, lines: 3)
         text(String(localized: "Made with \(AppConfig.appName)"), font(40, .medium), muted, top: end + 50)
     }

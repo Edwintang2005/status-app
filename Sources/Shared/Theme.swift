@@ -30,6 +30,8 @@ enum Theme {
     private static func adaptive(light: Color, dark: Color) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light) })
     }
+    /// The icon's ground.
+    static let cream = Color(red: 0.973, green: 0.945, blue: 0.894)
     /// Fish steel blue.
     static let mint = Color(red: 0.44, green: 0.66, blue: 0.86)
 
@@ -41,9 +43,7 @@ enum Theme {
         var body: some View {
             ZStack {
                 // Light mode sits on the icon's cream; dark keeps black.
-                (colorScheme == .dark
-                    ? Color.black
-                    : Color(red: 0.973, green: 0.945, blue: 0.894))
+                (colorScheme == .dark ? Color.black : cream)
                     .ignoresSafeArea()
                 RadialGradient(
                     colors: [accent.opacity(colorScheme == .dark ? 0.34 : 0.40), .clear],

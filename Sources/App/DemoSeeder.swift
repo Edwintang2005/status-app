@@ -247,9 +247,18 @@ enum DemoSeeder {
             age: 6 * 86_400, seen: true, image: beachPhoto())
         add("demo-dinner", kind: .drawing, caption: "dinner at 7?", from: false,
             age: 8 * 86_400, seen: true, image: dinnerDoodle())
+        let older: [(Moment.Kind, UIImage)] = [(.photo, coffeePhoto()), (.photo, skyPhoto()),
+                                               (.drawing, heartDoodle()), (.photo, beachPhoto())]
+        // `REDSTRING_DEMO_RECAP=1`: pictures through the year Settings reviews, whatever today is.
+        if ProcessInfo.processInfo.environment["REDSTRING_DEMO_RECAP"] == "1" {
+            let start = RecapPlan.interval(of: RecapPlan.reviewYear()).start
+            for i in 0..<12 {
+                let (kind, image) = older[i % older.count]
+                add("demo-recap-\(i)", kind: kind, caption: "", from: i.isMultiple(of: 2),
+                    age: now.timeIntervalSince(start) - Double(20 * (i + 1)) * 86_400, seen: true, image: image)
+            }
+        }
         if bulk {
-            let older: [(Moment.Kind, UIImage)] = [(.photo, coffeePhoto()), (.photo, skyPhoto()),
-                                                   (.drawing, heartDoodle()), (.photo, beachPhoto())]
             for i in 0..<48 {
                 let (kind, image) = older[i % older.count]
                 add("demo-bulk-\(i)", kind: kind, caption: "", from: i.isMultiple(of: 2),

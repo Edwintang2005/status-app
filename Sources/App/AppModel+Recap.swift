@@ -5,17 +5,15 @@ import os
 extension AppModel {
     /// Home's card: from Christmas midday through January, once that year has pictures
     /// here, until opened or waved away.
-    var recapPeriodOnHome: RecapPlan.Period? {
-        if recapCardPreview { return .lastTwelveMonths }
+    var recapYearOnHome: Int? {
         // Not "your year together" once they've left; Settings still has it.
         guard !snapshot.partnerHasLeft,
               let year = RecapPlan.yearOnOffer(), recapNoticeDismissed != year,
-              hasRecap(for: .year(year)) else { return nil }
-        return .year(year)
+              hasRecap(for: year) else { return nil }
+        return year
     }
 
     func dismissRecapNotice() {
-        recapCardPreview = false
         if let year = RecapPlan.yearOnOffer() { persist(year, \.recapNoticeDismissed, \.recapNoticeDismissed) }
         syncRecapReminder()
     }
@@ -23,7 +21,7 @@ extension AppModel {
     /// Reschedules only when the plan moved, since `reload` runs after nearly everything.
     func syncRecapReminder() {
         let plan = RecapPlan.reminder(paired: isPaired && !snapshot.partnerHasLeft,
-                                      hasPictures: { self.hasRecap(for: .year($0)) },
+                                      hasPictures: { self.hasRecap(for: $0) },
                                       dismissed: recapNoticeDismissed)
         if case .some(let scheduled) = scheduledRecapReminder, scheduled == plan { return }
         scheduledRecapReminder = .some(plan)
@@ -36,20 +34,20 @@ extension AppModel {
     }
 
     /// From this phone's index: a recap needs a picture to build around.
-    func hasRecap(for period: RecapPlan.Period) -> Bool {
-        let interval = period.interval()
+    func hasRecap(for year: Int) -> Bool {
+        let interval = RecapPlan.interval(of: year)
         return history.contains { $0.isPicture && interval.contains($0.sentAt) }
     }
 
     /// This phone's copy, merged with the whole zone like the archive only when
-    /// the period reaches past the index's cap (`RecapPlan.needsZone`).
+    /// the year reaches past the index's cap (`RecapPlan.needsZone`).
     /// An unreachable zone recaps this phone's copy, `complete` false: shown
     /// with a note and never kept as the year's video. Partner words go through
     /// moderation: only what may be shown goes in.
-    func recapPlan(for period: RecapPlan.Period) async -> (plan: RecapPlan, complete: Bool)? {
+    func recapPlan(for year: Int) async -> (plan: RecapPlan, complete: Bool)? {
         var zone: ArchiveContents.Zone?
         var complete = true
-        if isPaired, RecapPlan.needsZone(index: history, interval: period.interval(),
+        if isPaired, RecapPlan.needsZone(index: history, interval: RecapPlan.interval(of: year),
                                          complete: HistoryCoverage.isComplete(store.historyCoverage)) {
             do {
                 zone = try await bounded(AppConfig.refreshDeadline) { try await $0.archiveZone() }
@@ -69,26 +67,15 @@ extension AppModel {
         let statuses = contents.statuses.filter {
             !$0.moderation(reportedAt: reportedAt, sealedAt: sealedAt, filterEnabled: filterOn).message.isPlaceholder
         }
-        return RecapPlan.make(period, moments: contents.moments, statuses: statuses).map { ($0, complete) }
+        return RecapPlan.make(year, moments: contents.moments, statuses: statuses).map { ($0, complete) }
     }
 
     func recapWords(for plan: RecapPlan) -> RecapVideo.Words {
         let me = myDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch plan.period {
-        case .year(let year):
-            return RecapVideo.Words(myName: me.isEmpty ? String(localized: "You") : me,
-                                    partnerName: partnerName,
-                                    title: String(year),
-                                    closing: String(localized: "Here's to \(String(year + 1))"),
-                                    filterEnabled: contentFilterEnabled)
-        case .lastTwelveMonths:
-            let span = plan.interval.start.formatted(.dateTime.month(.abbreviated).year())
-                + " – " + plan.interval.end.formatted(.dateTime.month(.abbreviated).year())
-            return RecapVideo.Words(myName: me.isEmpty ? String(localized: "You") : me,
-                                    partnerName: partnerName,
-                                    title: span,
-                                    closing: String(localized: "Here's to what's next"),
-                                    filterEnabled: contentFilterEnabled)
-        }
+        return RecapVideo.Words(myName: me.isEmpty ? String(localized: "You") : me,
+                                partnerName: partnerName,
+                                title: String(plan.year),
+                                closing: String(localized: "Here's to \(String(plan.year + 1))"),
+                                filterEnabled: contentFilterEnabled)
     }
 }

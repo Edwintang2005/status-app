@@ -19,6 +19,8 @@ final class VoicePlayer {
     private(set) var elapsed: TimeInterval = 0
 
     @ObservationIgnored private var player: AVAudioPlayer?
+    /// The loaded file's moment, for its caption; a draft in the composer has none.
+    @ObservationIgnored private var memo: Moment?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     /// Paused by a call or a spoken direction rather than by hand, so it may pick up after.
     @ObservationIgnored private var interrupted = false
@@ -81,7 +83,7 @@ final class VoicePlayer {
     func isPlaying(_ url: URL) -> Bool { isPlaying && currentURL == url }
 
     /// Starts `url`, or resumes it if it's already the loaded file.
-    func play(_ url: URL) {
+    func play(_ url: URL, memo: Moment? = nil) {
         // One memo at a time, across the whole app.
         if let other = Self.active, other !== self { other.stop() }
         Self.active = self
@@ -107,6 +109,7 @@ final class VoicePlayer {
                 return
             }
             currentURL = url
+            self.memo = memo
             isPlaying = true
             progress = 0
             elapsed = 0
@@ -135,8 +138,8 @@ final class VoicePlayer {
         interrupted = true
     }
 
-    func toggle(_ url: URL) {
-        isPlaying(url) ? pause() : play(url)
+    func toggle(_ url: URL, memo: Moment? = nil) {
+        isPlaying(url) ? pause() : play(url, memo: memo)
     }
 
     func stop() {
@@ -149,6 +152,7 @@ final class VoicePlayer {
         player?.stop()
         player = nil
         currentURL = nil
+        memo = nil
         isPlaying = false
         interrupted = false
         progress = 0
@@ -188,17 +192,41 @@ final class VoicePlayer {
 
     // MARK: - Lock Screen and Control Centre
 
-    /// Never the caption or who sent it: this shows on a locked phone.
+    /// The caption over their latest picture: the photo widget's, so one taken off
+    /// it stays off here too.
     private func showNowPlaying() {
         guard let player else { return }
         _ = Self.remoteCommands
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: String(localized: "Voice memo"),
+        let store = SharedStore.shared
+        let caption = memo?.displayCaption(filterEnabled: store.contentFilterEnabled)
+        let picture = store.snapshot.latestPartnerVisualMoment.flatMap { MomentStore.shared.thumbnail(for: $0.id) }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: caption ?? String(localized: "Voice memo"),
             MPMediaItemPropertyArtist: AppConfig.appName,
             MPMediaItemPropertyPlaybackDuration: player.duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
+        info[MPMediaItemPropertyArtwork] = picture.map(Self.artwork) ?? Self.logo
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// MediaPlayer asks for the image off the main thread.
+    private static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
+    }
+
+    /// For when there's no picture. On the icon's cream: it's wider than square, and clear behind.
+    private static let logo: MPMediaItemArtwork? = UIImage(named: "Logo").map { logo in
+        let square = CGRect(x: 0, y: 0, width: 600, height: 600)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return artwork(UIGraphicsImageRenderer(size: square.size, format: format).image { context in
+            UIColor(Theme.cream).setFill()
+            context.fill(square)
+            let height = 500 * logo.size.height / logo.size.width
+            logo.draw(in: CGRect(x: 50, y: (600 - height) / 2, width: 500, height: height))
+        })
     }
 
     /// Registered once, for whichever player is active.
@@ -230,12 +258,12 @@ final class VoicePlayer {
     /// Jumps to `fraction` (0...1) of the file — the scrub gesture on a
     /// waveform. Loads and starts `url` if it isn't the current file, so
     /// scrubbing an idle memo begins playback from that point.
-    func seek(_ url: URL, to fraction: Double) {
+    func seek(_ url: URL, to fraction: Double, memo: Moment? = nil) {
         // Ran out since the last tick: settle it as the tick would, or the new
         // head reads there as an interruption and a playing memo pauses.
         if let player, isPlaying, !player.isPlaying, !Self.isMidFile(player) { stop() }
         if currentURL != url || player == nil {
-            play(url)
+            play(url, memo: memo)
         }
         guard currentURL == url, let player else { return }
         let clamped = max(0, min(fraction, 1))
@@ -244,7 +272,8 @@ final class VoicePlayer {
         player.currentTime = target
         elapsed = target
         progress = player.duration > 0 ? target / player.duration : 0
-        showNowPlaying()
+        // Only the head: a drag lands here on every sample.
+        MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyElapsedPlaybackTime] = target
     }
 
     /// The ticker and `seek` must read a stopped player the same way.

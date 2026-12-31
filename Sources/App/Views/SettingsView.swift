@@ -45,6 +45,8 @@ struct SettingsView: View {
     @State private var mediaMeasured = false
     @State private var confirmingClearMedia = false
     @State private var clearingMedia = false
+    @State private var recapBytes = 0
+    @State private var confirmingDeleteRecap = false
 
     var body: some View {
         @Bindable var model = model
@@ -136,10 +138,10 @@ struct SettingsView: View {
                                     .tint(.primary)
                             }
                         }
-                        if model.hasRecap(for: .year(RecapPlan.reviewYear())) {
+                        if model.hasRecap(for: RecapPlan.reviewYear()) {
                             let year = RecapPlan.reviewYear()
                             NavigationLink {
-                                RecapView(period: .year(year))
+                                RecapView(year: year)
                             } label: {
                                 Label("Your \(String(year)) in review", systemImage: "film.stack")
                             }
@@ -345,16 +347,6 @@ struct SettingsView: View {
             } message: {
                 Text(endingCheck)
             }
-            .confirmationDialog("Clear downloaded media?",
-                                isPresented: $confirmingClearMedia,
-                                titleVisibility: .visible) {
-                Button("Clear \(downloadedBytes.map(Self.byteCount) ?? "")") {
-                    Task { await clearMedia() }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Photos, drawings and voice memos stay in iCloud and download again when you open them, which needs a connection. The newest few, and anything not sent yet, stay on this iPhone.")
-            }
             // An archive fetches media back, so the figure moves when one ends.
             .task(id: model.archive.progress == nil) { await measureMedia() }
             .alert("Memories saved", isPresented: $archiveSummary.isPresent()) {
@@ -367,29 +359,36 @@ struct SettingsView: View {
 
     private var storageSection: some View {
         Section {
-            LabeledContent("Downloaded photos and memos") {
-                if let downloadedBytes {
-                    Text(Self.byteCount(downloadedBytes))
-                } else if mediaMeasured {
-                    Text("Unavailable")
-                } else {
-                    ProgressView().controlSize(.small)
-                }
-            }
-            Button {
+            storageRow("Clear downloaded media…", bytes: downloadedBytes, measuring: clearingMedia || !mediaMeasured) {
                 confirmingClearMedia = true
-            } label: {
-                HStack {
-                    Text("Clear downloaded media…")
-                    if clearingMedia {
-                        Spacer(minLength: 12)
-                        ProgressView().controlSize(.small)
-                    }
-                }
             }
-            // Primary, not accent: nothing here is lost, and crimson reads as destructive.
-            .tint(.primary)
             .disabled(clearingMedia || (downloadedBytes ?? 0) == 0 || !model.canClearDownloadedMedia)
+            // On its row, not the form: the bubble points at what was tapped.
+            .confirmationDialog("Clear downloaded media?",
+                                isPresented: $confirmingClearMedia,
+                                titleVisibility: .visible) {
+                Button("Clear \(downloadedBytes.map(Self.byteCount) ?? "")") {
+                    Task { await clearMedia() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Photos, drawings and voice memos stay in iCloud and download again when you open them, which needs a connection. The newest few, and anything not sent yet, stay on this iPhone.")
+            }
+            if recapBytes > 0 || model.hasRecap(for: RecapPlan.reviewYear()) {
+                storageRow("Delete saved review video…", bytes: recapBytes) { confirmingDeleteRecap = true }
+                    .disabled(recapBytes == 0)
+                    .confirmationDialog("Delete the saved review video?",
+                                        isPresented: $confirmingDeleteRecap,
+                                        titleVisibility: .visible) {
+                        Button("Delete \(Self.byteCount(recapBytes))") {
+                            RecapStore.shared.removeAll()
+                            recapBytes = RecapStore.shared.size()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("It's made again the next time you open your year in review. A copy you saved to Photos stays there.")
+                    }
+            }
         } header: {
             SettingsHeader("Storage")
         } footer: {
@@ -397,7 +396,26 @@ struct SettingsView: View {
         }
     }
 
+    /// What it takes, and a tap to free it. `nil` bytes: the history can't be read.
+    private func storageRow(_ title: LocalizedStringKey, bytes: Int?, measuring: Bool = false,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            LabeledContent(title) {
+                if measuring {
+                    ProgressView().controlSize(.small)
+                } else if let bytes {
+                    Text(Self.byteCount(bytes))
+                } else {
+                    Text("Unavailable")
+                }
+            }
+        }
+        // Primary, not accent: nothing here is lost, and crimson reads as destructive.
+        .tint(.primary)
+    }
+
     private func measureMedia() async {
+        recapBytes = RecapStore.shared.size()
         downloadedBytes = await model.downloadedMediaSize()
         mediaMeasured = true
     }

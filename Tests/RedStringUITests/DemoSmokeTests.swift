@@ -50,9 +50,10 @@ final class DemoSmokeTests: XCTestCase {
         try judge("Home, after an arrival")
     }
 
-    func testSettingsAndAFreshStart() throws {
+    func testSettingsAFreshStartAndDiagnostics() throws {
         launchToHome()
         try openFromSettings("Fresh start", screen: "Fresh start", settingsJudged: true)
+        try openFromSettings("Diagnostics", screen: "Diagnostics")
     }
 
     /// Sam's birthday: its card on Home, then the list it comes from.
@@ -314,13 +315,12 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30), "Home never appeared")
     }
 
-    /// Reached from Diagnostics, as no year is offered before Christmas.
     /// The finished video, then one being made: a video kept by an earlier run
     /// opens finished, so the making is asked for.
     func testRecap() throws {
-        launchToHome()
-        try openFromSettings("Diagnostics", screen: "Diagnostics", closing: false)
-        let recap = button(labelStartingWith: "Make a recap")
+        launchToHome(["REDSTRING_DEMO_RECAP": "1"])
+        try openSheet(app.buttons["Settings"], closingWith: "Done", name: "Settings", closing: false, judged: false)
+        let recap = button(labelStartingWith: "Your 2")
         scroll(to: recap)
         recap.tap()
         let again = app.buttons["recap.remake"]

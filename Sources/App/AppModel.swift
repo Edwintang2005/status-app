@@ -184,8 +184,6 @@ final class AppModel {
     var partnerStatusShownAt: Date?
     /// The year whose Home recap card was waved away.
     var recapNoticeDismissed: Int?
-    /// Diagnostics' "Show the recap card on Home": the twelve-month card, any month.
-    var recapCardPreview = false
     /// Home's "notifications are off" card, re-read on every foregrounding.
     var notificationsNotice: NotificationsNotice?
     /// A heart is on its way. The app's nudge has no deadline (its cooldown

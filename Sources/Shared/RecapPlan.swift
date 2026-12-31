@@ -4,29 +4,16 @@ import Foundation
 /// The year-in-review montage, decided apart from drawing it: which pictures and
 /// statuses, in what order, for how long. `RecapVideo` renders it on the phone.
 struct RecapPlan: Equatable, Sendable {
-    enum Period: Equatable, Hashable, Sendable {
-        case year(Int)
-        /// Diagnostics' test run: any time of year.
-        case lastTwelveMonths
-
-        func interval(now: Date = Date(), calendar: Calendar = RecapPlan.gregorian) -> DateInterval {
-            switch self {
-            case .year(let year):
-                let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? now
-                let end = calendar.date(byAdding: .year, value: 1, to: start) ?? now
-                return DateInterval(start: start, end: end)
-            case .lastTwelveMonths:
-                let start = calendar.date(byAdding: .year, value: -1, to: now) ?? now
-                return DateInterval(start: start, end: now)
-            }
-        }
+    static func interval(of year: Int, calendar: Calendar = RecapPlan.gregorian) -> DateInterval {
+        let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? .distantPast
+        return DateInterval(start: start, end: calendar.date(byAdding: .year, value: 1, to: start) ?? start)
     }
 
     enum Slide: Equatable, Sendable {
         case opening
-        /// A collage of 2–4, in date order (one only when the period has just one).
+        /// A collage of 2–4, in date order (one only when the year has just one).
         case pictures([Moment])
-        /// What's kept of the period's statuses on one card, after the last collage.
+        /// What's kept of the year's statuses on one card, after the last collage.
         case statuses(Statuses)
         case closing
 
@@ -48,7 +35,7 @@ struct RecapPlan: Equatable, Sendable {
         /// Each side's most used emoji, the most used first.
         var mine: [Tally]
         var theirs: [Tally]
-        /// Different words from across the period, in date order.
+        /// Different words from across the year, in date order.
         var highlights: [StatusHistoryEntry]
 
         /// `nil` when nothing was said. `entries` in date order.
@@ -85,10 +72,9 @@ struct RecapPlan: Equatable, Sendable {
         return calendar
     }
 
-    var period: Period
-    var interval: DateInterval
+    var year: Int
     var slides: [Slide]
-    /// The period's whole tally, not just what made the cut — the opening card's number.
+    /// The year's whole tally, not just what made the cut — the opening card's number.
     /// Statuses get none: only the newest are kept (`AppConfig.statusLogLimit` a side).
     var momentCount: Int
 
@@ -102,18 +88,18 @@ struct RecapPlan: Equatable, Sendable {
     /// `statuses` arrive moderated: only words that may be shown (own, or the
     /// partner's neither reported, sealed nor filtered — invariant 20). `nil`
     /// when there's no picture to build around.
-    static func make(_ period: Period, moments: [Moment], statuses: [StatusHistoryEntry],
-                     now: Date = Date(), calendar: Calendar = RecapPlan.gregorian) -> RecapPlan? {
-        let interval = period.interval(now: now, calendar: calendar)
-        let inPeriod = moments.filter { $0.kind.isSupported && interval.contains($0.sentAt) }
-        let pictures = inPeriod.filter(\.isPicture).sorted { $0.sentAt < $1.sentAt }
+    static func make(_ year: Int, moments: [Moment], statuses: [StatusHistoryEntry],
+                     calendar: Calendar = RecapPlan.gregorian) -> RecapPlan? {
+        let interval = interval(of: year, calendar: calendar)
+        let inYear = moments.filter { $0.kind.isSupported && interval.contains($0.sentAt) }
+        let pictures = inYear.filter(\.isPicture).sorted { $0.sentAt < $1.sentAt }
         guard !pictures.isEmpty else { return nil }
         let words = statuses.filter { interval.contains($0.at) }.sorted { $0.at < $1.at }
         let summary = Statuses(words).map { [Slide.statuses($0)] } ?? []
-        return RecapPlan(period: period, interval: interval,
+        return RecapPlan(year: year,
                          slides: [.opening] + collages(evenly(pictures, count: maxPictures)).map(Slide.pictures)
                              + summary + [.closing],
-                         momentCount: inPeriod.count)
+                         momentCount: inYear.count)
     }
 
     /// A deletion makes a kept recap stale only if it took a picture this
@@ -123,7 +109,7 @@ struct RecapPlan: Equatable, Sendable {
         known.contains { $0.isPicture && removed.contains($0.id) }
     }
 
-    /// Whether the period reaches past this phone's index, so only iCloud has
+    /// Whether the year reaches past this phone's index, so only iCloud has
     /// all of it: the index keeps the newest `limit` moments and the zone keeps
     /// every one. Statuses never need it — every phone's log mirrors the
     /// cloud log's pruning.

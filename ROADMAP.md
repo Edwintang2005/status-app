@@ -385,6 +385,13 @@ Siri learning your status routine was built (1.8).
 - **"2 days ago" on the photo widget** — a small age in the corner, hidden
   when the picture is from today.
 
+### Year in review: quicker, with more moments (S) ★★ — before 25 December 2027
+From watching the first real one (December 2026): it plays too slowly. A collage
+stays 2.5 s; about 1.6 s fits some 145 pictures in the same 90 s, against 93 now
+(`RecapPlan.Slide.duration`, `maxPictures`). Check that captions can still be read
+at that pace, and what it costs: more full copies to download and slides to draw.
+A year with 93 pictures or fewer already has them all in, so it only gets shorter.
+
 ### On this day / Memories (M) ★★ — shelved
 **Shelved, November 2026:** the shape isn't settled yet. A quiet Home card (and
 optionally a widget state, or a morning note) for both: the photo you shared a

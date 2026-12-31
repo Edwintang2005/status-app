@@ -809,7 +809,7 @@ picture; tapping opens it), Home shows a dismissible card until 31 January,
 and Settings → Memories keeps a row for it after that — until it unwraps,
 that row is the year before. Nothing shows a year's recap earlier.
 
-It's a silent portrait video (1080×1920, ≈ 90 s at most) made on the phone,
+It's a silent portrait video (1080×1920, ≈ 90 s and 50 MB at most) made on the phone,
 nothing uploaded: an opening card with the year's count of moments, up to 93 photos and
 drawings spread evenly across the year as collages of two to four (a
 staggered pair, one big over two, or a 2×2 grid of tipped prints — photos
@@ -835,11 +835,12 @@ slide at a time (each its own file, joined at the end without re-encoding):
 leaving the app mid-way pauses, and the return carries on from the first
 slide not yet written — no gathering again, the crossfade into it redrawn (a
 failure while away waits too). A run the app was killed in leaves only a
-temporary folder, cleared at launch. The finished video is kept, one per period (`RecapStore`, in the App
+temporary folder, cleared at launch. The finished video is kept, one per year (`RecapStore`, in the App
 Group, out of backups): the screen reopens on it, with "Make it again" for
 newer moments. Only one year is ever offered, so once the next year unwraps
 the last one's video goes (at launch, and when the new one is kept) — save
-it to Photos to keep it. Diagnostics shows their size and can delete them. It shows the history, so it's erased with it — unlink, block,
+it to Photos to keep it. Settings → Storage shows its size and can delete it.
+It shows the history, so it's erased with it — unlink, block,
 starting over, a fresh start — and whenever anything in it may be gone: a
 report, a delete or caption edit (ours or a fetched one, pictures only), the
 strong-language filter switching. A recap being made when one of those
@@ -849,8 +850,6 @@ whatever calendar the phone shows. A partner who has left gets no Christmas
 note or Home card (Settings keeps the row). If the year reaches past the
 phone's 5,000 moments and iCloud doesn't answer, the video is made from the
 phone's copy and shown with a note, but not kept. Save to Photos (add-only) or share.
-Diagnostics → "Year in review" makes one from the last 12 months any time, and
-can put the Home card up to test it.
 
 ### Fresh start
 

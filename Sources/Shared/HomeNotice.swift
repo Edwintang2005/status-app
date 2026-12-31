@@ -3,7 +3,7 @@ import Foundation
 /// Home's one-at-a-time notices: `pick` chooses the most urgent, the view draws it.
 enum HomeNotice: Equatable, Sendable {
     case partnerLeft, extraMembers(Int), iCloud(String), freshStartClearing, freshStartStuck, freshStartRequest
-    case milestone(MilestoneDay), notificationsOff(NotificationsNotice), closeLink, widgetTip, recap(RecapPlan.Period)
+    case milestone(MilestoneDay), notificationsOff(NotificationsNotice), closeLink, widgetTip, recap(Int)
     case specialDay(SpecialDayToday)
     /// The partner started (`true`) or turned off date turns: told, nothing to accept.
     case dateTurns(on: Bool)
@@ -52,7 +52,7 @@ enum HomeNotice: Equatable, Sendable {
         var notificationsProblem: NotificationsNotice?
         var closeLink = false
         var widgetTip = false
-        var recap: RecapPlan.Period?
+        var recap: Int?
         /// The partner's on/off flip, not yet dismissed.
         var dateTurns: Bool?
         var jarNotes = 0
@@ -78,7 +78,7 @@ enum HomeNotice: Equatable, Sendable {
         if let problem = inputs.notificationsProblem { return .notificationsOff(problem) }
         if inputs.closeLink { return .closeLink }
         if inputs.widgetTip { return .widgetTip }
-        if let period = inputs.recap { return .recap(period) }
+        if let year = inputs.recap { return .recap(year) }
         if inputs.partnerNewer { return .partnerNewer }
         return nil
     }

@@ -114,9 +114,9 @@ struct HomeNoticeView: View, Equatable {
                            message: "Touch and hold your Lock Screen, tap Customize, then the Lock Screen, and add \(AppConfig.appName) to the widget row: their status, and a heart to send them, without unlocking.",
                            actionTitle: "Got it",
                            action: onAction)
-        case .recap(let period):
+        case .recap(let year):
             HomeNoticeCard(systemImage: "film.stack",
-                           title: recapTitle(period),
+                           title: "Your \(String(year)) together",
                            message: "A short video of the photos, drawings and statuses you and \(partnerName) shared, made on this iPhone. Watch it, save it or share it.",
                            actionTitle: "Watch…",
                            dismissTitle: "Not now",
@@ -156,13 +156,6 @@ struct HomeNoticeView: View, Equatable {
                            message: "Update \(AppConfig.appName) to see it.",
                            dismissTitle: "OK",
                            onDismiss: onDismiss)
-        }
-    }
-
-    private func recapTitle(_ period: RecapPlan.Period) -> LocalizedStringKey {
-        switch period {
-        case .year(let year): "Your \(String(year)) together"
-        case .lastTwelveMonths: "Your year together"
         }
     }
 

@@ -120,7 +120,7 @@ struct VoicePlaybackCard: View {
 
     private func toggle() {
         guard let audioURL else { return }
-        player.toggle(audioURL)
+        player.toggle(audioURL, memo: moment)
     }
 }
 
@@ -157,7 +157,7 @@ struct VoiceMemoRow: View {
             .accessibilityAdjustableAction { direction in
                 guard let audioURL else { return }
                 onScrub?()
-                player.seek(audioURL, by: direction == .increment ? 0.1 : -0.1)
+                player.seek(audioURL, by: direction == .increment ? 0.1 : -0.1, memo: moment)
             }
     }
 

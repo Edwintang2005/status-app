@@ -16,10 +16,8 @@ final class RecapPlanTests: XCTestCase {
         StatusHistoryEntry(emoji: "🙂", message: message, isCelebration: false, at: date, fromMe: fromMe)
     }
 
-    private func plan(_ period: RecapPlan.Period, moments: [Moment], statuses: [StatusHistoryEntry] = [],
-                      now: Date? = nil) -> RecapPlan? {
-        RecapPlan.make(period, moments: moments, statuses: statuses,
-                       now: now ?? day(2026, 12, 5), calendar: calendar)
+    private func plan(_ year: Int, moments: [Moment], statuses: [StatusHistoryEntry] = []) -> RecapPlan? {
+        RecapPlan.make(year, moments: moments, statuses: statuses, calendar: calendar)
     }
 
     func testOnlyTheYearsPicturesGoIn() throws {
@@ -28,7 +26,7 @@ final class RecapPlanTests: XCTestCase {
                        Fixtures.moment("future", kind: .unsupported("sticker"), at: day(2026, 4, 1)),
                        Fixtures.moment("doodle", kind: .drawing, at: day(2026, 5, 1)),
                        Fixtures.moment("photo", at: day(2026, 2, 1))]
-        let recap = try XCTUnwrap(plan(.year(2026), moments: moments))
+        let recap = try XCTUnwrap(plan(2026, moments: moments))
         XCTAssertEqual(recap.slides.first, .opening)
         XCTAssertEqual(recap.slides.last, .closing)
         let ids = pictures(in: recap).map(\.id)
@@ -37,7 +35,7 @@ final class RecapPlanTests: XCTestCase {
     }
 
     func testNoPicturesNoRecap() {
-        XCTAssertNil(plan(.year(2026), moments: [Fixtures.moment("memo", kind: .voice, at: day(2026, 3, 1))],
+        XCTAssertNil(plan(2026, moments: [Fixtures.moment("memo", kind: .voice, at: day(2026, 3, 1))],
                           statuses: [entry("hi", at: day(2026, 3, 2))]))
     }
 
@@ -50,14 +48,14 @@ final class RecapPlanTests: XCTestCase {
         let missing = said("🥰", "missing you", 1), tea = said("☕️", "tea?", 2), home = said("🏠", "home", 3, fromMe: true)
         let statuses = [home, said("🥰", "Missing you", 4), tea, missing, said("", "  ", 5, fromMe: true),
                         entry("last year", at: day(2025, 6, 1))]
-        let recap = try XCTUnwrap(plan(.year(2026), moments: [photo], statuses: statuses))
+        let recap = try XCTUnwrap(plan(2026, moments: [photo], statuses: statuses))
         guard recap.slides.count == 4, case .statuses(let card) = recap.slides[2] else { return XCTFail("\(recap.slides)") }
         XCTAssertEqual(recap.slides[1], .pictures([photo]))
         XCTAssertEqual(card.theirs, [.init(emoji: "🥰", count: 2), .init(emoji: "☕️", count: 1)])
         XCTAssertEqual(card.mine, [.init(emoji: "🏠", count: 1)])
         XCTAssertEqual(card.highlights, [missing, tea, home], "date order, the same words once, nothing blank")
 
-        let blank = try XCTUnwrap(plan(.year(2026), moments: [photo], statuses: [said("", " ", 5)]))
+        let blank = try XCTUnwrap(plan(2026, moments: [photo], statuses: [said("", " ", 5)]))
         XCTAssertEqual(blank.slides, [.opening, .pictures([photo]), .closing], "nothing said, no card")
     }
 
@@ -65,7 +63,7 @@ final class RecapPlanTests: XCTestCase {
     func testABusyYearIsCappedEvenly() throws {
         let moments = (0..<300).map { Fixtures.moment("m\($0)", at: day(2026, 1, 1).addingTimeInterval(Double($0) * 86_400)) }
         let statuses = (0..<100).map { entry("s\($0)", at: day(2026, 1, 2).addingTimeInterval(Double($0) * 3 * 86_400)) }
-        let recap = try XCTUnwrap(plan(.year(2026), moments: moments, statuses: statuses))
+        let recap = try XCTUnwrap(plan(2026, moments: moments, statuses: statuses))
         let shown = pictures(in: recap)
         XCTAssertEqual(shown.count, RecapPlan.maxPictures)
         XCTAssertEqual(shown.first?.id, "m0")
@@ -79,7 +77,7 @@ final class RecapPlanTests: XCTestCase {
     }
 
     func testCollagesNeverLeaveOneAlone() {
-        XCTAssertEqual(RecapPlan.collages([1]), [[1]], "a period with one picture shows it")
+        XCTAssertEqual(RecapPlan.collages([1]), [[1]], "a year with one picture shows it")
         for count in 2...40 {
             let groups = RecapPlan.collages(Array(0..<count))
             XCTAssertEqual(groups.flatMap { $0 }, Array(0..<count))
@@ -112,17 +110,9 @@ final class RecapPlanTests: XCTestCase {
         }
     }
 
-    func testTheTwelveMonthRunEndsNow() throws {
-        let now = day(2026, 11, 9)
-        let moments = [Fixtures.moment("in", at: day(2025, 12, 1)), Fixtures.moment("out", at: day(2025, 10, 1))]
-        let recap = try XCTUnwrap(plan(.lastTwelveMonths, moments: moments, now: now))
-        XCTAssertEqual(recap.interval.end, now)
-        XCTAssertEqual(recap.slides.count, 3)
-    }
-
-    /// The index keeps the newest 500; only a period reaching past a full one needs iCloud.
-    func testOnlyAPeriodPastAFullIndexNeedsTheZone() {
-        let year = RecapPlan.Period.year(2026).interval(calendar: calendar)
+    /// The index keeps the newest 500; only a year reaching past a full one needs iCloud.
+    func testOnlyAYearPastAFullIndexNeedsTheZone() {
+        let year = RecapPlan.interval(of: 2026, calendar: calendar)
         let short = [Fixtures.moment("a", at: day(2026, 6, 1))]
         XCTAssertFalse(RecapPlan.needsZone(index: short, interval: year, limit: 3), "not full: it's everything")
         let full = (0..<3).map { Fixtures.moment("m\($0)", at: day(2026, 6, 1 + $0)) }
@@ -180,12 +170,12 @@ final class RecapPlanTests: XCTestCase {
     /// The year and Christmas are Gregorian whatever calendar the phone shows.
     func testTheRecapCalendarIsGregorian() {
         XCTAssertEqual(RecapPlan.gregorian.identifier, .gregorian)
-        let year = RecapPlan.Period.year(2026).interval()
+        let year = RecapPlan.interval(of: 2026)
         let parts = RecapPlan.gregorian.dateComponents([.year, .month, .day], from: year.start)
         XCTAssertEqual([parts.year, parts.month, parts.day], [2026, 1, 1])
         var hebrew = Calendar(identifier: .hebrew)
         hebrew.timeZone = TimeZone(identifier: "UTC")!
-        XCTAssertNotEqual(RecapPlan.Period.year(2026).interval(calendar: hebrew).start, year.start,
+        XCTAssertNotEqual(RecapPlan.interval(of: 2026, calendar: hebrew).start, year.start,
                           "which is why every default is the Gregorian one")
     }
 
