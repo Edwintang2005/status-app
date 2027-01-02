@@ -174,12 +174,12 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Hide strong language", isOn: $model.contentFilterEnabled)
-                    if let url = Report.mailURL(subject: "\(AppConfig.appName) report", body: "") {
-                        Link(destination: url) {
-                            Label("Report a problem", systemImage: "flag")
-                        }
-                        .tint(.primary)
+                    Button {
+                        model.reportProblem()
+                    } label: {
+                        Label("Report a problem", systemImage: "flag")
                     }
+                    .tint(.primary)
                     NavigationLink("Terms of Use") {
                         TermsView(readOnly: true)
                     }
@@ -248,8 +248,6 @@ struct SettingsView: View {
             }
             // Leaving the sheet commits whatever edit was in progress.
             .onDisappear { commitName() }
-            // At the Form: RootView's copy sits under this sheet, and Home presents it without one.
-            .presentsModelErrors()
             // The cached link can be closed from another device — confirm it
             // against CloudKit rather than trusting the cached copy.
             .task { await model.invite.refreshURL() }

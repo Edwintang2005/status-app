@@ -111,17 +111,25 @@ extension AppModel {
         }
     }
 
-    /// Opens Mail with the report. Without a mail account the text goes to the
-    /// clipboard instead (this iPhone only, expiring), with the address to send it to.
+    /// Settings' "Report a problem": an email with nothing filled in but the subject.
+    func reportProblem() {
+        openMail(Report.mailURL(subject: "\(AppConfig.appName) report", body: ""),
+                 orCopy: AppConfig.supportEmail, localOnly: false,
+                 saying: String(localized: "Please email us at \(AppConfig.supportEmail). The address has been copied to your clipboard for the next \(Clipboard.lifetimeMinutes) minutes."))
+    }
+
     private func sendReport(_ details: Report.Details) {
-        let body = Report.body(for: details)
-        guard let url = Report.mailURL(for: details) else { return }
+        openMail(Report.mailURL(for: details), orCopy: Report.body(for: details), localOnly: true,
+                 saying: String(localized: "The report has been copied to your clipboard for the next \(Clipboard.lifetimeMinutes) minutes. Please email it to \(AppConfig.supportEmail)."))
+    }
+
+    /// With no mail app to open, the text goes to the clipboard (expiring) and a notice says so.
+    private func openMail(_ url: URL?, orCopy text: String, localOnly: Bool, saying notice: String) {
+        guard let url else { return }
         environment.openURL(url) { opened in
             guard !opened else { return }
-            Task { @MainActor in
-                Clipboard.copy(text: body, localOnly: true)
-                self.noticeMessage = String(localized: "Mail isn't set up on this iPhone, so the report has been copied to your clipboard for the next \(Clipboard.lifetimeMinutes) minutes. Please email it to \(AppConfig.supportEmail).")
-            }
+            Clipboard.copy(text: text, localOnly: localOnly)
+            self.noticeMessage = notice
         }
     }
 }

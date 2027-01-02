@@ -53,7 +53,17 @@ final class DemoSmokeTests: XCTestCase {
     func testSettingsAFreshStartAndDiagnostics() throws {
         launchToHome()
         try openFromSettings("Fresh start", screen: "Fresh start", settingsJudged: true)
-        try openFromSettings("Diagnostics", screen: "Diagnostics")
+        try openFromSettings("Diagnostics", screen: "Diagnostics", closing: false)
+        app.navigationBars["Diagnostics"].buttons.firstMatch.tap()
+        // No mail app on a simulator: the notice must show, over a Settings that stays.
+        let report = app.buttons["Report a problem"]
+        for _ in 0..<10 where !report.isHittable { app.swipeDown(velocity: .slow) }
+        report.tap()
+        let notice = app.alerts["Mail isn't set up on this iPhone"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "nothing said the address was copied")
+        notice.buttons["OK"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Settings"].exists, "the notice took Settings with it")
     }
 
     /// Sam's birthday: its card on Home, then the list it comes from.
@@ -346,6 +356,18 @@ final class DemoSmokeTests: XCTestCase {
         XCTAssertTrue(cover.waitForExistence(timeout: 10))
         try audit("Celebration", within: cover)
         try assertFitsScreen("Celebration")
+
+        // Opened and left, it can be watched again from Sam's card, from the start.
+        let replay = app.buttons["Play it again"]
+        XCTAssertFalse(replay.exists, "a sealed surprise offered a replay")
+        open.tap()
+        let deadlineToLeave = Date().addingTimeInterval(20)
+        while !replay.isHittable, Date() < deadlineToLeave {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+            _ = replay.waitForExistence(timeout: 2)
+        }
+        try judge("Home, a celebration to replay")
+        tap(replay, untilShown: cover, name: "The celebration, again")
     }
 
     /// The largest accessibility text size: nothing runs off the screen's sides.

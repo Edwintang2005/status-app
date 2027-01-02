@@ -4,10 +4,18 @@ What shipped, newest first. Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
-For 2.0 (build 164) from 23 December; version 1.9 (build 156) from 20 December;
+For 2.0 (build 165) from 23 December; version 1.9 (build 156) from 20 December;
 1.8.4 was build 152, one heading per day it was built, newest first; 1.8.3 was numbered build 151 on 13 December;
 build 90 (1.8.2) carried everything up to 8 December but the menu's "Home &
 widget" wording; build 89 (1.8.1) everything up to 5 December.
+
+### 2 January 2027
+
+For 2.0; no schema change.
+
+- **Play a celebration again:** while it's still your partner's status, a sparkle on
+  their card plays its animation from the start, without the vibration. They aren't
+  told, and a surprise has to be opened first.
 
 ### 31 December 2026
 
@@ -28,6 +36,10 @@ For 2.0; no schema change.
   free it, with a confirmation that points at that row.
 - **Diagnostics loses its Year in review rows** (a recap of the last 12 months, and
   the Home card's preview): Settings and Home cover both.
+- **"Report a problem" works without Mail:** where no mail app opens, it copies
+  the support address and says so, instead of doing nothing.
+- **A message shown over a sheet stays up.** The screen underneath tried to show it
+  too, which closed the sheet and the message with it; now only the front one does.
 
 ### 29 December 2026
 

@@ -505,10 +505,6 @@ No schema.
 ### Celebrations, part 2 (S–M) ★★
 Left from the motion review (November 2026), which rebuilt every style on one
 motion language — see CHANGELOG 1.7.1.
-- **Play it again (M)** — while their current status is a celebration, a small
-  sparkle on the partner card replays the overlay without the haptics or the
-  read receipt; today a celebration is seen once. The sealed reveal stays
-  sealed until opened, and a replay must not move `lastCelebratedAt`.
 - **Blow out the candles by breath (S)** — the microphone's level as the
   breath. Not built: a permission prompt in the middle of a surprise spoils it,
   so it would need asking ahead (Settings) and a tap fallback.
@@ -957,10 +953,6 @@ Ranked by harm: data loss and trust first. Numbers like #5 are the September
 4. **#38 Audio** (S): after granting the microphone the memo sheet must be
    reopened (nothing re-checks permission on return from Settings).
 5. **Small UX fixes** (S each):
-   - Settings: "Report a problem" is a bare `mailto:` `Link` — a silent no-op
-     without Mail; fall back to the clipboard like the report path.
-   - The general `noticeMessage` alert is titled "Report copied" in `RootView`
-     even though the channel is generic.
    - Voice Control: "Thinking of you" is labelled "Send a nudge".
    - Siri's "Send a nudge" while unpaired returns success silently
      (`SendNudgeIntent` swallows the error); a spoken dialog would be kinder.

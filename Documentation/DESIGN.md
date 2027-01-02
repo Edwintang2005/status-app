@@ -378,6 +378,12 @@ prompt and the words share one slot. Leaving, the hero flies into the partner
 card's emoji (`CelebrationTarget`) while the rest fades, so the celebration
 lands as the status it is; the cake and a report just fade.
 
+While it's still their status, a sparkle on the partner card plays it again
+from the start, cake and scratch card included, without the haptics
+(`AppModel.celebrationToPlay`). A replay stamps nothing and sends no receipt, a
+surprise offers none until it's been opened, and one newly arrived plays first.
+Older ones can't be: the history keeps that a status was a celebration, not which.
+
 Under Reduce Motion nothing moves: the style's pieces lie still around the
 words (`StillScatter`) and everything fades in where it rests. Haptics follow
 the visual beats (a thud for the trophy, a lub-dub for hearts, a tick per

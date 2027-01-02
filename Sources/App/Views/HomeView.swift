@@ -141,7 +141,9 @@ struct HomeView: View {
                         isNew: model.partnerStatusIsNew,
                         statusArrivals: statusArrivals,
                         heartArrivals: heartArrivals,
+                        canReplay: model.canReplayCelebration,
                         onOpen: { showingStatusHistory = true },
+                        onReplay: { model.replayCelebration() },
                         onReport: { model.reportPartnerStatus() },
                         onReveal: { model.revealPartnerStatus() })
                 .equatable()
@@ -624,9 +626,9 @@ private struct HomeSheets: ViewModifier {
                 }
                 .presentsModelErrors()
             }
-            // Hosts its own error alert, at its Form.
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
+                    .presentsModelErrors()
             }
             // In the item: state read only in a sheet's closure can arrive stale.
             .sheet(item: $composer) { request in

@@ -6,21 +6,24 @@ import SwiftUI
     var frame: CGRect = .zero
 }
 
-/// Shown on first open after a celebration status arrives — see
-/// `Snapshot.pendingCelebration` and `AppModel.celebrationPlayed()`. One shell
+/// Shown on first open after a celebration status arrives, and when played again
+/// from the partner card — see `AppModel.celebrationToPlay`. One shell
 /// for every `CelebrationStyle`, staged in the beats `CelebrationBeats` sets:
 /// backdrop, hero (with the haptic as it lands), words, footer.
 struct CelebrationOverlay: View {
     let payload: StatusPayload
     let partnerName: String
+    /// Watched again from the partner card: the same, without the haptics.
+    let isReplay: Bool
     let onDismiss: () -> Void
 
     /// Fixed as the cake arrives, a candle to each digit; `nil` for three plain ones.
     @State private var age: Int?
 
-    init(payload: StatusPayload, partnerName: String, age: Int? = nil, onDismiss: @escaping () -> Void) {
+    init(payload: StatusPayload, partnerName: String, age: Int? = nil, isReplay: Bool = false, onDismiss: @escaping () -> Void) {
         self.payload = payload
         self.partnerName = partnerName
+        self.isReplay = isReplay
         self.onDismiss = onDismiss
         _age = State(initialValue: age)
         _candles = State(initialValue: Array(repeating: .unlit, count: age.map { BirthdayCake.digits(of: $0).count } ?? 3))
@@ -331,7 +334,7 @@ struct CelebrationOverlay: View {
                     .modifier(FlightHome(offset: flyOffset, scale: flyScale, fades: leaving && !flying))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flyFrame = $0 }
             }
-            ScratchCard(text: headline, opened: opened, onOpen: open)
+            ScratchCard(text: headline, opened: opened, haptics: !isReplay, onOpen: open)
                 .frame(maxWidth: 340)
                 .frame(height: 190)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
@@ -398,6 +401,14 @@ struct CelebrationOverlay: View {
 
     // MARK: - The beats
 
+    private func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        if !isReplay { UIImpactFeedbackGenerator(style: style).impactOccurred() }
+    }
+
+    private func successHaptic() {
+        if !isReplay { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    }
+
     /// False once the overlay is going: the rest of the sequence is skipped.
     private func pause(_ seconds: Double) async -> Bool {
         if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
@@ -428,11 +439,11 @@ struct CelebrationOverlay: View {
         var rng = SystemRandomNumberGenerator()
         switch style {
         case .confetti:
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            successHaptic()
             confetti = ConfettiPiece.cannons(in: screen, palette: CelebrationPalette.confetti.count,
                                              glyphs: CelebrationPalette.confettiGlyphs.count, using: &rng)
         case .trophy:
-            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            impact(.rigid)
             withAnimation(.easeOut(duration: 0.08)) { squash = true }
             confetti = ConfettiPiece.burst(from: CGPoint(x: heroFrame.midX, y: heroFrame.maxY - 8), in: screen,
                                            palette: CelebrationPalette.trophy.count,
@@ -442,15 +453,15 @@ struct CelebrationOverlay: View {
         case .hearts:
             await beatTwice()
         case .fireworks:
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            successHaptic()
         case .snow:
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            impact(.soft)
         case .birthday:
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            impact(.soft)
             await lightCandles()
             return
         case .reveal:
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            impact(.soft)
             return
         }
         await revealWords(after: CelebrationBeats.words(afterImpact: 0))
@@ -466,7 +477,7 @@ struct CelebrationOverlay: View {
         for (index, beat) in CelebrationBeats.heartbeats.enumerated() {
             guard await pause(beat.at - elapsed) else { return }
             elapsed = beat.at
-            UIImpactFeedbackGenerator(style: beat.heavy ? .heavy : .light).impactOccurred()
+            impact(beat.heavy ? .heavy : .light)
             if beat.heavy { heartbeat += 1 }
             if index == 1 { hearts = HeartPiece.bloom(around: CGPoint(x: heroFrame.midX, y: heroFrame.midY)) }
         }
@@ -503,7 +514,7 @@ struct CelebrationOverlay: View {
             candles = candles.map { _ in .lit }
         }
         guard !interactive else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        successHaptic()
         withAnimation(.easeIn(duration: 0.4)) { wordsIn = true }
         guard await pause(0.4) else { return }
         withAnimation(.easeIn(duration: 0.4)) { footerIn = true }
@@ -514,7 +525,7 @@ struct CelebrationOverlay: View {
         let start = Date()
         for at in show.hapticTimes {
             guard await pause(at - Date().timeIntervalSince(start)) else { return }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            impact(.light)
         }
     }
 
@@ -523,7 +534,7 @@ struct CelebrationOverlay: View {
     private func blow(_ index: Int, lean: Double) {
         guard candles.indices.contains(index), candles[index] == .lit else { return }
         withAnimation(.easeOut(duration: 0.3)) { candles[index] = .out(lean: lean) }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        impact(.light)
         if !candles.contains(.lit), !candles.contains(.unlit) {
             Task {
                 // A breath for the smoke before the party.
@@ -542,7 +553,7 @@ struct CelebrationOverlay: View {
 
     private func open() {
         guard !opened, !leaving else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        successHaptic()
         withAnimation(reduceMotion ? .easeIn(duration: 0.3) : Theme.Motion.pop) { opened = true }
         AccessibilityNotification.Announcement(String(localized: "\(headline). From \(partnerName).")).post()
         if !reduceMotion {
@@ -564,7 +575,7 @@ struct CelebrationOverlay: View {
     /// cake, a report and Reduce Motion just fade.
     private func finish(flies: Bool = true) {
         guard !leaving else { return }
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        impact(.soft)
         let destination = target?.frame ?? .zero
         let canFly = flies && !reduceMotion && style != .birthday && (style != .reveal || opened)
             && !destination.isEmpty && !flyFrame.isEmpty

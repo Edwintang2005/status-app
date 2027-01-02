@@ -212,6 +212,8 @@ private struct Puff: View {
 struct ScratchCard: View {
     let text: String
     let opened: Bool
+    /// Off on a replay.
+    let haptics: Bool
     let onOpen: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -334,7 +336,7 @@ struct ScratchCard: View {
         sinceTick += touched.count - before
         if sinceTick >= 4 {
             sinceTick = 0
-            UISelectionFeedbackGenerator().selectionChanged()
+            if haptics { UISelectionFeedbackGenerator().selectionChanged() }
         }
         if Double(touched.count) >= Double(Self.columns * Self.rows) * Self.openShare {
             onOpen()

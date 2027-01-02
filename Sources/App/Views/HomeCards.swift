@@ -16,7 +16,10 @@ struct PartnerCard: View, Equatable {
     /// Bumped as a status or heart lands while Home is in front: the flourish.
     let statusArrivals: Int
     let heartArrivals: Int
+    /// Their status is a celebration already watched.
+    let canReplay: Bool
     let onOpen: () -> Void
+    let onReplay: () -> Void
     let onReport: () -> Void
     let onReveal: () -> Void
 
@@ -32,6 +35,7 @@ struct PartnerCard: View, Equatable {
         lhs.partnerName == rhs.partnerName && lhs.status == rhs.status && lhs.wordsAt == rhs.wordsAt
             && lhs.lastHeartAt == rhs.lastHeartAt && lhs.partnerHasLeft == rhs.partnerHasLeft && lhs.isNew == rhs.isNew
             && lhs.statusArrivals == rhs.statusArrivals && lhs.heartArrivals == rhs.heartArrivals
+            && lhs.canReplay == rhs.canReplay
     }
 
     var body: some View {
@@ -86,6 +90,31 @@ struct PartnerCard: View, Equatable {
         .accessibilityActions { moderationActions }
         .reportStatusDialog(isPresented: $confirmingReport, onReport: onReport,
                             reveal: canReveal ? onReveal : nil)
+        // Over the card, not in it: the card is one element to VoiceOver, this its own.
+        .overlay(alignment: .trailing) {
+            if showsReplay { replayButton.transition(.opacity) }
+        }
+        .animation(.smooth, value: showsReplay)
+    }
+
+    private var showsReplay: Bool {
+        canReplay && status?.isReported == false
+    }
+
+    private var replayButton: some View {
+        Button(action: onReplay) {
+            Image(systemName: "sparkles")
+                .font(Theme.rounded(15, .semibold))
+                .foregroundStyle(Theme.accentText)
+                .frame(width: 34, height: 34)
+                .background(Theme.accent.opacity(0.12), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Play it again")
+        // Beside the history clock, in the room it leaves.
+        .padding(.trailing, 38)
     }
 
     /// Clears once the status has been on screen a moment (`markPartnerStatusShown`).
@@ -220,6 +249,7 @@ struct PartnerCard: View, Equatable {
             Image(systemName: "clock.arrow.circlepath")
                 .font(Theme.rounded(13, .semibold))
                 .foregroundStyle(.tertiary)
+                .padding(.leading, showsReplay ? 36 : 0)
         }
         .card(padding: 16)
         // Their new status blurs in and the emoji pops; Reduce Motion fades.

@@ -6,7 +6,7 @@ struct RootView: View {
     @State private var celebrationTarget = CelebrationTarget()
 
     private var celebrationShowing: Bool {
-        model.pendingCelebration != nil && !model.homeSheetShowing && !model.rootSheetShowing
+        model.celebrationToPlay != nil && !model.homeSheetShowing && !model.rootSheetShowing
     }
 
     var body: some View {
@@ -36,12 +36,15 @@ struct RootView: View {
 
             // Layered over the app, but held while a sheet is up: sheets sit
             // above this layer, so it would play out unseen beneath one.
-            if let celebration = model.pendingCelebration, celebrationShowing {
+            if let celebration = model.celebrationToPlay, celebrationShowing {
                 CelebrationOverlay(payload: celebration,
                                    partnerName: model.partnerName,
-                                   age: model.cakeAge(for: celebration)) {
-                    model.celebrationPlayed()
+                                   age: model.cakeAge(for: celebration),
+                                   isReplay: model.pendingCelebration == nil) {
+                    model.celebrationPlayed(celebration)
                 }
+                // A new one landing mid-replay starts from its own beginning.
+                .id(celebration.wordsAt)
                 .transition(.opacity)
                 .zIndex(1)
             }
@@ -50,7 +53,7 @@ struct RootView: View {
         .animation(.smooth(duration: 0.4), value: model.isPaired)
         .animation(.smooth(duration: 0.4), value: model.termsAccepted)
         .animation(.smooth(duration: 0.4), value: model.hasName)
-        .animation(.smooth(duration: 0.35), value: model.pendingCelebration)
+        .animation(.smooth(duration: 0.35), value: model.celebrationToPlay)
         // Presented from the root: creating the invite replaces PairingView,
         // which would tear down anything it presented itself.
         .sheet(item: $model.presentedInvite) { invite in
@@ -74,25 +77,33 @@ struct RootView: View {
 
 /// Errors raised while a sheet is up can't present from `RootView` (SwiftUI
 /// allows one presentation per view), so every sheet hosts the same alerts —
-/// "Report copied" too: most reports are made from inside a sheet.
+/// the no-Mail notice too: most reports are made from inside a sheet. Only the
+/// front one shows them: a covered host trying to as well closes the sheet, alert and all.
 private struct ModelErrorAlert: ViewModifier {
     @Environment(AppModel.self) private var model: AppModel?
+    @State private var id = UUID()
 
     func body(content: Content) -> some View {
-        content.alert(model?.errorAlertTitle ?? "",
-                      isPresented: Binding(get: { model?.errorMessage != nil },
-                                           set: { if !$0 { model?.errorMessage = nil } })) {
+        content.alert(model?.errorAlertTitle ?? "", isPresented: showing(\.errorMessage)) {
             Button("OK", role: .cancel) { model?.errorMessage = nil }
         } message: {
             Text(model?.errorMessage ?? "")
         }
-        .alert("Report copied",
-               isPresented: Binding(get: { model?.noticeMessage != nil },
-                                    set: { if !$0 { model?.noticeMessage = nil } })) {
+        .alert("Mail isn't set up on this iPhone", isPresented: showing(\.noticeMessage)) {
             Button("OK", role: .cancel) { model?.noticeMessage = nil }
         } message: {
             Text(model?.noticeMessage ?? "")
         }
+        .onAppear {
+            guard let model, !model.alertHosts.contains(id) else { return }
+            model.alertHosts.append(id)
+        }
+        .onDisappear { model?.alertHosts.removeAll { $0 == id } }
+    }
+
+    private func showing(_ message: ReferenceWritableKeyPath<AppModel, String?>) -> Binding<Bool> {
+        Binding(get: { model?.alertHosts.last == id && model?[keyPath: message] != nil },
+                set: { if !$0, model?.alertHosts.last == id { model?[keyPath: message] = nil } })
     }
 }
 

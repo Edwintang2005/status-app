@@ -137,6 +137,8 @@ final class AppModel {
     var errorAlertTitle: String { errorTitle ?? String(localized: "Something went wrong") }
     /// Informational, not a failure — shown under its own title (see `RootView`).
     var noticeMessage: String?
+    /// The views able to show either, front-most last (`ModelErrorAlert`).
+    var alertHosts: [UUID] = []
 
     /// Where a deep link, a widget or a tapped banner wants Home to go. Latched
     /// until Home can present it — see `HomeView.consumePendingRoute`.
@@ -516,10 +518,31 @@ final class AppModel {
     /// not latched: every delivery path ends in `reload()`, so nothing extra to set.
     var pendingCelebration: StatusPayload? { snapshot.pendingCelebration }
 
-    /// Called once the animation has been watched. Stamps the status's own
-    /// `updatedAt` (not "now") so a re-fetch of the same record can't bring the greeting back.
-    func celebrationPlayed() {
-        guard let celebration = snapshot.pendingCelebration else { return }
+    /// The words whose celebration is being watched again.
+    private var replayedWordsAt: Date?
+
+    /// What fills the screen: one not yet watched, else their current one asked for again.
+    var celebrationToPlay: StatusPayload? {
+        if let pendingCelebration { return pendingCelebration }
+        guard canReplayCelebration, snapshot.theirs?.wordsAt == replayedWordsAt else { return nil }
+        return snapshot.theirs
+    }
+
+    /// Their current status is a celebration already watched: never a sealed surprise.
+    var canReplayCelebration: Bool {
+        snapshot.theirs?.isCelebration == true && pendingCelebration == nil
+    }
+
+    func replayCelebration() {
+        replayedWordsAt = snapshot.theirs?.wordsAt
+    }
+
+    /// Called once the animation has been watched; a replay, or one a newer has
+    /// overtaken, stamps nothing. Stamps the status's own `updatedAt` (not "now")
+    /// so a re-fetch of the same record can't bring the greeting back.
+    func celebrationPlayed(_ played: StatusPayload) {
+        replayedWordsAt = nil
+        guard let celebration = snapshot.pendingCelebration, celebration.wordsAt == played.wordsAt else { return }
         store.mutate { $0.lastCelebratedAt = celebration.updatedAt }
         reload()
         // A surprise just opened: its words count as read from here.
